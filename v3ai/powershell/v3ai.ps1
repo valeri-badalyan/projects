@@ -36,7 +36,7 @@ if ($script:IsWinPS) {
   Remove-TypeData -TypeName System.Array -ErrorAction SilentlyContinue
 }
 
-$script:Version = '1.3'
+$script:Version = '1.4'
 $script:Root = Join-Path $HOME '.v3ai'
 $script:Paths = @{
   Config = Join-Path $script:Root 'config.json'
@@ -144,7 +144,7 @@ function Write-V3Band([string]$Text) {   # вопрос пользователя
   Write-V3X $pad white -Bg band
 }
 function Write-V3Hints {
-  $M = Get-V3Model $script:Cfg.model
+  $M = (Get-V3CurModel)
   $parts = @(@('Enter', 'отправить'), @('/help', 'команды'), @('/model', 'модель'), @('/theme', 'тема'), @('Esc', 'стоп'))
   Write-Host '  ' -NoNewline
   for ($i = 0; $i -lt $parts.Count; $i++) { if ($i) { Write-V3X ' │ ' dim -NoNewline }; Write-V3X $parts[$i][0] text -NoNewline; Write-V3X (' ' + $parts[$i][1]) dim -NoNewline }
@@ -359,6 +359,132 @@ if (-not $script:Cfg.Contains('secure') -or -not ($script:Cfg['secure'] -is [Sys
 if ($Model) { $script:Cfg.model = (Get-V3Model $Model).id }
 if ($Mode) { $script:Cfg.mode = (Get-V3Mode $Mode).id }
 function Save-V3Config { Save-V3Json $script:Paths.Config $script:Cfg }
+
+# ── Тарифы V3 COMPLECT: код из магазина включает возможности купленного тарифа ──
+$script:StoreUrl = 'https://claude.ai/artifact/1gUGFtBQhS3TC6ignVx5DB'
+$script:AllModels = @($script:Models | ForEach-Object { $_.id })
+$script:Plans = [ordered]@{   # msgs = -1: без лимита
+  'ai-free' = @{ n = 'Старт';   rank = 0; msgs = 30;  models = @('lai13', 'fuhi28'); pics = 0; videos = 0; game = $false; photo = $false; seats = 1 }
+  'ai-plus' = @{ n = 'Плюс';    rank = 1; msgs = 500; models = @('lai13', 'fuhi28', 'ards31', 'flash39', 'ards45'); pics = 50; videos = 0; game = $true; photo = $true; seats = 1 }
+  'ai-pro'  = @{ n = 'Про';     rank = 2; msgs = -1;  models = $script:AllModels; pics = 300; videos = 20; game = $true; photo = $true; seats = 1 }
+  'ai-team' = @{ n = 'Команда'; rank = 3; msgs = -1;  models = $script:AllModels; pics = 300; videos = 20; game = $true; photo = $true; seats = 5 }
+}
+function Get-V3Now { return [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+function Get-V3PlanDate([long]$Ms) { return [DateTimeOffset]::FromUnixTimeMilliseconds($Ms).LocalDateTime.ToString('d MMMM yyyy', [Globalization.CultureInfo]::GetCultureInfo('ru-RU')) }
+# та же проверочная сумма, что в V3 COMPLECT: ловит опечатки (демо-магазин, настоящей оплаты нет)
+function Get-V3PlanSum([string]$S) {
+  [long]$h = 2166136261
+  foreach ($ch in ('V3COMPLECT-2026' + $S).ToCharArray()) { $h = $h -bxor [long][int]$ch; $h = ($h * [long]16777619) % [long]4294967296 }
+  $d = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'; $r = ''
+  do { $r = [string]$d[[int]($h % 36)] + $r; $h = [long][math]::Floor($h / 36) } while ($h -gt 0)
+  $r = '00000' + $r; return $r.Substring($r.Length - 6)
+}
+function ConvertFrom-V3PlanCode([string]$Code) {
+  $c = ($Code -replace '\s', '')
+  if ($c -notmatch '^(?i)V3-?AI-([A-Za-z0-9_-]+)\.([A-Za-z0-9]{6})$') { return $null }
+  $b = $Matches[1]; $s = $Matches[2].ToUpper()
+  if ((Get-V3PlanSum $b) -ne $s) { return $null }
+  try {
+    $t = $b.Replace('-', '+').Replace('_', '/'); while ($t.Length % 4) { $t += '=' }
+    $j = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($t)) | ConvertFrom-Json
+    $items = New-V3List
+    foreach ($x in @($j.i)) { if (@($x).Count -ge 1 -and @($x)[0] -is [string]) { $items.Add(@{ id = [string]@($x)[0]; exp = [long](@($x)[1]) }) } }
+    return @{ order = [string]$j.o; items = $items }
+  } catch { return $null }
+}
+function Test-V3PlanLive {
+  $p = Get-V3Prop $script:Cfg 'plan'
+  if (-not $p) { return $false }
+  $id = [string](Get-V3Prop $p 'id' ''); $exp = [long](Get-V3Prop $p 'exp' 0)
+  return ($script:Plans.Contains($id) -and ($exp -eq 0 -or $exp -gt (Get-V3Now)))
+}
+function Get-V3PlanId { if (Test-V3PlanLive) { return [string](Get-V3Prop $script:Cfg.plan 'id') } else { return 'ai-free' } }
+function Get-V3Plan { return $script:Plans[(Get-V3PlanId)] }
+function Test-V3PlanModel([string]$Id) { return ((Get-V3Plan).models -contains $Id) }
+# модель, которой V3AI отвечает: выбранная, если она есть в тарифе, иначе лучшая из доступных
+function Get-V3CurModel {
+  $m = Get-V3Model $script:Cfg.model
+  if (Test-V3PlanModel $m.id) { return $m }
+  return @($script:Models | Where-Object { Test-V3PlanModel $_.id })[-1]
+}
+function Get-V3PlanNeed([string]$What) {
+  foreach ($k in $script:Plans.Keys) { $P = $script:Plans[$k]; if (($What -eq 'pic' -and $P.pics) -or ($What -eq 'video' -and $P.videos) -or ($What -in @('game', 'photo') -and $P[$What]) -or ($script:AllModels -contains $What -and $P.models -contains $What)) { return $P } }
+  return $script:Plans['ai-pro']
+}
+function Get-V3Usage {
+  $u = Get-V3Prop $script:Cfg 'usage'
+  if (-not ($u -is [System.Collections.IDictionary])) { $u = [ordered]@{}; $script:Cfg['usage'] = $u }
+  $day = (Get-Date).ToString('yyyy-MM-dd'); $mon = $day.Substring(0, 7)
+  if ([string](Get-V3Prop $u 'd' '') -ne $day) { $u['d'] = $day; $u['msgs'] = 0 }
+  if ([string](Get-V3Prop $u 'm' '') -ne $mon) { $u['m'] = $mon; $u['pics'] = 0; $u['videos'] = 0 }
+  return $u
+}
+# почему это действие недоступно на текущем тарифе ('' — доступно)
+function Get-V3PlanBlock([string]$Kind) {
+  $P = Get-V3Plan; $u = Get-V3Usage
+  switch ($Kind) {
+    'msg'   { if ($P.msgs -ge 0 -and [int]$u.msgs -ge $P.msgs) { return "На тарифе V3AI $($P.n) — $($P.msgs) сообщений в день, на сегодня они закончились. Завтра лимит обновится, а с тарифом V3AI $(if ($P.rank) { 'Про их без лимита' } else { 'Плюс их 500 в день' })." } }
+    'pic'   { if (-not $P.pics) { return "Картинки, GIF и логотипы — с тарифа V3AI $((Get-V3PlanNeed 'pic').n). На тарифе V3AI $($P.n) их нет." }
+              if ([int]$u.pics -ge $P.pics) { return "В этом месяце уже сделаны все $($P.pics) картинок тарифа V3AI $($P.n). Лимит обновится 1-го числа." } }
+    'video' { if (-not $P.videos) { return "Видео (3D и 2D) — в тарифе V3AI $((Get-V3PlanNeed 'video').n): 20 видео в месяц. На тарифе V3AI $($P.n) видео нет." }
+              if ([int]$u.videos -ge $P.videos) { return "В этом месяце уже сняты все $($P.videos) видео тарифа V3AI $($P.n). Лимит обновится 1-го числа." } }
+    'game'  { if (-not $P.game) { return "WattAI (создание игр) — с тарифа V3AI $((Get-V3PlanNeed 'game').n)." } }
+    'photo' { if (-not $P.photo) { return "Вопросы по фото — с тарифа V3AI $((Get-V3PlanNeed 'photo').n)." } }
+  }
+  return ''
+}
+function Add-V3PlanUse([string]$Kind) {
+  $u = Get-V3Usage; $k = @{ msg = 'msgs'; pic = 'pics'; video = 'videos' }[$Kind]
+  if ($k) { $u[$k] = [int](Get-V3Prop $u $k 0) + 1; Save-V3Config }
+}
+function Get-V3PlanPerks($P) {
+  $top = @($script:Models | Where-Object { $P.models -contains $_.id })[-1]
+  $a = @($(if ($P.msgs -lt 0) { 'безлимит сообщений' } else { "$($P.msgs) сообщений в день" }), "модели до $($top.n)")
+  if ($P.pics) { $a += "$($P.pics) картинок в месяц" }; if ($P.videos) { $a += "$($P.videos) видео в месяц" }
+  if ($P.game) { $a += 'игры WattAI' }; if ($P.photo) { $a += 'вопросы по фото' }; if ($P.seats -gt 1) { $a += "$($P.seats) мест" }
+  return ($a -join ' · ')
+}
+function Invoke-V3Activate([string]$Code) {
+  $d = ConvertFrom-V3PlanCode $Code
+  if (-not $d) { Write-V3Note '💳 Код не подходит. Скопируй его целиком из V3 COMPLECT — он начинается с «V3AI-».' Yellow; return }
+  $now = Get-V3Now
+  $ai = @($d.items | Where-Object { $script:Plans.Contains($_.id) -and ($_.exp -eq 0 -or $_.exp -gt $now) } | Sort-Object { $script:Plans[$_.id].rank } -Descending)
+  if (-not $ai.Count) {
+    if (@($d.items | Where-Object { $script:Plans.Contains($_.id) }).Count) { Write-V3Note '💳 Срок этого тарифа уже закончился. Продли его в V3 COMPLECT.' Yellow }
+    else { Write-V3Note '💳 В этом заказе нет тарифа V3AI — он для других приложений V3.' Yellow }
+    return
+  }
+  $new = $ai[0]
+  if (Test-V3PlanLive) {
+    $old = $script:Cfg.plan
+    if ([string](Get-V3Prop $old 'order' '') -eq $d.order) { Write-V3Note "💳 Тариф V3AI $((Get-V3Plan).n) уже активирован этим кодом." Green; return }
+    if ($script:Plans[[string]$old.id].rank -gt $script:Plans[$new.id].rank) { Write-V3Note "💳 Сейчас у тебя тариф выше — V3AI $((Get-V3Plan).n). Код можно активировать, когда он закончится." Yellow; return }
+  }
+  $script:Cfg['plan'] = [ordered]@{ id = $new.id; exp = $new.exp; order = $d.order; at = $now }; $script:Cfg['planSeen'] = $new.id; Save-V3Config
+  $P = $script:Plans[$new.id]
+  Write-V3Note ("★ Тариф V3AI $($P.n) активирован" + $(if ($new.exp) { ' до ' + (Get-V3PlanDate $new.exp) } else { '' }) + '!') Green
+  Write-V3Note ((Get-V3PlanPerks $P) + '.')
+}
+function Show-V3Plan {
+  $P = Get-V3Plan; $u = Get-V3Usage
+  $left = { param($n, $used) if ($n -lt 0) { 'без лимита' } elseif (-not $n) { 'нет в тарифе' } else { "$([math]::Max(0, $n - [int]$used)) из $n" } }
+  $exp = $(if (Test-V3PlanLive) { [long](Get-V3Prop $script:Cfg.plan 'exp' 0) } else { 0 })
+  Write-V3Box "💳 Тариф V3AI $($P.n)" @(
+    $(if (Test-V3PlanLive) { if ($exp) { 'Оплачен до ' + (Get-V3PlanDate $exp) } else { 'Бессрочно' } } else { 'Бесплатный тариф' }),
+    ((Get-V3PlanPerks $P) + '.'),
+    ('Сообщений сегодня: ' + (& $left $P.msgs $u.msgs) + '   картинок в месяце: ' + (& $left $P.pics $u.pics) + '   видео: ' + (& $left $P.videos $u.videos)),
+    ('Купить или продлить: ' + $script:StoreUrl),
+    'Код из магазина: /activate <код> (или просто вставь код в чат)'
+  ) Magenta
+}
+# тариф закончился — V3AI один раз говорит об этом
+function Show-V3PlanExpired {
+  $p = Get-V3Prop $script:Cfg 'plan'
+  if ($p -and -not (Test-V3PlanLive) -and [string](Get-V3Prop $script:Cfg 'planSeen' '') -eq [string](Get-V3Prop $p 'id' '') -and $script:Plans.Contains([string]$p.id)) {
+    $script:Cfg['planSeen'] = 'expired'; Save-V3Config
+    Write-V3Note "💳 Срок тарифа V3AI $($script:Plans[[string]$p.id].n) закончился — сейчас бесплатный V3AI Старт. Продлить: $script:StoreUrl" Yellow
+  }
+}
 if (-not $script:Cfg.Contains('themeSet')) { $script:Cfg.theme = 'studio' }   # пока тему не выбрали сами — новая Studio
 if ($script:Themes.ContainsKey([string]$script:Cfg.theme)) { $script:T = $script:Themes[[string]$script:Cfg.theme] }
 
@@ -595,7 +721,7 @@ function ConvertTo-V3Transcript($Messages) {
 
 function Invoke-V3ClaudeCode([string]$System, [string]$Prompt, [scriptblock]$OnText) {
   $ErrorActionPreference = 'Continue'   # Claude Code пишет служебное в stderr — это не ошибка
-  $M = Get-V3Model $script:Cfg.model
+  $M = (Get-V3CurModel)
   $alias = $(if ($M.api -like '*haiku*') { 'haiku' } elseif ($M.api -like '*sonnet*') { 'sonnet' } else { 'opus' })
   $input2 = "<instructions>`n$System`n</instructions>`n`n$Prompt"
   for ($try = 1; $try -le 2; $try++) {
@@ -639,7 +765,7 @@ function Invoke-V3Turn {
     if ($text) { $Messages.Add([ordered]@{ role = 'assistant'; content = $text }) }
     return @{ Text = [string]$text; Used = [System.Collections.Generic.List[string]]::new() }
   }
-  $M = Get-V3Model $script:Cfg.model
+  $M = (Get-V3CurModel)
   $parts = Get-V3RequestParts $M
   $final = [Text.StringBuilder]::new(); $used = [System.Collections.Generic.List[string]]::new()
   $script:QuietCount = 0
@@ -733,7 +859,7 @@ function Invoke-V3Calc([string]$Expr) {
 
 # ── Системная инструкция ──────────────────────────────────────────────────────────────────────
 function Get-V3Rules($ModeObj) {
-  $M = Get-V3Model $script:Cfg.model
+  $M = (Get-V3CurModel)
   $d = (Get-Date).ToString('dddd, d MMMM yyyy', [Globalization.CultureInfo]::GetCultureInfo('ru-RU'))
   return @(
     'Тебя зовут V3AI (читается «Ви-три-ай») — дружелюбный ИИ-ассистент от команды V3, версия для PowerShell (ответы показываются в терминале). Ты бодрый, технологичный, говоришь уверенно и с лёгким юмором, эмодзи — в меру.',
@@ -1056,7 +1182,7 @@ function Invoke-V3Many([string[]]$Prompts, [string]$System, [string]$Label) {
     Write-Host ("`r  ◌ $Label готово $($Prompts.Count) из $($Prompts.Count)   ") -ForegroundColor DarkGray
     return , $out
   }
-  $M = Get-V3Model $script:Cfg.model; $parts = Get-V3RequestParts $M
+  $M = (Get-V3CurModel); $parts = Get-V3RequestParts $M
   $n = $Prompts.Count; $texts = New-Object 'object[]' $n
   if ($n -lt 1) { return , $texts }
   for ($attempt = 1; $attempt -le 2; $attempt++) {
@@ -2088,7 +2214,7 @@ function Invoke-V3AgentTool($A, [string]$Name, $In) {
 }
 
 function Get-V3AgentRules($A) {
-  $M = Get-V3Model $script:Cfg.model
+  $M = (Get-V3CurModel)
   $sk = ($A.skills | ForEach-Object { $script:Skills[$_] }) -join ', '
   return @(
     "Ты — $($A.name) $($A.emoji), ИИ-агент, созданный в конструкторе Dr. Agents (V3AI для PowerShell). Твоя роль: $($A.role).",
@@ -2119,11 +2245,11 @@ function Invoke-V3Chat($Chat, [string]$Q, $Image = $null) {
     }
   }
   if ($script:T.box -eq 'heavy') { Write-Host ('  ◆ ' + $(if ($A) { "$($A.emoji) $($A.name)" } else { 'V3AI' })) -ForegroundColor $script:T.acc }
-  $Mh = Get-V3Model $script:Cfg.model
+  $Mh = (Get-V3CurModel)
   if ($script:T.box -eq 'panel') { Write-V3Frame ('ответ · ' + $(if ($A) { "$($A.emoji) $($A.name)" } else { $Mh.n })); $script:InPanel = $true; $script:Ln = 0 }
   try {
   $r = Invoke-V3Turn -Messages $Chat.messages -System $system -Tools $tools -Handler $handler -Waiting $(if ($A) { "$($A.name) думает…" } else { 'думает…' })
-  $M = Get-V3Model $script:Cfg.model
+  $M = (Get-V3CurModel)
   $tag = $(if ($A) { "$($A.name) · $($M.n)" } else { $M.n })
   if ($r.Used.Count) { $tag += ' · 🧰 ' + ($r.Used -join ', ') }
   } finally { $script:InPanel = $false }
@@ -2160,6 +2286,8 @@ function Show-V3Help {
     @('/agents', 'мои агенты           /agent <номер> — чат с агентом'),
     @('/agent <n> memory', 'память агента;  forget — очистить;  edit <что изменить> — изменить'),
     @('/secure', 'EngineSecure: разрешения'),
+    @('/plan', 'мой тариф V3AI: что входит и сколько осталось'),
+    @('/activate <код>', 'включить тариф, купленный в V3 COMPLECT'),
     @('/key', 'ввести ключ Claude API'),
     @('/theme [studio|sunset|neon]', 'тема оформления'),
     @('/clear', 'очистить экран      /exit — выход'),
@@ -2173,13 +2301,13 @@ function Show-V3Help {
 function Show-V3Models {
   Write-V3Rule '🧠 Модели V3AI'
   for ($i = 0; $i -lt $script:Models.Count; $i++) {
-    $m = $script:Models[$i]; $on = $m.id -eq $script:Cfg.model
+    $m = $script:Models[$i]; $on = $m.id -eq (Get-V3CurModel).id; $ok = Test-V3PlanModel $m.id
     Write-Host ($(if ($on) { ' ▶ ' } else { '   ' }) + ($i + 1) + '. ') -NoNewline -ForegroundColor $(if ($on) { $script:T.acc2 } else { 'DarkGray' })
     Write-Host $m.n.PadRight(15) -NoNewline -ForegroundColor White
-    Write-Host $m.tag.PadRight(11) -NoNewline -ForegroundColor $script:T.acc
-    Write-Host $m.d -ForegroundColor Gray
+    if ($ok) { Write-Host $m.tag.PadRight(11) -NoNewline -ForegroundColor $script:T.acc } else { Write-Host ('🔒 ' + (Get-V3PlanNeed $m.id).n).PadRight(11) -NoNewline -ForegroundColor DarkGray }
+    Write-Host $m.d -ForegroundColor $(if ($ok) { 'Gray' } else { 'DarkGray' })
   }
-  Write-V3Note 'Выбрать: /model <номер>'
+  Write-V3Note ('Выбрать: /model <номер>   Тариф: V3AI ' + (Get-V3Plan).n + ' (/plan)')
 }
 
 function Show-V3Modes {
@@ -2225,7 +2353,7 @@ function Switch-V3Mode([string]$Id) {
 }
 
 function Get-V3PromptText($Chat) {
-  $M = Get-V3Model $script:Cfg.model
+  $M = (Get-V3CurModel)
   $label = ''
   if ($Chat.agent) { $A = Get-V3AgentById $Chat.agent; if ($A) { $label = "$($A.emoji) $($A.name)" } }
   if (-not $label) { $mo = Get-V3Mode $Chat.mode; $label = "$($mo.ico) $($mo.n)" }
@@ -2243,6 +2371,8 @@ switch ($script:Backend) {
   'claude-code' { Write-V3Note '✨ ИИ: Claude Code — через твой аккаунт Claude, ключ не нужен' }
   default       { Write-V3Note '📴 Офлайн-режим. Для ИИ установи Claude Code (claude.ai/code) и войди — ключ не нужен. Или /key.' Yellow }
 }
+Write-V3Note ('💳 Тариф: V3AI ' + (Get-V3Plan).n + $(if ((Get-V3Plan).rank) { '' } else { ' (бесплатный) — купить: V3 COMPLECT, включить: /activate <код>' }))
+Show-V3PlanExpired
 $chat = New-V3Chat $script:Cfg.mode
 if ($script:T.box -ne 'panel') { Write-V3Note 'Пиши вопрос и жми Enter. /help — команды, /model — модели, /mode — режимы.'; Write-Host '' }
 
@@ -2250,7 +2380,7 @@ while ($true) {
   if ($script:T.prompt -eq 'studio') {
     Write-V3X '  ❯ ' orange -NoNewline
   } elseif ($script:T.prompt -eq 'double') {
-    $M0 = Get-V3Model $script:Cfg.model; $pt = Get-V3PromptText $chat
+    $M0 = (Get-V3CurModel); $pt = Get-V3PromptText $chat
     Write-Host '╭─● ' -NoNewline -ForegroundColor $script:T.frame
     Write-Host $M0.n -NoNewline -ForegroundColor $script:T.acc
     Write-Host $pt.Substring($M0.n.Length) -NoNewline -ForegroundColor $script:T.acc2
@@ -2271,6 +2401,7 @@ while ($true) {
     Write-V3Band $line
   }
 
+  if ($line -match '^(?i)V3-?AI-\S+\.[A-Za-z0-9]{6}$') { Invoke-V3Activate $line; Write-Host ''; continue }
   $forced = ''
   if ($line.StartsWith('/')) {
     $words = @($line.Substring(1) -split '\s+' | Where-Object { $_ })
@@ -2288,9 +2419,16 @@ while ($true) {
         } else { Write-V3Note ('Темы: studio (по умолчанию), sunset (закат) и neon (бирюзовый неон). Сейчас: ' + $script:Cfg.theme + '. Сменить: /theme neon') }
       }
       'key' { Request-V3ApiKey }
+      'plan' { Show-V3Plan }
+      'tariff' { Show-V3Plan }
+      'activate' { if ($rest.Count) { Invoke-V3Activate ($rest -join '') } else { Show-V3Plan } }
       'model' {
         $n = 0
-        if ($rest.Count -and [int]::TryParse($rest[0], [ref]$n) -and $n -ge 1 -and $n -le $script:Models.Count) { $script:Cfg.model = $script:Models[$n - 1].id; Save-V3Config; Write-V3Note "🧠 Модель: $($script:Models[$n - 1].n)" Green }
+        if ($rest.Count -and [int]::TryParse($rest[0], [ref]$n) -and $n -ge 1 -and $n -le $script:Models.Count) {
+          $nm = $script:Models[$n - 1]
+          if (Test-V3PlanModel $nm.id) { $script:Cfg.model = $nm.id; Save-V3Config; Write-V3Note "🧠 Модель: $($nm.n)" Green }
+          else { Write-V3Note "🔒 $($nm.n) доступна с тарифа V3AI $((Get-V3PlanNeed $nm.id).n). /plan — мой тариф, /activate <код> — включить купленный." Yellow }
+        }
         else { Show-V3Models }
       }
       'mode' {
@@ -2391,8 +2529,14 @@ while ($true) {
     continue
   }
   Write-Host ''
+  $kind = $(if ($cm -eq 'photo') { 'photo' } elseif (($chat.agent -and -not $forced) -or $cm -notin @('art', 'design', 'game', 'game-new', 'gif', 'video', 'video2d', 'agents')) { 'chat' } else { $cm })
+  # тариф V3AI: хватает ли сообщений, картинок, видео
+  $gk = @{ photo = 'photo'; art = 'pic'; gif = 'pic'; design = 'pic'; game = 'game'; 'game-new' = 'game'; video = 'video'; video2d = 'video' }[$kind]
+  $why = Get-V3PlanBlock 'msg'
+  if (-not $why -and $gk) { $why = Get-V3PlanBlock $gk }
+  if ($why) { Write-V3Note ('💳 ' + $why) Yellow; Write-V3Note "Тарифы: $script:StoreUrl   ·   включить купленный: /activate <код>"; Write-Host ''; continue }
+  Add-V3PlanUse 'msg'; if ($gk) { Add-V3PlanUse $gk }
   try {
-    $kind = $(if ($cm -eq 'photo') { 'photo' } elseif (($chat.agent -and -not $forced) -or $cm -notin @('art', 'design', 'game', 'game-new', 'gif', 'video', 'video2d', 'agents')) { 'chat' } else { $cm })
     switch ($kind) {
       'photo'    { Invoke-V3Chat $chat $line $script:PhotoBlock }
       'chat'     { Invoke-V3Chat $chat $line }

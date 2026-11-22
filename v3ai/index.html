@@ -106,6 +106,17 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 .vi-secp { margin-bottom: 10px; padding: 12px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
 .vi-secp h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; } .vi-secp h3 span { flex: 1; }
 .vi-secp p { margin: 0; color: var(--muted); font-size: 13px; }
+.vi-plan { margin-left: auto; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.vi-plan[data-rank="1"], .vi-plan[data-rank="2"], .vi-plan[data-rank="3"] { border-color: #e8a15b; color: #e8a15b; }
+.vi-planp .vi-buy { font-size: 13px; color: #e8a15b; text-decoration: none; font-weight: 800; } .vi-planp .vi-buy:hover { text-decoration: underline; }
+.vi-pl-u { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.vi-pl-u div { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; } .vi-pl-u small { display: block; color: var(--muted); font-size: 11px; } .vi-pl-u b { font-size: 14px; }
+.vi-pl-f { display: flex; gap: 8px; } .vi-pl-f input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; font: 13px var(--mono, monospace); }
+.vi-pl-f button, .vi-m .vi-upg button, .vi-m .vi-upg a { padding: 8px 12px; border-radius: 10px; border: 1px solid #e8a15b; background: transparent; color: #e8a15b; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; text-decoration: none; }
+.vi-pl-n[data-ok="1"] { color: #7dffcf; } .vi-pl-n[data-ok="0"] { color: #ff8a8a; }
+.vi-m .vi-upg { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+#viModes button[data-lock]::after { content: " 🔒"; font-size: .85em; } .vi-models button[data-lock] { opacity: .6; }
+@media (max-width: 560px) { .vi-pl-u { grid-template-columns: 1fr; } .top .chip { display: none; } .vi-plan { padding: 6px 10px; font-size: 12px; } }
 .vi-secrow { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: var(--panel-2); }
 .vi-secrow b { font-size: 14px; } .vi-secrow small { color: var(--muted); font-size: 12px; line-height: 1.35; }
 .vi-seg { display: flex; gap: 4px; } .vi-seg button { flex: 1; padding: 7px 4px; border-radius: 10px; border: 2px solid var(--line); background: transparent; color: var(--fg); font-weight: 800; font-size: 12.5px; cursor: pointer; }
@@ -220,11 +231,13 @@ body.studio .vi-note { color: var(--muted); }
   <header class="top">
     <h1>V3AI</h1>
     <button type="button" class="vi-mdl" id="viModel" aria-haspopup="true" aria-expanded="false"></button>
+    <button type="button" class="vi-plan" id="viPlan" aria-haspopup="true" aria-expanded="false" aria-controls="viPlanP">V3AI Старт</button>
     <div class="chip"><span>Вопросов</span><b id="viCount">0</b></div>
   </header>
   <div class="vi-path" id="viPath" aria-hidden="true"></div>
   <div class="vi-models" id="viModels" hidden></div>
   <div class="vi-secp" id="viSecPanel" hidden></div>
+  <div class="vi-secp vi-planp" id="viPlanP" hidden></div>
   <div id="viWrap">
       <div class="vi-head">
         <div class="vi-orb" id="viOrb" aria-hidden="true">V3</div>
@@ -291,8 +304,110 @@ body.studio .vi-note { color: var(--muted); }
       { id: "ards45", n: "ARDSONNET 4.5", tag: "Сильная", tier: "default", len: 300, d: "Развёрнутые ответы, учёба шаг за шагом, детальные картинки, GIF и видео." },
       { id: "ortl55", n: "V3 ORTL 5.5", tag: "Флагман", tier: "complex", len: 400, d: "Самая мощная модель V3AI: сложные задачи, большой код, лучшие картинки и мультфильмы. Отвечает дольше всех." },
     ];
+    /* ---- Тарифы V3 COMPLECT: код из магазина включает в V3AI возможности купленного тарифа ---- */
+    const STORE_URL = "https://claude.ai/artifact/1gUGFtBQhS3TC6ignVx5DB";
+    const ALL = MODELS.map((x) => x.id);
+    const PLANS = {
+      "ai-free": { n: "Старт", rank: 0, msgs: 30, models: ["lai13", "fuhi28"], pics: 0, videos: 0, game: false, photo: false },
+      "ai-plus": { n: "Плюс", rank: 1, msgs: 500, models: ["lai13", "fuhi28", "ards31", "flash39", "ards45"], pics: 50, videos: 0, game: true, photo: true },
+      "ai-pro": { n: "Про", rank: 2, msgs: Infinity, models: ALL, pics: 300, videos: 20, game: true, photo: true },
+      "ai-team": { n: "Команда", rank: 3, msgs: Infinity, models: ALL, pics: 300, videos: 20, game: true, photo: true, seats: 5 },
+    };
+    const Plan = (() => {
+      // Same check as in V3 COMPLECT. It only stops typos and casual edits: the store is a demo without real payments.
+      const SALT = "V3COMPLECT-2026";
+      const sum = (s) => { let h = 2166136261; for (const ch of SALT + s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return ("00000" + h.toString(36).toUpperCase()).slice(-6); };
+      function decode(code) {
+        const m = String(code || "").replace(/\s+/g, "").match(/^V3-?AI-([A-Za-z0-9_-]+)\.([A-Za-z0-9]{6})$/i);
+        if (!m || sum(m[1]) !== m[2].toUpperCase()) return null;
+        try {
+          const j = JSON.parse(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")));
+          if (!j || !Array.isArray(j.i)) return null;
+          return { order: String(j.o || ""), at: +j.t || Date.now(), items: j.i.filter((x) => Array.isArray(x) && typeof x[0] === "string").map((x) => ({ id: x[0], exp: +x[1] || 0 })) };
+        } catch (e) { return null; }
+      }
+      let sub = store.get("plan", null), use = store.get("usage", {});
+      if (!use || typeof use !== "object") use = {};
+      const day = () => new Date().toISOString().slice(0, 10), month = () => day().slice(0, 7);
+      function usage() {
+        if (use.d !== day()) { use.d = day(); use.msgs = 0; }
+        if (use.m !== month()) { use.m = month(); use.pics = 0; use.videos = 0; }
+        return use;
+      }
+      const live = () => !!(sub && PLANS[sub.id] && (!sub.exp || sub.exp > Date.now()));
+      const id = () => (live() ? sub.id : "ai-free");
+      const cur = () => PLANS[id()];
+      const hasModel = (m) => cur().models.includes(m);
+      const need = (f) => Object.keys(PLANS).map((k) => PLANS[k]).find((P) => (f === "video" ? P.videos > 0 : f === "pic" ? P.pics > 0 : P[f])) || PLANS["ai-pro"];
+      const left = (n, used) => (n === Infinity ? "без лимита" : Math.max(0, n - (used | 0)) + " из " + n);
+      // why this action is not available on the current plan, or "" when it is
+      function check(kind) {
+        const P = cur(), u = usage();
+        if (kind === "msg" && P.msgs !== Infinity && (u.msgs | 0) >= P.msgs) return `На тарифе V3AI ${P.n} — ${P.msgs} сообщений в день, на сегодня они закончились. Завтра лимит обновится, а с тарифом V3AI ${PLANS[P.rank ? "ai-pro" : "ai-plus"].n} их ${P.rank ? "без лимита" : PLANS["ai-plus"].msgs + " в день"}.`;
+        if (kind === "pic") {
+          if (!P.pics) return `Картинки, GIF и логотипы — с тарифа V3AI ${need("pic").n}. На тарифе V3AI ${P.n} их нет.`;
+          if ((u.pics | 0) >= P.pics) return `В этом месяце уже сделаны все ${P.pics} картинок тарифа V3AI ${P.n}. Лимит обновится 1-го числа${P.rank < 2 ? ", а в V3AI Про их 300 в месяц" : ""}.`;
+        }
+        if (kind === "video") {
+          if (!P.videos) return `Видео (3D и 2D) — в тарифе V3AI ${need("video").n}: 20 видео в месяц. На тарифе V3AI ${P.n} видео нет.`;
+          if ((u.videos | 0) >= P.videos) return `В этом месяце уже сняты все ${P.videos} видео тарифа V3AI ${P.n}. Лимит обновится 1-го числа.`;
+        }
+        if (kind === "game" && !P.game) return `WattAI (создание игр) — с тарифа V3AI ${need("game").n}.`;
+        if (kind === "photo" && !P.photo) return `Вопросы по фото — с тарифа V3AI ${need("photo").n} (загрузка файлов до 20 МБ).`;
+        return "";
+      }
+      function spend(kind) { const u = usage(); const k = { msg: "msgs", pic: "pics", video: "videos" }[kind]; if (k) u[k] = (u[k] | 0) + 1; store.set("usage", use); }
+      // takes a V3 COMPLECT code; returns a message for the person
+      function activate(code) {
+        const d = decode(code);
+        if (!d) return { ok: false, t: "Код не подходит. Скопируй его целиком из V3 COMPLECT — он начинается с «V3AI-»." };
+        const now = Date.now(), ai = d.items.filter((x) => PLANS[x.id] && (!x.exp || x.exp > now)).sort((a, b) => PLANS[b.id].rank - PLANS[a.id].rank)[0];
+        if (!ai) return { ok: false, t: d.items.some((x) => PLANS[x.id]) ? "Срок этого тарифа уже закончился. Продли его в V3 COMPLECT." : "В этом заказе нет тарифа V3AI — он для других приложений V3." };
+        if (live() && sub.order === d.order) return { ok: true, t: `Тариф V3AI ${PLANS[sub.id].n} уже активирован этим кодом.` };
+        if (live() && PLANS[sub.id].rank > PLANS[ai.id].rank) return { ok: false, t: `Сейчас у тебя тариф выше — V3AI ${PLANS[sub.id].n}${sub.exp ? " до " + date(sub.exp) : ""}. Код можно активировать, когда он закончится.` };
+        sub = { id: ai.id, exp: ai.exp, order: d.order, at: now }; store.set("plan", sub); store.set("planSeen", ai.id);
+        refresh();
+        return { ok: true, t: `Тариф V3AI ${PLANS[ai.id].n} активирован${ai.exp ? " до " + date(ai.exp) : ""}! ${perks(PLANS[ai.id])}` };
+      }
+      const date = (t) => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+      function perks(P) {
+        const top = MODELS.filter((x) => P.models.includes(x.id)).pop();
+        return [P.msgs === Infinity ? "безлимит сообщений" : P.msgs + " сообщений в день", "модели до " + top.n, P.pics ? P.pics + " картинок в месяц" : "", P.videos ? P.videos + " видео в месяц" : "", P.game ? "игры WattAI" : "", P.photo ? "вопросы по фото" : "", P.seats ? P.seats + " мест" : ""].filter(Boolean).join(" · ") + ".";
+      }
+      function refresh() {
+        const P = cur(), b = document.getElementById("viPlan");
+        b.textContent = (P.rank ? "★ " : "") + "V3AI " + P.n; b.dataset.rank = P.rank;
+        const lock = { art: "pic", gif: "pic", design: "pic", game: "game", video3d: "video", video: "video" };
+        document.querySelectorAll("#viModes button[data-m]").forEach((x) => { const k = lock[x.dataset.m]; if ((k === "pic" && !P.pics) || (k === "video" && !P.videos) || (k === "game" && !P.game)) x.dataset.lock = "1"; else delete x.dataset.lock; });
+        if (typeof renderModels === "function") renderModels();
+        const pn = document.getElementById("viPlanP"); if (!pn.hidden) panel();
+      }
+      function panel(note) {
+        const P = cur(), u = usage(), pn = document.getElementById("viPlanP");
+        pn.innerHTML = '<h3><span></span><a class="vi-buy" target="_blank" rel="noopener">🛒 V3 COMPLECT</a></h3><p class="vi-pl-d"></p><div class="vi-pl-u"></div><form class="vi-pl-f"><input type="text" placeholder="Код из V3 COMPLECT: V3AI-…" aria-label="Код активации тарифа" autocomplete="off" spellcheck="false"><button type="submit">Активировать</button></form><p class="vi-pl-n" aria-live="polite"></p>';
+        pn.querySelector("h3 span").textContent = "💳 Тариф V3AI " + P.n;
+        pn.querySelector(".vi-buy").href = STORE_URL;
+        pn.querySelector(".vi-pl-d").textContent = (live() ? (sub.exp ? "Оплачен до " + date(sub.exp) + ". " : "") : "Бесплатный тариф. ") + perks(P);
+        pn.querySelector(".vi-pl-u").innerHTML = [["Сообщений сегодня", left(P.msgs, u.msgs)], ["Картинок в месяце", P.pics ? left(P.pics, u.pics) : "нет в тарифе"], ["Видео в месяце", P.videos ? left(P.videos, u.videos) : "нет в тарифе"]].map(([a, v]) => `<div><small>${a}</small><b>${v}</b></div>`).join("");
+        const n = pn.querySelector(".vi-pl-n");
+        n.textContent = note ? note.t : (P.rank ? "" : "Купи тариф в V3 COMPLECT — после оплаты там появится код. Вставь его сюда или просто отправь в чат.");
+        if (note) n.dataset.ok = note.ok ? "1" : "0";
+        pn.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); const r = activate(e.target.querySelector("input").value); panel(r); if (r.ok) setStatus("тариф V3AI " + cur().n, false); });
+      }
+      function toggle(show) {
+        const pn = document.getElementById("viPlanP"), b = document.getElementById("viPlan");
+        pn.hidden = show == null ? !pn.hidden : !show; b.setAttribute("aria-expanded", String(!pn.hidden));
+        if (!pn.hidden) { panel(); pn.querySelector("input").focus(); }
+      }
+      // a plan whose time ran out goes back to Старт, and the person is told once
+      function expiredNote() {
+        if (sub && PLANS[sub.id] && sub.exp && sub.exp <= Date.now() && store.get("planSeen", "") === sub.id) { store.set("planSeen", "expired"); return `Срок тарифа V3AI ${PLANS[sub.id].n} закончился — сейчас действует бесплатный V3AI Старт. Продлить можно в V3 COMPLECT.`; }
+        return "";
+      }
+      return { id, cur, hasModel, check, spend, activate, decode, refresh, panel, toggle, expiredNote, STORE_URL };
+    })();
     let model = store.get("model", "ards45"), tiers = null;
-    const mdl = () => MODELS.find((x) => x.id === model) || MODELS[4];
+    const mdl = () => { const x = MODELS.find((m) => m.id === model) || MODELS[4]; return Plan.hasModel(x.id) ? x : MODELS.filter((m) => Plan.hasModel(m.id)).pop(); };
     // the tier to ask for, stepping down if this viewer's Claude does not offer it
     const tierOf = (x) => { const want = x.tier; if (!tiers || tiers.includes(want)) return want; return want === "complex" && tiers.includes("default") ? "default" : "quick"; };
     // pictures need at least the everyday tier unless a light model was picked on purpose
@@ -304,8 +419,11 @@ body.studio .vi-note { color: var(--muted); }
       MODELS.forEach((x) => {
         const it = document.createElement("button"); it.type = "button"; it.setAttribute("role", "menuitemradio"); it.setAttribute("aria-checked", String(x.id === model));
         it.innerHTML = "<b></b><i></i><small></small>";
-        it.querySelector("b").textContent = x.n; it.querySelector("i").textContent = x.tag; it.querySelector("small").textContent = x.d;
-        it.addEventListener("click", () => { model = x.id; store.set("model", model); list.hidden = true; b.setAttribute("aria-expanded", "false"); renderModels(); setStatus("модель " + x.n, false); });
+        const ok = Plan.hasModel(x.id), need = ok ? null : Object.keys(PLANS).map((k) => PLANS[k]).find((P) => P.models.includes(x.id));
+        it.setAttribute("aria-checked", String(x.id === mdl().id));
+        it.querySelector("b").textContent = x.n; it.querySelector("i").textContent = ok ? x.tag : "🔒 V3AI " + need.n; it.querySelector("small").textContent = x.d;
+        if (!ok) it.dataset.lock = "1";
+        it.addEventListener("click", () => { if (!ok) { list.hidden = true; b.setAttribute("aria-expanded", "false"); Plan.toggle(true); Plan.panel({ ok: false, t: `${x.n} доступна с тарифа V3AI ${need.n}.` }); return; } model = x.id; store.set("model", model); list.hidden = true; b.setAttribute("aria-expanded", "false"); renderModels(); setStatus("модель " + x.n, false); });
         list.appendChild(it);
       });
     }
@@ -464,6 +582,7 @@ body.studio .vi-note { color: var(--muted); }
         if (m.svg || m.gone || m.scenes) { art(el, m); log.appendChild(el); return el; }
         const head = document.createElement("div"); head.className = "vi-ahead"; head.textContent = "ответ · " + (m.by || mdl().n); el.appendChild(head);
         const body = document.createElement("div"); body.className = "vi-body"; body.innerHTML = md(m.t); el.appendChild(body);
+        if (m.plan) { const u = document.createElement("div"); u.className = "vi-upg"; u.innerHTML = '<a target="_blank" rel="noopener">🛒 Тарифы в V3 COMPLECT</a><button type="button">💳 Ввести код</button>'; u.querySelector("a").href = Plan.STORE_URL; u.querySelector("button").addEventListener("click", () => Plan.toggle(true)); el.appendChild(u); }
         tools(el, m);
       }
       log.appendChild(el);
@@ -560,6 +679,8 @@ body.studio .vi-note { color: var(--muted); }
     async function send(textIn, forceArt) {
       const text = String(textIn == null ? input.value : textIn).trim();
       if (busy || (!text && !pending)) return;
+      const act = text.match(/^\/(?:activate|код|активировать)\s*(.*)$/i) || (/^V3-?AI-\S+\.[A-Za-z0-9]{6}$/i.test(text) ? [text, text] : null);
+      if (act && !pending) { input.value = ""; fitInput(); if (!act[1].trim()) { Plan.toggle(true); return; } const r = Plan.activate(act[1]); Plan.toggle(true); Plan.panel(r); setStatus(r.ok ? "тариф V3AI " + Plan.cur().n : "код не подошёл", false); return; }
       if (pending && !(await Secure.ask("photo"))) { clearImg(); if (!text) return; }
       const M = modeOf(mode);
       let c = chat();
@@ -575,6 +696,7 @@ body.studio .vi-note { color: var(--muted); }
       save(); render();
 
       busy = true; sendBtn.dataset.stop = "1"; sendBtn.textContent = "■"; sendBtn.setAttribute("aria-label", "Остановить");
+      if (gate(c, "msg") || (img && gate(c, "photo"))) return;
       const AG = c.agent ? agentById(c.agent) : null;
       if (AG) { await agentChat(c, q, img, AG); return; }
       const RL = img ? null : parseRepoUrl(q);
@@ -586,13 +708,13 @@ body.studio .vi-note { color: var(--muted); }
       }
       if (repoQ) { /* the question that came with the link goes straight to the chat below */ }
       else if (!img && (forceArt === "agent" || (!forceArt && M.id === "agents"))) { await makeAgent(c, q); return; }
-      if (!repoQ && !img && (forceArt === "game" || forceArt === "game-new" || (!forceArt && wantsGame(q, M)))) { await makeGame(c, q, forceArt === "game-new"); return; }
-      if (!repoQ && !img && (forceArt === "video3d" || (!forceArt && M.id === "video3d"))) { await film(c, q, true); return; }
-      if (!repoQ && !img && (forceArt === "video" || (!forceArt && M.id === "video"))) { await film(c, q, false); return; }
-      if (!repoQ && !img && !forceArt && wantsVideo(q, M)) { await film(c, q, !/2d|2д|рисованн|мульт/i.test(q)); return; }
-      if (!repoQ && !img && (forceArt === "gif" || (!forceArt && wantsGif(q, M)))) { await draw(c, q, true); return; }
-      if (!repoQ && !img && (forceArt === "design" || (!forceArt && wantsDesign(q, M)))) { await makeLogo(c, q); return; }
-      if (!repoQ && !img && (forceArt || wantsArt(q, M))) { await draw(c, q); return; }
+      if (!repoQ && !img && (forceArt === "game" || forceArt === "game-new" || (!forceArt && wantsGame(q, M)))) { if (gate(c, "game")) return; await makeGame(c, q, forceArt === "game-new"); return; }
+      if (!repoQ && !img && (forceArt === "video3d" || (!forceArt && M.id === "video3d"))) { if (gate(c, "video")) return; await film(c, q, true); return; }
+      if (!repoQ && !img && (forceArt === "video" || (!forceArt && M.id === "video"))) { if (gate(c, "video")) return; await film(c, q, false); return; }
+      if (!repoQ && !img && !forceArt && wantsVideo(q, M)) { if (gate(c, "video")) return; await film(c, q, !/2d|2д|рисованн|мульт/i.test(q)); return; }
+      if (!repoQ && !img && (forceArt === "gif" || (!forceArt && wantsGif(q, M)))) { if (gate(c, "pic")) return; await draw(c, q, true); return; }
+      if (!repoQ && !img && (forceArt === "design" || (!forceArt && wantsDesign(q, M)))) { if (gate(c, "pic")) return; await makeLogo(c, q); return; }
+      if (!repoQ && !img && (forceArt || wantsArt(q, M))) { if (gate(c, "pic")) return; await draw(c, q); return; }
       setStatus("думает…", true);
       const el = bubble({ r: "a", t: "" });
       el.querySelector(".vi-tools").remove();
@@ -635,6 +757,12 @@ body.studio .vi-note { color: var(--muted); }
       body.innerHTML = md(reply); tools(el, am);
       c.msgs.push(am); save();
       done(sample);
+    }
+    // the plan allows this request (and counts it), or V3AI explains which plan has it
+    function gate(c, kind) {
+      const why = Plan.check(kind);
+      if (!why) { Plan.spend(kind); Plan.refresh(); return false; }
+      c.msgs.push({ r: "a", t: why, plan: 1 }); save(); render(); done(true); return true;
     }
     function done(sample) {
       busy = false; delete sendBtn.dataset.stop; sendBtn.textContent = "➤"; sendBtn.setAttribute("aria-label", "Отправить");
@@ -2258,7 +2386,7 @@ requestAnimationFrame(loop)}requestAnimationFrame(loop);
         im.src = url;
       });
     }
-    $("#viPic").addEventListener("click", () => $("#viFile").click());
+    $("#viPic").addEventListener("click", () => { const why = Plan.check("photo"); if (why) { Plan.toggle(true); Plan.panel({ ok: false, t: why }); return; } $("#viFile").click(); });
     $("#viFile").addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
@@ -2297,6 +2425,10 @@ requestAnimationFrame(loop)}requestAnimationFrame(loop);
     input.addEventListener("input", fitInput);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) send(); } });
     $("#viNew").addEventListener("click", newChat);
+    $("#viPlan").addEventListener("click", () => Plan.toggle());
+    Plan.refresh();
+    try { const h = decodeURIComponent((location.hash.match(/activate=([^&]+)/) || [])[1] || ""); if (h) { const r = Plan.activate(h); Plan.toggle(true); Plan.panel(r); history.replaceState(null, "", location.pathname + location.search); } } catch (e) {}
+    { const ex = Plan.expiredNote(); if (ex) { Plan.refresh(); setStatus("тариф закончился", false); setTimeout(() => { Plan.toggle(true); Plan.panel({ ok: false, t: ex }); }, 0); } }
     // Оформление: Studio (как терминальная версия) или Classic.
     const applyTheme = (t) => { document.body.classList.toggle("studio", t !== "classic"); $("#viTheme").setAttribute("aria-label", t === "classic" ? "Включить оформление Studio" : "Включить оформление Classic"); };
     applyTheme(store.get("theme", "studio"));
