@@ -66,54 +66,191 @@ h1 span{color:var(--gem)}
   width:40px;height:40px;border-radius:12px;border:2px solid var(--line);background:rgba(42,36,30,.85);color:var(--text);
   font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .ico.l{right:auto;left:max(10px,env(safe-area-inset-left,0px))}
-/* main menu: top bar, hero on a pedestal, mode and the play button at the bottom */
-.lobby{align-items:flex-start;background:linear-gradient(180deg,rgba(23,19,15,.7),rgba(23,19,15,.25) 35%,rgba(23,19,15,.3) 60%,rgba(23,19,15,.9))}
-.lb{width:min(1100px,100%);margin:0 auto;display:grid;grid-template-rows:auto 1fr auto;gap:12px;min-height:100%}
-.lb-top{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-right:50px}
-.logo{font-family:var(--display);font-weight:400;font-size:clamp(24px,4.4vw,38px);margin:0 auto 0 0;line-height:1;text-shadow:0 3px 0 #0c0a08,0 0 20px rgba(255,79,216,.4)}
-.logo span{color:var(--gem)}
-.pname{display:flex;align-items:center;gap:8px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:4px 6px 4px 12px;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.pname input{width:9.5em;background:#17130f;border:1px solid var(--line);border-radius:8px;color:var(--text);font:800 15px var(--body);padding:6px 8px;text-transform:none;letter-spacing:0}
-.pname input:focus-visible{outline:2px solid var(--gem)}
-.lstats{display:flex;gap:6px;flex-wrap:wrap}
-.lstats span{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12px;font-weight:800;color:var(--muted)}
-.lstats b{color:var(--text);font-variant-numeric:tabular-nums;margin-left:4px}
-.lb-mid{display:grid;grid-template-columns:210px minmax(0,1fr) 210px;align-items:center;gap:12px;min-height:0}
-.lb-side{display:flex;flex-direction:column;gap:10px}
-.side{display:flex;align-items:center;gap:10px;justify-content:flex-start;background:rgba(42,36,30,.9);border:2px solid var(--line);border-radius:14px;color:var(--text);
-  font:400 20px var(--display);letter-spacing:.02em;padding:12px 14px;cursor:pointer;text-align:left;box-shadow:0 4px 0 #0c0a08}
-.side:hover{border-color:var(--muted)}
-.side:focus-visible,.diff button:focus-visible,#bigHero:focus-visible{outline:3px solid var(--gem);outline-offset:2px}
-.side small{margin-left:auto;font:900 12px var(--body);background:var(--gold);color:#2b1300;border-radius:999px;padding:2px 8px}
-.stage{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
-#bigHero{position:static;width:min(330px,62vw);height:auto;max-width:100%;aspect-ratio:420/480;cursor:pointer;border-radius:20px}
-.hname{display:flex;flex-direction:column;align-items:center;gap:2px}
-.hname b{font-family:var(--display);font-weight:400;font-size:clamp(30px,6vw,44px);line-height:1;text-shadow:0 3px 0 #0c0a08}
-.hname i{font-style:normal;font-size:13px;font-weight:900;color:var(--gold);text-transform:uppercase;letter-spacing:.1em}
-.hname small{color:var(--muted);font-size:13.5px;max-width:34ch;text-align:center;line-height:1.35}
-.lb-bot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
-.mode{background:rgba(42,36,30,.92);border:2px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.mode span{font-size:11px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
-.mode b{font-family:var(--display);font-weight:400;font-size:21px;letter-spacing:.02em}
-.diff{display:flex;gap:4px;flex-wrap:wrap}
-.diff button{background:#17130f;border:2px solid var(--line);border-radius:9px;color:var(--muted);font:800 13px var(--body);padding:5px 10px;cursor:pointer}
-.diff button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
-.btn.big{font-size:clamp(30px,6vw,40px);padding:16px 60px;box-shadow:0 7px 0 #b3801a}
-.rules{max-width:62ch;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.5;color:var(--muted)}
-.rules b{color:var(--text)}
-.rules h2{margin:0;font-family:var(--display);font-weight:400;font-size:24px;color:var(--text)}
-@media (max-width:760px){
-  .lb{grid-template-rows:auto auto auto}
-  .lb-mid{grid-template-columns:minmax(0,1fr)}
-  .lstats{width:100%;justify-content:center}
-  #bigHero{width:min(250px,52vw)}
-  .hname small{display:none}
-  .lb-side{flex-direction:row;order:2;flex-wrap:wrap;justify-content:center}
-  .lb-side.r{display:none}
-  .lb-bot{justify-content:center}
-  .mode{width:100%}
-  .btn.big{width:100%}
+/* main menu: a neon V3 city at night; profile and currencies on top, tiles on both sides, hero in the middle, event and play button at the bottom */
+.lobby{display:block;padding:0;overflow:auto;background:#1c1450}
+#lbg{position:absolute;inset:0;width:100%;height:100%;cursor:default}
+.L{position:relative;z-index:1;min-height:100%;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;gap:10px 14px;
+  padding-block:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-bottom,0px));
+  padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));
+  --ink:#0d0920;--pan:#2b2163;--pan2:#3a2d86;--ol:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),0 4px 0 var(--ink)}
+.L button{font-family:var(--display);color:#fff;cursor:pointer}
+.L button:focus-visible,.sheet button:focus-visible{outline:3px solid #ffe14d;outline-offset:2px}
+.ic{display:inline-block;width:1em;height:1em;flex:none}
+.ic svg{display:block;width:100%;height:100%}
+.ol{text-shadow:var(--ol)}
+.badge{position:absolute;top:-8px;right:-8px;min-width:26px;height:26px;border-radius:50%;background:#e8253a;border:3px solid #fff;color:#fff;
+  font:400 15px/20px var(--display);font-style:normal;text-align:center;box-shadow:0 2px 0 var(--ink)}
+.Ltop{grid-column:1/-1;display:flex;gap:10px;align-items:flex-start}
+.prof{position:relative;display:flex;align-items:stretch;gap:0;padding:0;border:3px solid var(--ink);border-radius:12px;background:var(--pan);box-shadow:0 4px 0 var(--ink);min-width:0}
+.av{display:flex;align-items:center;justify-content:center;width:64px;min-height:64px;background:linear-gradient(160deg,#9a5bff,#5a22c8);border-right:3px solid var(--ink);border-radius:9px 0 0 9px;
+  font:400 26px var(--display);clip-path:none}
+.av span{display:flex;align-items:center;justify-content:center;width:46px;height:50px;background:linear-gradient(180deg,#b77dff,#6a2ee0);border:3px solid #fff;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);text-shadow:var(--ol)}
+.pinfo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 12px 8px;min-width:0}
+.pinfo b{font:400 20px/1.05 var(--display);max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:var(--ol)}
+.ptro{display:flex;align-items:center;gap:4px;font:400 22px/1 var(--display);color:#ffd23a;text-shadow:var(--ol)}
+.pbar{display:block;width:150px;max-width:100%;height:9px;border-radius:5px;background:#15103a;border:2px solid var(--ink);overflow:hidden}
+.pbar u{display:block;height:100%;background:linear-gradient(90deg,#ff7a2a,#ffb02a)}
+.cur{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.cpill{display:flex;align-items:center;gap:6px;background:rgba(13,9,32,.85);border-radius:10px;padding:4px 12px 4px 6px;font:400 22px/1 var(--display);text-shadow:var(--ol);font-variant-numeric:tabular-nums}
+.cpill .ic{font-size:30px}
+.burger{width:58px;height:50px;border:3px solid var(--ink);border-radius:12px;background:var(--pan2);box-shadow:0 4px 0 var(--ink);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;flex:none}
+.burger span{display:block;width:28px;height:4px;border-radius:2px;background:#fff;box-shadow:0 1px 0 var(--ink)}
+.Lside{display:flex;flex-direction:column;gap:14px;justify-content:center}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:118px;padding:8px 6px 7px;border:3px solid var(--ink);border-radius:12px;
+  background:linear-gradient(180deg,var(--pan2),var(--pan));box-shadow:0 4px 0 var(--ink);font:400 17px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;text-shadow:var(--ol)}
+.tile .ic{font-size:48px;filter:drop-shadow(0 2px 0 var(--ink))}
+.tile:active,.prof:active,.play:active,.event:active,.road:active,.burger:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.Lmid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:0}
+.hbadges{display:flex;align-items:center;gap:6px;z-index:2}
+.rank{display:flex;flex-direction:column;align-items:center;justify-content:center;width:54px;height:58px;background:linear-gradient(180deg,#a56bff,#5b25c9);border:3px solid var(--ink);
+  clip-path:polygon(50% 0,100% 20%,100% 80%,50% 100%,0 80%,0 20%);font:400 22px/1 var(--display);text-shadow:var(--ol)}
+.rank small{font:400 10px/1 var(--display);letter-spacing:.06em}
+.htro{display:flex;align-items:center;gap:4px;background:rgba(13,9,32,.85);border:3px solid var(--ink);border-radius:8px;padding:5px 12px;font:400 24px/1 var(--display);text-shadow:var(--ol)}
+.htro .ic{font-size:26px}
+.pow{display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#e070ff,#8a1fd0);border:4px solid #fff;
+  box-shadow:0 0 0 3px var(--ink),0 3px 0 3px var(--ink);font:400 24px/1 var(--display);text-shadow:var(--ol)}
+.hstage{display:flex;align-items:center;justify-content:center;gap:4px;min-height:0}
+#bigHero{position:static;height:min(50vh,430px);width:auto;max-width:100%;aspect-ratio:420/480;cursor:pointer}
+.slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;height:76px;border-radius:10px;border:3px solid rgba(255,255,255,.85);
+  background:rgba(190,170,255,.28);font:400 44px/1 var(--display);box-shadow:0 4px 0 rgba(13,9,32,.6);backdrop-filter:blur(2px)}
+.slot.f{font-size:13px;background:linear-gradient(180deg,#4b3aa8,#2b2163);border-color:#ffe14d;text-shadow:var(--ol);padding:4px;text-align:center;line-height:1.1}
+.slot.f i{font-style:normal;font-size:11px;color:#ffe14d}
+.hname{display:flex;align-items:baseline;gap:10px;margin-top:-8px}
+.hname b{font:400 clamp(26px,4.4vw,38px)/1 var(--display);text-shadow:var(--ol)}
+.hname i{font-style:normal;font:400 15px var(--display);color:#ffe14d;text-transform:uppercase;letter-spacing:.06em;text-shadow:var(--ol)}
+.Lbot{grid-column:1/-1;display:flex;gap:12px;align-items:flex-end}
+.road{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;border:3px solid var(--ink);border-radius:12px;background:linear-gradient(180deg,var(--pan2),var(--pan));box-shadow:0 4px 0 var(--ink)}
+.road .ic{font-size:58px;filter:drop-shadow(0 2px 0 var(--ink))}
+.rinfo{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.rinfo small{font:400 12px var(--display);color:#c9bff5;text-transform:uppercase;letter-spacing:.06em}
+.rbar{position:relative;display:block;width:150px;height:26px;border-radius:7px;background:#15103a;border:3px solid var(--ink);overflow:hidden}
+.rbar u{position:absolute;inset:0 auto 0 0;background:linear-gradient(180deg,#ffd23a,#f29a0f)}
+.rbar b{position:relative;display:block;text-align:center;font:400 17px/20px var(--display);text-shadow:var(--ol)}
+.Lbot .tile{width:112px}
+.event{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:22px 14px 10px;border:3px solid var(--ink);border-radius:12px;background:linear-gradient(180deg,#2e2370,#1c1550);box-shadow:0 4px 0 var(--ink);text-align:left}
+.etimer{position:absolute;top:0;left:0;right:0;padding:3px 52px 3px 12px;text-align:right;background:rgba(13,9,32,.75);border-radius:9px 9px 0 0;font:400 13px var(--display);color:#d6cdfb;text-shadow:0 1px 0 var(--ink)}
+.event .ic{font-size:64px;filter:drop-shadow(0 3px 0 var(--ink))}
+.einfo{display:flex;flex-direction:column;gap:2px;min-width:0}
+.einfo b{font:400 clamp(18px,2.6vw,26px)/1.05 var(--display);text-transform:uppercase;text-shadow:var(--ol)}
+.einfo span{font:400 clamp(15px,2vw,20px)/1 var(--display);color:#e27bff;text-shadow:var(--ol)}
+.info{position:absolute;top:-14px;right:-10px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#5cb0ff,#1d5fd6);border:3px solid #fff;box-shadow:0 0 0 3px var(--ink);
+  display:flex;align-items:center;justify-content:center;font:400 22px var(--display);font-style:italic;text-shadow:var(--ol)}
+.playw{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:min(330px,100%)}
+.ribbon{display:flex;align-items:center;gap:6px;align-self:stretch;margin:0 6px;padding:4px 10px;background:var(--ink);border-radius:8px 8px 0 0;font:400 13px var(--display);color:#ffd23a;text-transform:uppercase;letter-spacing:.02em}
+.ribbon .ic{font-size:20px}
+.play{border:3px solid var(--ink);border-radius:12px;background:linear-gradient(180deg,#ffe14d,#ffc21a 55%,#f0a40a);box-shadow:0 6px 0 var(--ink),inset 0 -6px 0 rgba(170,90,0,.35);
+  padding:18px 20px;font:400 clamp(36px,5vw,54px)/1 var(--display) !important;color:#fff !important;text-transform:uppercase;text-shadow:0 3px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink),0 6px 0 var(--ink)}
+@media (max-width:760px), (max-height:520px) and (orientation:landscape){
+  .L{gap:8px}
+  .tile{width:74px;font-size:11.5px;padding:6px 4px}
+  .tile .ic{font-size:34px}
+  .Lbot .tile{width:84px}
+  .badge{width:auto;min-width:22px;height:22px;font-size:13px;line-height:16px;top:-7px;right:-7px}
+  .cpill{font-size:16px;padding:3px 8px 3px 4px}
+  .cpill .ic{font-size:22px}
+  .burger{width:44px;height:42px}
+  .av{width:48px;min-height:48px}.av span{width:34px;height:38px;font-size:17px}
+  .pinfo b{font-size:15px;max-width:6em}.ptro{font-size:17px}.pbar{width:90px}
+  .slot{width:52px;height:52px;font-size:30px}
+  .slot.f{font-size:10px}
+  #bigHero{height:min(40vh,330px)}
 }
+@media (max-width:760px){
+  .Ltop{flex-wrap:wrap}
+  .cur{order:3;width:100%;justify-content:center}
+  .burger{margin-left:auto}
+  .Lbot{flex-wrap:wrap;justify-content:center}
+  .road{flex:1}
+  .rbar{width:100%;min-width:90px}
+  .road .ic{font-size:40px}
+  .event{order:3;flex-basis:100%;padding-top:24px}
+  .event .ic{font-size:46px}
+  .playw{order:4;flex-basis:100%}
+  .play{padding:14px}
+  .hbadges{transform:scale(.85)}
+}
+@media (max-width:520px){.slot{display:none}}
+@media (max-height:520px) and (orientation:landscape){
+  .L{gap:6px 10px}
+  .Lside{gap:8px}
+  .hbadges{transform:scale(.7);margin-block:-10px}
+  #bigHero{height:min(36vh,200px)}
+  .hname{margin-top:-4px}.hname b{font-size:22px}.hname i{font-size:12px}
+  .road{padding:4px 8px 4px 4px}.road .ic{font-size:30px}.rinfo small{font-size:10px}.rbar{width:90px;height:22px}.rbar b{font-size:14px;line-height:16px}
+  .event{padding:18px 8px 6px;gap:8px}.event .ic{font-size:34px}.einfo b{font-size:15px}.einfo span{font-size:13px}
+  .etimer{font-size:10px;padding-right:36px}.info{width:30px;height:30px;font-size:16px;top:-10px;right:-6px}
+  .playw{min-width:180px}.ribbon{font-size:10px}.ribbon .ic{font-size:14px}
+  .play{padding:10px 14px;font-size:30px !important}
+  .Lbot .tile{width:74px}
+}
+.etimer{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* sheets opened from the menu */
+.sheetov{z-index:4;align-items:center;background:rgba(10,6,30,.72)}
+.sheet{width:min(860px,100%);max-height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#33287a,#211a55);border:3px solid #0d0920;border-radius:16px;box-shadow:0 6px 0 #0d0920;overflow:hidden;margin:auto}
+.sheet header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:rgba(13,9,32,.5)}
+.sheet h2{margin:0;flex:1;font:400 26px var(--display);text-transform:uppercase;text-shadow:0 2px 0 #0d0920,2px 0 0 #0d0920,-2px 0 0 #0d0920,0 -2px 0 #0d0920}
+.x{width:42px;height:42px;border-radius:10px;border:3px solid #0d0920;background:#e8253a;color:#fff;font:400 20px var(--display);cursor:pointer;box-shadow:0 3px 0 #0d0920}
+.shb{padding:14px;overflow:auto;display:flex;flex-direction:column;gap:12px;color:#ece6ff}
+.row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card2{background:rgba(13,9,32,.45);border:2px solid #4a3d9a;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.k{font:400 18px var(--display);text-shadow:0 2px 0 #0d0920}
+.mut{color:#bdb2ea;font-size:14px;line-height:1.4}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:3px solid #0d0920;border-radius:10px;background:linear-gradient(180deg,#7ee35a,#3fae2a);color:#fff;cursor:pointer;
+  font:400 18px var(--display);padding:8px 14px;box-shadow:0 3px 0 #0d0920;text-shadow:0 2px 0 #0d0920,1px 0 0 #0d0920,-1px 0 0 #0d0920}
+.gbtn.y{background:linear-gradient(180deg,#ffe14d,#f0a40a)}
+.gbtn.b{background:linear-gradient(180deg,#5cb0ff,#1d5fd6)}
+.gbtn.r{background:linear-gradient(180deg,#ff6b7a,#c8182c)}
+.gbtn[disabled]{filter:grayscale(.8) brightness(.7);cursor:not-allowed}
+.gbtn .ic{font-size:20px}
+.cost{display:inline-flex;align-items:center;gap:3px}
+.pb{height:12px;border-radius:6px;background:#15103a;border:2px solid #0d0920;overflow:hidden}
+.pb u{display:block;height:100%;background:linear-gradient(90deg,#ffd23a,#f29a0f)}
+.hgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hc{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 4px 8px;border:3px solid #0d0920;border-radius:12px;background:linear-gradient(180deg,#4b3aa8,#2b2163);color:#fff;cursor:pointer;font-family:var(--display);box-shadow:0 3px 0 #0d0920}
+.hc.on{border-color:#ffe14d;box-shadow:0 0 0 3px rgba(255,225,77,.35),0 3px 0 #0d0920}
+.hc canvas{position:static;width:96px;height:113px;cursor:pointer}
+.hc b{font:400 19px var(--display);text-shadow:0 2px 0 #0d0920}
+.hc span{font:400 13px var(--display);color:#ffd23a;display:flex;gap:8px}
+.hc .lv{position:absolute;top:6px;left:6px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#e070ff,#8a1fd0);border:2px solid #fff;font:400 15px/26px var(--display);text-align:center;text-shadow:0 1px 0 #0d0920}
+.hc .up{position:absolute;top:6px;right:6px;background:#3fae2a;border:2px solid #fff;border-radius:6px;font:400 11px/1 var(--display);padding:3px 5px}
+.stat{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;font-weight:800;color:#c9bff5}
+.stat .bar{height:8px;border-radius:4px;background:#15103a;overflow:hidden;align-self:center}
+.stat .bar u{display:block;height:100%;background:#ffd23a}
+.list{display:flex;flex-direction:column;gap:8px}
+.li{display:flex;align-items:center;gap:10px;background:rgba(13,9,32,.45);border:2px solid #4a3d9a;border-radius:12px;padding:8px 10px;min-width:0}
+.li .nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.li .nm b{font:400 18px var(--display);text-shadow:0 2px 0 #0d0920;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .nm small{color:#bdb2ea;font-size:12.5px;font-weight:800}
+.li.me{border-color:#ffe14d}
+.dot{width:10px;height:10px;border-radius:50%;background:#6b6491;flex:none}.dot.on{background:#5df08a;box-shadow:0 0 8px #5df08a}
+.ava{width:40px;height:40px;border-radius:10px;border:2px solid #0d0920;display:flex;align-items:center;justify-content:center;font:400 18px var(--display);flex:none;text-shadow:0 1px 0 #0d0920}
+.trow{display:inline-flex;align-items:center;gap:4px;font:400 17px var(--display);color:#ffd23a;text-shadow:0 2px 0 #0d0920}
+.trow .ic{font-size:20px}
+.ms{display:flex;align-items:center;gap:10px}
+.ms .t{width:64px;font:400 17px var(--display);color:#ffd23a;display:flex;align-items:center;gap:3px}
+.ms .t .ic{font-size:18px}
+.ms.got{opacity:.55}
+.inp{background:#15103a;border:2px solid #4a3d9a;border-radius:9px;color:#fff;font:800 16px var(--body);padding:8px 10px;width:min(260px,100%)}
+.inp:focus-visible{outline:2px solid #ffe14d}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{border:2px solid #4a3d9a;background:#15103a;color:#c9bff5;border-radius:9px;font:400 15px var(--display);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:#ffe14d;color:#ffe14d}
+.rules{display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.5;color:#c9bff5}
+.rules b{color:#fff}
+.rewpop{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,6,30,.7);padding:16px}
+.rewbox{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 26px;background:linear-gradient(180deg,#4b3aa8,#211a55);border:3px solid #0d0920;border-radius:18px;box-shadow:0 6px 0 #0d0920;animation:pop .35s ease-out}
+.rewbox h3{margin:0;font:400 30px var(--display);color:#ffe14d;text-shadow:0 3px 0 #0d0920,2px 0 0 #0d0920,-2px 0 0 #0d0920}
+.rewlist{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.rw{display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(13,9,32,.5);border-radius:12px;padding:10px 14px;font:400 22px var(--display);text-shadow:0 2px 0 #0d0920}
+.rw .ic{font-size:44px}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.rewbox{animation:none}}
+.resrew{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.resrew span{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:2px solid var(--line);border-radius:999px;padding:5px 12px;font:400 20px var(--display)}
+.resrew .ic{font-size:24px}
 </style>
 </head>
 <body>
@@ -122,64 +259,71 @@ h1 span{color:var(--gem)}
 <button class="ico" id="snd" type="button" title="Звук">🔊</button>
 
 <div class="ov lobby" id="lobby">
-  <div class="lb">
-    <header class="lb-top">
-      <h1 class="logo">Кристальный <span>Клэш</span></h1>
-      <label class="pname" for="pname">Имя <input id="pname" maxlength="14" autocomplete="off" placeholder="Ты"></label>
-      <div class="tro" title="Кубки">🏆 <span id="lTro">0</span></div>
+  <canvas id="lbg" aria-hidden="true"></canvas>
+  <div class="L">
+    <header class="Ltop">
+      <button class="prof" id="bProfile" type="button" title="Профиль">
+        <span class="av"><span>V3</span></span>
+        <span class="pinfo"><b id="pName">Игрок</b><span class="ptro"><i class="ic" data-ic="trophy"></i><span id="pTro">0</span></span><span class="pbar"><u id="pBar"></u></span></span>
+      </button>
+      <div class="cur">
+        <span class="cpill" title="Звёздные очки"><i class="ic" data-ic="star"></i><span id="cStar">0</span></span>
+        <span class="cpill" title="Монеты"><i class="ic" data-ic="coin"></i><span id="cCoin">0</span></span>
+        <span class="cpill" title="Самоцветы"><i class="ic" data-ic="gem"></i><span id="cGem">0</span></span>
+      </div>
+      <button class="burger" id="bMenu" type="button" aria-label="Настройки"><span></span><span></span><span></span></button>
     </header>
-    <div class="lb-mid">
-      <nav class="lb-side" aria-label="Разделы">
-        <button class="side" id="goHeroes" type="button">Герои <small>8</small></button>
-        <button class="side" id="goRules" type="button">Как играть</button>
-        <div class="lstats"><span>Боёв<b id="sGames">0</b></span><span>Побед<b id="sWins">0</b></span><span>Убийств<b id="sKills">0</b></span></div>
-      </nav>
-      <div class="stage">
-        <canvas id="bigHero" width="420" height="480" tabindex="0" title="Сменить героя"></canvas>
-        <div class="hname"><b id="lHero">Искра</b><i id="lRole">Танк</i><small id="lText"></small></div>
+    <nav class="Lside" aria-label="Разделы">
+      <button class="tile" id="bShop" type="button"><i class="ic" data-ic="shop"></i>Магазин<em class="badge" id="nShop" hidden></em></button>
+      <button class="tile" id="bHeroes" type="button"><i class="ic" data-ic="cards"></i>Бойцы<em class="badge" id="nHeroes" hidden></em></button>
+      <button class="tile" id="bNews" type="button"><i class="ic" data-ic="news"></i>Новости<em class="badge" id="nNews" hidden></em></button>
+    </nav>
+    <div class="Lmid">
+      <div class="hbadges"><span class="rank"><small>РАНГ</small><span id="hRank">1</span></span><span class="htro"><i class="ic" data-ic="trophy"></i><span id="hTro">0</span></span><span class="pow" id="hPow" title="Сила">1</span></div>
+      <div class="hstage">
+        <button class="slot" id="bSlot0" type="button" aria-label="Пригласить друга в команду">+</button>
+        <canvas id="bigHero" width="420" height="480" tabindex="0" title="Бойцы"></canvas>
+        <button class="slot" id="bSlot1" type="button" aria-label="Пригласить друга в команду">+</button>
       </div>
-      <div class="lb-side r" aria-hidden="true"></div>
+      <div class="hname"><b id="lHero">Искра</b><i id="lRole">Танк</i></div>
     </div>
-    <footer class="lb-bot">
-      <div class="mode">
-        <span>Режим</span><b>Захват кристаллов · 3 на 3</b>
-        <span>Соперники-боты</span>
-        <div class="diff" id="diff"><button type="button" data-d="0">Лёгкие</button><button type="button" data-d="1">Обычные</button><button type="button" data-d="2">Сложные</button></div>
+    <nav class="Lside" aria-label="Сообщество">
+      <button class="tile" id="bFriends" type="button"><i class="ic" data-ic="friends"></i>Друзья<em class="badge" id="nFriends" hidden></em></button>
+      <button class="tile" id="bTeam" type="button"><i class="ic" data-ic="team"></i>Команда</button>
+      <button class="tile" id="bClub" type="button"><i class="ic" data-ic="club"></i>Клуб</button>
+    </nav>
+    <footer class="Lbot">
+      <button class="road" id="bRoad" type="button" title="Путь трофеев"><i class="ic" data-ic="power"></i><span class="rinfo"><small>Путь трофеев</small><span class="rbar"><u id="rBar"></u><b id="rTxt">0/10</b></span></span><em class="badge" id="nRoad" hidden></em></button>
+      <button class="tile" id="bQuests" type="button"><i class="ic" data-ic="quest"></i>Квесты<em class="badge" id="nQuests" hidden></em></button>
+      <button class="event" id="bEvent" type="button">
+        <span class="etimer">До нового события <span id="eTime">—</span></span>
+        <i class="ic" data-ic="crystal"></i>
+        <span class="einfo"><b>Захват кристаллов</b><span id="eMap">Роковая шахта</span></span>
+        <span class="info" aria-hidden="true">i</span>
+      </button>
+      <div class="playw">
+        <div class="ribbon" id="ribbon"><i class="ic" data-ic="coin"></i><span id="ribTxt">Событие с удвоенными монетами</span></div>
+        <button class="play" id="lPlay" type="button">Играть</button>
       </div>
-      <button class="btn big" id="lPlay" type="button">Играть</button>
     </footer>
   </div>
 </div>
 
-<div class="ov" id="rules" hidden>
-  <div class="card">
-    <div class="rules">
-      <h2>Как играть</h2>
-      <p><b>Цель.</b> Шахта в центре арены каждые 7 секунд выдаёт кристалл. Когда у твоей команды 10 или больше кристаллов и больше, чем у соперников, идёт отсчёт 15 секунд. Продержитесь — победа.</p>
-      <p><b>Смерть.</b> Погибший роняет все свои кристаллы и через 4 секунды возрождается у базы.</p>
-      <p><b>Бой.</b> У героя 3 заряда, они перезаряжаются сами. Здоровье восстанавливается, если 3 секунды не стрелять и не получать урон. Попадания копят супер.</p>
-      <p><b>Арена.</b> В кустах тебя не видно, пока враг не подойдёт вплотную. Вода не пускает, стены закрывают от пуль. Таран Искры и супер-бомба Бума ломают стены.</p>
-      <p id="rulesKeys"></p>
-    </div>
-    <div class="row"><button class="btn" id="rulesOk" type="button">Понятно</button></div>
+<div class="ov sheetov" id="sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <header><h2 id="shT"></h2><button class="x" id="shX" type="button" aria-label="Закрыть">✕</button></header>
+    <div class="shb" id="shB"></div>
   </div>
 </div>
-
-<div class="ov" id="menu" hidden>
-  <div class="card">
-    <h1>Герои</h1>
-    <p class="sub">Выбери бойца. Выбранный герой выйдет на арену в следующем бою.</p>
-    <div class="heroes" id="heroes"></div>
-    <div class="row go"><button class="btn" id="pick" type="button">Выбрать</button></div>
-    <p class="howto" id="howto"></p>
-  </div>
+<div class="rewpop" id="rewpop" hidden>
+  <div class="rewbox"><h3 id="rewT">Награда!</h3><div class="rewlist" id="rewL"></div><button class="gbtn y" id="rewOk" type="button">Забрать</button></div>
 </div>
 
 <div class="ov" id="res" hidden>
   <div class="card res" id="resCard">
     <h1 id="resT">Победа!</h1>
     <p class="sub" id="resS"></p>
-    <div class="tro">🏆 <span id="resTro">0</span></div>
+    <div class="resrew" id="resRew"></div>
     <div class="tblw"><table class="tbl" id="resTbl"></table></div>
     <div class="row">
       <button class="btn" id="again" type="button">Ещё бой</button>
@@ -211,7 +355,7 @@ function shade(hex, p) { // p in -1..1: toward black or white
 
 /* ---------------- Map ---------------- */
 // Top half plus the middle row; the bottom half is the top turned 180°, so both teams get the same arena.
-const TOP = [
+const MAP_MINE = [
   "BBB.......~.......BBB",
   "BB...#.........#...BB",
   "B....#...BBB...#....B",
@@ -230,11 +374,51 @@ const TOP = [
   "........#...#........",
   ".....BB.......BB.....",
 ];
+const MAP_CANYON = [
+  "~~~.......B.......~~~",
+  "~~.................~~",
+  "....#.....B.....#....",
+  "....#....BBB....#....",
+  "BB..#...........#..BB",
+  "BB.................BB",
+  "...~~~~.......~~~~...",
+  "...~~~~...#...~~~~...",
+  "..........#..........",
+  ".BB......BBB......BB.",
+  ".BB..##.......##..BB.",
+  ".....##.......##.....",
+  "~~.................~~",
+  "~~~....BB...BB....~~~",
+  "....#...........#....",
+  "....#....#.#....#....",
+  "BB......~...~......BB",
+];
+const MAP_YARD = [
+  "......#.......#......",
+  ".BB...#.......#...BB.",
+  ".BB...............BB.",
+  ".....###.....###.....",
+  "BB.................BB",
+  "BBB...#.BBBBB.#...BBB",
+  "......#.......#......",
+  "..##.....###.....##..",
+  "..##.............##..",
+  ".......BB...BB.......",
+  "~~~....BB...BB....~~~",
+  "~~~...............~~~",
+  "......##.....##......",
+  ".BB....#.....#....BB.",
+  ".BB.........#.....BB.",
+  ".....#.........#.....",
+  "BBB....#.....#....BBB",
+];
+const MAPS = [{ name: "Роковая шахта", rows: MAP_MINE }, { name: "Кристальный каньон", rows: MAP_CANYON }, { name: "Сумеречный двор", rows: MAP_YARD }];
+let mapRows = MAP_MINE;
 const MW = 21, MH = 33;
 let grid = [], rubble = [];
 function buildMap() {
-  const rows = TOP.slice();
-  for (let r = 15; r >= 0; r--) rows.push(TOP[r].split("").reverse().join(""));
+  const rows = mapRows.slice();
+  for (let r = 15; r >= 0; r--) rows.push(mapRows[r].split("").reverse().join(""));
   grid = rows.map((r) => r.split("")); rubble = []; mapDirty = true;
 }
 const tile = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? "#" : grid[y][x];
@@ -635,15 +819,17 @@ let units = [], bullets = [], lobs = [], gems = [], turrets = [], parts = [], fl
 let player = null, state = "menu", demo = true, mineT = 3, matchT = 0, cd = null, cdTeam = -1, shake = 0, now = 0, endInfo = null, mapDirty = true;
 const MATCH_LEN = 180, CD_LEN = 15, WIN_GEMS = 10;
 
-function makeUnit(team, hero, slot, isPlayer, name) {
-  const H = HEROES[hero], sp = SPAWNS[team][slot];
-  return { team, hero, slot, isPlayer, name, x: sp.x, y: sp.y, r: 0.38, hp: H.hp, maxHp: H.hp, ammo: 3, shotCd: 0, superC: 0,
+const lvlMult = (l) => 1 + 0.06 * ((l || 1) - 1);
+function makeUnit(team, hero, slot, isPlayer, name, lvl = 1) {
+  const H = HEROES[hero], sp = SPAWNS[team][slot], hp = Math.round(H.hp * lvlMult(lvl));
+  return { team, hero, slot, isPlayer, name, lvl, x: sp.x, y: sp.y, r: 0.38, hp, maxHp: hp, ammo: 3, shotCd: 0, superC: 0,
     gems: 0, dead: false, respawnT: 0, face: team === 0 ? -Math.PI / 2 : Math.PI / 2, lastHurt: -9, lastShot: -9, revealT: 0,
     kx: 0, ky: 0, dash: null, burst: null, spin: null, shieldT: 0, muzzle: 0, kills: 0, deaths: 0, gemsTotal: 0, walk: 0, flash: 0, moving: false,
     ai: { path: [], repath: 0, fireCd: rnd(0.3, 1), strafe: Math.random() < .5 ? 1 : -1, strafeT: 0, target: null, err: 0 } };
 }
 
 function startMatch(heroId, isDemo) {
+  mapRows = isDemo ? MAPS[Math.floor(Math.random() * MAPS.length)].rows : currentMap().rows;
   buildMap();
   units = []; bullets = []; lobs = []; gems = []; turrets = []; parts = []; floats = []; zones = []; feed.length = 0;
   demo = isDemo; mineT = 3; matchT = 0; cd = null; cdTeam = -1; endInfo = null;
@@ -652,8 +838,11 @@ function startMatch(heroId, isDemo) {
   const foes = HERO_IDS.slice().sort(() => Math.random() - .5);
   for (let t = 0; t < 2; t++) for (let s = 0; s < 3; s++) {
     const me = !isDemo && t === 0 && s === 1;
-    const hero = me ? heroId : (t === 0 ? pool[s] : foes[s]);
-    units.push(makeUnit(t, hero, s, me, me ? (store.get("cc-name", "") || "Ты") : names.pop()));
+    const fr = !isDemo && t === 0 && !me ? friendById(prof.team[s === 0 ? 0 : 1]) : null;
+    const hero = me ? heroId : fr ? fr.hero : (t === 0 ? pool[s] : foes[s]);
+    const myLvl = isDemo ? 1 + Math.floor(Math.random() * 6) : prof.heroes[heroId].lvl;
+    const lvl = me ? myLvl : fr ? fr.lvl : clamp(myLvl + Math.floor(Math.random() * 3) - 1, 1, 11);
+    units.push(makeUnit(t, hero, s, me, me ? myName() : fr ? fr.name : names.pop(), lvl));
   }
   player = units.find((u) => u.isPlayer) || null;
   if (player) { cam.x = player.x; cam.y = player.y; }
@@ -778,6 +967,7 @@ function useSuper(e, ang, d) {
 }
 function damage(t, dmg, src, charge = true) {
   if (t.dead || t.hp <= 0) return;
+  if (src && src.lvl) dmg *= lvlMult(src.lvl);
   if (t.shieldT > 0) dmg *= 0.3;
   t.hp -= dmg; t.lastHurt = now; t.flash = 0.1;
   if (t.hero) t.revealT = Math.max(t.revealT, 0.6);
@@ -1159,26 +1349,37 @@ function finish(team) {
   if (state !== "play") return;
   state = "end";
   const win = team === 0, draw = team === -1;
-  let tro = store.get("cc-trophies", 0);
-  const delta = draw ? 0 : win ? 8 + (player.kills >= 3 ? 2 : 0) : -4;
-  tro = Math.max(0, tro + delta);
-  store.set("cc-trophies", tro);
-  const best = Math.max(store.get("cc-best", 0), tro); store.set("cc-best", best);
-  const st = store.get("cc-stats", { g: 0, w: 0, k: 0 }); st.g++; if (win) st.w++; st.k += player.kills; store.set("cc-stats", st);
-  endInfo = { win, draw, delta, tro };
+  const h = prof.heroes[chosen];
+  const delta = draw ? 0 : win ? 8 + (player.kills >= 3 ? 2 : 0) : -Math.min(4, h.tro);
+  h.tro = Math.max(0, h.tro + delta);
+  const mvp = units.every((u) => u === player || u.kills <= player.kills) && player.kills > 0;
+  const rew = { coins: (win ? 30 : draw ? 15 : 10) + player.kills * 3, pp: win ? 12 : 5, star: mvp ? 10 : 0 };
+  if (evDouble()) rew.coins *= 2;
+  give(rew);
+  prof.stats.g++; if (win) prof.stats.w++; prof.stats.k += player.kills;
+  for (const q of quests()) {
+    if (q.got) continue;
+    if (q.id === "win" && win) q.prog++;
+    else if (q.id === "play") q.prog++;
+    else if (q.id === "kills") q.prog += player.kills;
+    else if (q.id === "gems") q.prog += player.gemsTotal;
+    else if (q.id === "hero" && chosen === q.hero) q.prog++;
+  }
+  saveProf();
+  endInfo = { win, draw, delta, tro: h.tro, rew, mvp };
   setTimeout(() => showResults(), 900);
   beep(win ? 523 : 220, .2, "triangle", .07); setTimeout(() => beep(win ? 784 : 165, .35, "triangle", .07), 180);
 }
 function showResults() {
-  const { win, draw, delta, tro } = endInfo;
+  const { win, draw, delta, tro, rew, mvp } = endInfo;
   $("#resCard").className = "card res " + (win ? "win" : draw ? "" : "lose");
   $("#resT").textContent = win ? "Победа!" : draw ? "Ничья" : "Поражение";
   $("#resS").textContent = (delta > 0 ? `+${delta}` : delta < 0 ? `${delta}` : "±0") + " кубков. " + (win ? "Кристаллы ваши." : draw ? "Время вышло, кристаллов поровну." : "Соперник удержал кристаллы.");
-  $("#resTro").textContent = tro;
+  $("#resRew").innerHTML = `<span>${ic("trophy")}${HEROES[chosen].name}: ${tro}</span>` + Object.keys(rew).filter((k) => rew[k]).map((k) => `<span>${ic(RES[k][0])}+${rew[k]}</span>`).join("") + (mvp ? "<span>Звёздный игрок</span>" : "") + (evDouble() ? "<span>Монеты ×2</span>" : "");
   const rows = units.slice().sort((a, b) => a.team - b.team || b.kills - a.kills);
   $("#resTbl").innerHTML = "<tr><th>Боец</th><th>Герой</th><th>Убийств</th><th>Смертей</th><th>◆ собрано</th></tr>" +
     rows.map((u) => `<tr class="${u.isPlayer ? "me" : ""}"><td class="t${u.team}">${u.name}</td><td>${HEROES[u.hero].name}</td><td>${u.kills}</td><td>${u.deaths}</td><td>${u.gemsTotal}</td></tr>`).join("");
-  $("#res").hidden = false; $("#quit").hidden = true;
+  $("#res").hidden = false; $("#quit").hidden = true; $("#snd").hidden = true;
 }
 
 /* ---------------- Baked arena art ---------------- */
@@ -1539,51 +1740,316 @@ function drawHud() {
   }
 }
 
-/* ---------------- Menu ---------------- */
-let chosen = store.get("cc-hero", "iskra"); if (!HEROES[chosen]) chosen = "iskra";
-const portraits = [];
-function buildMenu() {
-  const box = $("#heroes"); box.innerHTML = ""; portraits.length = 0;
-  for (const id of HERO_IDS) {
-    const Hh = HEROES[id], b = document.createElement("button");
-    b.type = "button"; b.className = "hero" + (id === chosen ? " on" : "");
-    b.innerHTML = `<canvas width="220" height="260"></canvas><b>${Hh.name}</b><i>${Hh.role}</i><small>${Hh.text}</small>
-      <div class="bars">${["Здоровье", "Дальность", "Урон", "Скорость"].map((n, i) => `<span>${n}</span><span class="bar"><u style="width:${Hh.stats[i] * 100}%"></u></span>`).join("")}</div>`;
-    portraits.push({ id, c: b.querySelector("canvas").getContext("2d") });
-    b.addEventListener("click", () => { chosen = id; store.set("cc-hero", id); buildMenu(); });
-    box.appendChild(b);
+/* ---------------- Icons ---------------- */
+const ICONS = {
+  coin: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#f2b11b" stroke="#2a1600" stroke-width="2.5"/><circle cx="16" cy="16" r="9.5" fill="#ffd34d" stroke="#c88a0c" stroke-width="2"/><path d="M11.5 11h3.2l1.3 5.6 1.3-5.6h3.2L17.6 21h-3.2z" fill="#8a5600"/></svg>',
+  gem: '<svg viewBox="0 0 32 32"><path d="M16 2 29 12 16 30 3 12Z" fill="#5fd13a" stroke="#123a06" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 2 21 12 16 30 11 12Z" fill="#9cf06e"/><path d="M3 12h26" stroke="#123a06" stroke-width="1.6"/><path d="M9 7l3 5" stroke="#d8ffc0" stroke-width="1.5"/></svg>',
+  star: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#8fdcff" stroke="#14204f" stroke-width="2.5"/><circle cx="16" cy="16" r="10" fill="#ffb0f0"/><path d="M16 6l2.9 6 6.6.8-4.9 4.6 1.3 6.6L16 20.8 10.1 24l1.3-6.6-4.9-4.6 6.6-.8z" fill="#fff" stroke="#14204f" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  power: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#9a5bff" stroke="#1d0750" stroke-width="2.5"/><circle cx="13" cy="12" r="5" fill="#c79bff" opacity=".6"/><path d="M18 4.5 9 18h6l-2 9.5 10-14.5h-6z" fill="#ffe14d" stroke="#1d0750" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  trophy: '<svg viewBox="0 0 32 32"><path d="M9 4h14v7a7 7 0 0 1-14 0z" fill="#ffc531" stroke="#3a2000" stroke-width="2"/><path d="M9 7H4.5a5 5 0 0 0 5.5 6M23 7h4.5a5 5 0 0 1-5.5 6" fill="none" stroke="#3a2000" stroke-width="2"/><path d="M14 18h4v5h-4z" fill="#e0a020" stroke="#3a2000" stroke-width="1.5"/><rect x="9" y="23" width="14" height="5" rx="1.5" fill="#ffc531" stroke="#3a2000" stroke-width="2"/><path d="M12 6v5" stroke="#fff3b0" stroke-width="2" stroke-linecap="round"/></svg>',
+  shop: '<svg viewBox="0 0 48 48"><rect x="7" y="20" width="34" height="23" rx="2" fill="#4aa3ff" stroke="#0d0920" stroke-width="2.5"/><rect x="19" y="27" width="10" height="16" fill="#1d4f9e" stroke="#0d0920" stroke-width="2"/><rect x="31" y="26" width="7" height="7" fill="#bfe3ff" stroke="#0d0920" stroke-width="2"/><path d="M4 21 9 7h30l5 14z" fill="#fff" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 7l-3 14M24 7v14M33 7l3 14" stroke="#e8353f" stroke-width="5"/><path d="M4 21h40" stroke="#0d0920" stroke-width="2.5"/></svg>',
+  cards: '<svg viewBox="0 0 48 48"><g stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"><rect x="4" y="12" width="20" height="28" rx="3" fill="#5cb0ff" transform="rotate(-14 14 26)"/><rect x="24" y="12" width="20" height="28" rx="3" fill="#c57bff" transform="rotate(14 34 26)"/><rect x="14" y="8" width="20" height="30" rx="3" fill="#ffb02a"/></g><circle cx="24" cy="20" r="6" fill="#ffe0b0" stroke="#0d0920" stroke-width="2"/><path d="M17 34a7 6 0 0 1 14 0" fill="#ff7a2a" stroke="#0d0920" stroke-width="2"/></svg>',
+  news: '<svg viewBox="0 0 48 48"><g stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"><path d="M10 8h28v32H10z" fill="#e9f3ff" transform="rotate(-8 24 24)"/><path d="M8 12h26l4 4v26H8z" fill="#fff"/></g><g stroke="#4a7fd0" stroke-width="3" stroke-linecap="round"><path d="M13 19h18M13 25h20M13 31h14"/></g><path d="M30 34l10-12 3 3-10 12-4 1z" fill="#5cb0ff" stroke="#0d0920" stroke-width="2" stroke-linejoin="round"/></svg>',
+  friends: '<svg viewBox="0 0 48 48"><g stroke="#0d0920" stroke-width="2.5"><rect x="3" y="18" width="18" height="18" rx="6" fill="#ffb02a"/><rect x="27" y="18" width="18" height="18" rx="6" fill="#4a8bff"/><rect x="14" y="8" width="20" height="20" rx="7" fill="#5fd13a"/></g><g fill="#0d0920"><circle cx="20" cy="17" r="2"/><circle cx="28" cy="17" r="2"/><circle cx="9" cy="26" r="1.7"/><circle cx="15" cy="26" r="1.7"/><circle cx="33" cy="26" r="1.7"/><circle cx="39" cy="26" r="1.7"/></g><path d="M20 22q4 3 8 0" stroke="#0d0920" stroke-width="2" fill="none"/></svg>',
+  team: '<svg viewBox="0 0 48 48"><path d="M6 10h36v24H22l-9 8v-8H6z" fill="#6fd0ff" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><g stroke="#0d0920" stroke-width="2"><circle cx="16" cy="19" r="4" fill="#fff"/><circle cx="32" cy="19" r="4" fill="#fff"/><circle cx="24" cy="17" r="4.5" fill="#fff"/></g><path d="M10 31a6 5 0 0 1 12 0M26 31a6 5 0 0 1 12 0M17 30a7 6 0 0 1 14 0" fill="#1d5fd6" stroke="#0d0920" stroke-width="2"/></svg>',
+  club: '<svg viewBox="0 0 48 48"><path d="M24 3 42 9v14c0 11-8 18-18 22C14 41 6 34 6 23V9z" fill="#7a3ff0" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 7 38 12v11c0 9-6 15-14 18-8-3-14-9-14-18V12z" fill="#a46bff"/><text x="24" y="31" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="16" fill="#fff" stroke="#0d0920" stroke-width="1.2">V3</text></svg>',
+  quest: '<svg viewBox="0 0 48 48"><rect x="9" y="8" width="30" height="36" rx="4" fill="#5cb0ff" stroke="#0d0920" stroke-width="2.5"/><rect x="13" y="13" width="22" height="27" rx="2" fill="#fff" stroke="#0d0920" stroke-width="2"/><rect x="17" y="4" width="14" height="8" rx="3" fill="#ffd23a" stroke="#0d0920" stroke-width="2.5"/><path d="M16 27l5 5 11-12" fill="none" stroke="#2f7fe0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  crystal: '<svg viewBox="0 0 48 48"><path d="M24 2 43 15 37 40 11 40 5 15Z" fill="#9a3ff0" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 2 31 15 24 40 17 15Z" fill="#c27bff"/><path d="M5 15h38" stroke="#0d0920" stroke-width="1.8"/><path d="M14 9l4 6" stroke="#f0d8ff" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  box: '<svg viewBox="0 0 48 48"><path d="M6 16 24 8l18 8v20l-18 8-18-8z" fill="#ffb02a" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 16l18 8 18-8M24 24v20" fill="none" stroke="#0d0920" stroke-width="2.5"/><path d="M15 12l18 8v8" fill="none" stroke="#e8353f" stroke-width="4"/></svg>',
+  bigbox: '<svg viewBox="0 0 48 48"><path d="M5 15 24 6l19 9v21l-19 9-19-9z" fill="#5cb0ff" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><path d="M5 15l19 9 19-9M24 24v21" fill="none" stroke="#0d0920" stroke-width="2.5"/><path d="M14 10l19 9v9" fill="none" stroke="#ffe14d" stroke-width="4"/></svg>',
+  starbox: '<svg viewBox="0 0 48 48"><path d="M5 15 24 6l19 9v21l-19 9-19-9z" fill="#e070ff" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><path d="M5 15l19 9 19-9M24 24v21" fill="none" stroke="#0d0920" stroke-width="2.5"/><path d="M33 26l1.6 3.4 3.7.4-2.8 2.6.8 3.6-3.3-1.8-3.3 1.8.8-3.6-2.8-2.6 3.7-.4z" fill="#fff" stroke="#0d0920" stroke-width="1.2"/></svg>',
+  gift: '<svg viewBox="0 0 48 48"><rect x="7" y="18" width="34" height="25" rx="3" fill="#5fd13a" stroke="#0d0920" stroke-width="2.5"/><rect x="4" y="12" width="40" height="9" rx="2" fill="#7ee35a" stroke="#0d0920" stroke-width="2.5"/><path d="M24 12v31" stroke="#e8353f" stroke-width="6"/><path d="M24 12c-6-8-14-5-9 0M24 12c6-8 14-5 9 0" fill="none" stroke="#e8353f" stroke-width="3.5"/></svg>',
+};
+function ic(name, cls = "ic") { return `<i class="${cls}" aria-hidden="true">${ICONS[name] || ""}</i>`; }
+function paintIcons(root = document) { root.querySelectorAll("[data-ic]").forEach((el) => { el.innerHTML = ICONS[el.dataset.ic] || ""; el.removeAttribute("data-ic"); }); }
+
+/* ---------------- Progress & economy ---------------- */
+const RES = { coins: ["coin", "Монеты"], gems: ["gem", "Самоцветы"], star: ["star", "Звёздные очки"], pp: ["power", "Очки силы"] };
+function defaultProf() {
+  const heroes = {}; for (const id of HERO_IDS) heroes[id] = { lvl: 1, tro: 0 };
+  return { coins: 150, gems: 20, star: 0, pp: 40, heroes, road: [], quests: null, giftDay: "", newsSeen: 0, team: [null, null], stats: { g: 0, w: 0, k: 0 } };
+}
+function loadProf() {
+  const d = defaultProf(), p = store.get("cc-prof", null);
+  if (!p || typeof p !== "object") { // carry over trophies and stats from the earlier version
+    const h = store.get("cc-hero", "iskra"); if (d.heroes[h]) d.heroes[h].tro = store.get("cc-trophies", 0) | 0;
+    Object.assign(d.stats, store.get("cc-stats", {}));
+    return d;
   }
-  $("#howto").innerHTML = isTouchDev
-    ? "<b>Левый палец</b> — ходить. <b>Оранжевая кнопка</b>: тяни, чтобы прицелиться, или просто нажми — автоприцел. <b>Жёлтая</b> — супер, копится от попаданий. Кусты прячут тебя от врагов."
-    : "<b>WASD</b> — ходить, <b>мышь</b> — прицел, <b>клик</b> — выстрел, <b>пробел</b> — автоприцел, <b>E</b> или <b>правая кнопка</b> — супер. Кусты прячут тебя от врагов.";
+  for (const k in d) if (p[k] === undefined) p[k] = d[k];
+  for (const id of HERO_IDS) if (!p.heroes[id]) p.heroes[id] = { lvl: 1, tro: 0 };
+  p.stats = Object.assign({ g: 0, w: 0, k: 0 }, p.stats);
+  if (!Array.isArray(p.team)) p.team = [null, null];
+  return p;
+}
+let prof = loadProf();
+const totalTro = () => HERO_IDS.reduce((s, id) => s + prof.heroes[id].tro, 0);
+const rankOf = (t) => Math.min(35, 1 + Math.floor(t / 25));
+function saveProf() {
+  store.set("cc-prof", prof);
+  const t = totalTro(); store.set("cc-trophies", t); store.set("cc-best", Math.max(store.get("cc-best", 0), t));
+}
+const UP_PP = [0, 20, 30, 50, 80, 130, 210, 340, 550, 890, 1440], UP_COIN = [0, 20, 35, 75, 140, 290, 480, 800, 1250, 1875, 2800];
+const canUp = (id) => { const l = prof.heroes[id].lvl; return l < 11 && prof.pp >= UP_PP[l] && prof.coins >= UP_COIN[l]; };
+function give(r) { for (const k in r) prof[k] = (prof[k] || 0) + r[k]; }
+function rewHtml(r) { return Object.keys(r).filter((k) => r[k]).map((k) => `<span class="cost">${ic(RES[k][0])}${r[k]}</span>`).join(" "); }
+function showReward(title, r) {
+  $("#rewT").textContent = title;
+  $("#rewL").innerHTML = Object.keys(r).filter((k) => r[k]).map((k) => `<div class="rw">${ic(RES[k][0])}+${r[k]}<small class="mut">${RES[k][1]}</small></div>`).join("");
+  $("#rewpop").hidden = false; beep(660, .12, "triangle", .06); setTimeout(() => beep(990, .2, "triangle", .06), 120);
+  try { $("#rewOk").focus(); } catch (e) {}
+}
+$("#rewOk").addEventListener("click", () => { $("#rewpop").hidden = true; refreshLobby(); });
+
+const ROAD = [[10, { coins: 60 }], [25, { pp: 40 }], [50, { gems: 10 }], [80, { coins: 120 }], [120, { pp: 90 }], [160, { star: 40 }], [200, { gems: 20 }],
+  [260, { coins: 250 }], [330, { pp: 200 }], [400, { gems: 30 }], [500, { star: 100 }], [620, { coins: 500 }], [750, { pp: 400 }], [900, { gems: 60 }],
+  [1100, { coins: 900 }], [1300, { star: 200 }], [1500, { gems: 100 }], [1800, { pp: 900 }], [2200, { coins: 1500 }], [2600, { gems: 150 }], [3000, { star: 400 }]];
+const roadReady = () => ROAD.filter(([t]) => t <= totalTro() && !prof.road.includes(t)).length;
+
+const QUEST_POOL = [
+  { id: "win", txt: "Выиграй 2 боя", goal: 2, rew: { coins: 60 } },
+  { id: "play", txt: "Сыграй 3 боя", goal: 3, rew: { pp: 40 } },
+  { id: "kills", txt: "Победи 8 врагов", goal: 8, rew: { coins: 80 } },
+  { id: "gems", txt: "Собери 15 кристаллов", goal: 15, rew: { gems: 5 } },
+  { id: "hero", txt: "", goal: 2, rew: { star: 20 } },
+];
+function dayKey() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }
+function quests() {
+  const day = dayKey();
+  if (!prof.quests || prof.quests.day !== day) {
+    const r = srand([...day].reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
+    const pool = QUEST_POOL.slice().sort(() => r() - .5).slice(0, 3);
+    prof.quests = { day, list: pool.map((q) => { const h = HERO_IDS[Math.floor(r() * HERO_IDS.length)]; return { id: q.id, goal: q.goal, rew: q.rew, hero: h, txt: q.id === "hero" ? `Сыграй 2 боя за героя ${HEROES[h].name}` : q.txt, prog: 0, got: false }; }) };
+    saveProf();
+  }
+  return prof.quests.list;
+}
+const questsReady = () => quests().filter((q) => q.prog >= q.goal && !q.got).length;
+
+const FRIENDS = ["Мика", "Эмир", "Хьюкинг", "Санёк", "Лера", "Дэн", "Ася", "Гоша"].map((name, i) => {
+  const r = srand(900 + i);
+  return { id: "f" + i, name, hero: HERO_IDS[(i * 3) % HERO_IDS.length], tro: 80 + Math.floor(r() * 900), lvl: 2 + Math.floor(r() * 8), col: ["#5fd13a", "#ffb02a", "#4a8bff", "#e070ff", "#ff6b7a", "#6fd0ff", "#ffd23a", "#9a5bff"][i] };
+});
+const friendOnline = (f) => { const h = Math.floor(Date.now() / 3600e3); return srand(h * 13 + f.id.charCodeAt(1))() < .6; };
+const friendById = (id) => FRIENDS.find((f) => f.id === id) || null;
+
+// the event changes every 3 hours: a new map, and every other event doubles coins
+const EV_LEN = 3 * 3600e3;
+const evIdx = () => Math.floor(Date.now() / EV_LEN);
+const evDouble = () => evIdx() % 2 === 0;
+const currentMap = () => MAPS[evIdx() % MAPS.length];
+
+const NEWS = [
+  { t: "Главное меню V3", d: "Новый вход в игру: профиль, валюты, магазин, квесты, путь трофеев, друзья и клуб V3." },
+  { t: "Три арены по очереди", d: "Каждые 3 часа меняется событие: Роковая шахта, Кристальный каньон и Сумеречный двор. Каждое второе событие удваивает монеты." },
+  { t: "Сила героев", d: "Копи очки силы и монеты, чтобы прокачать бойца до 11-го уровня. Каждый уровень даёт +6% здоровья и урона." },
+  { t: "Восемь бойцов", d: "Вихрь, Тарас, Нина и Огнев присоединились к Искре, Ласке, Буму и Вольту." },
+];
+
+/* ---------------- Hero select ---------------- */
+let chosen = store.get("cc-hero", "iskra"); if (!HEROES[chosen]) chosen = "iskra";
+let diff = clamp(store.get("cc-diff", 1) | 0, 0, 2);
+const portraits = [];
+let sheetKind = null;
+function openSheet(kind, title, html) {
+  sheetKind = kind; $("#shT").textContent = title; $("#shB").innerHTML = html; paintIcons($("#shB"));
+  $("#sheet").hidden = false; portraits.length = 0;
+}
+function closeSheet() { $("#sheet").hidden = true; sheetKind = null; portraits.length = 0; refreshLobby(); }
+$("#shX").addEventListener("click", closeSheet);
+$("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") closeSheet(); });
+
+function showHeroes() {
+  const Hh = HEROES[chosen], me = prof.heroes[chosen], l = me.lvl;
+  const cards = HERO_IDS.map((id) => { const h = prof.heroes[id];
+    return `<button class="hc${id === chosen ? " on" : ""}" type="button" data-h="${id}"><span class="lv">${h.lvl}</span>${canUp(id) ? '<span class="up">▲</span>' : ""}<canvas width="192" height="226"></canvas><b>${HEROES[id].name}</b><span>${ic("trophy")}${h.tro} · ранг ${rankOf(h.tro)}</span></button>`; }).join("");
+  const upBtn = l >= 11 ? `<span class="k">Максимальная сила</span>` :
+    `<button class="gbtn" id="hUp" type="button" ${canUp(chosen) ? "" : "disabled"}>Улучшить до ${l + 1}: <span class="cost">${ic("power")}${UP_PP[l]}</span><span class="cost">${ic("coin")}${UP_COIN[l]}</span></button>`;
+  openSheet("heroes", "Бойцы", `
+    <div class="card2"><div class="row2"><span class="k" style="font-size:26px">${Hh.name}</span><span class="mut">${Hh.role} · сила ${l} · ${ic("trophy")} ${me.tro} · ранг ${rankOf(me.tro)}</span></div>
+      <span class="mut">${Hh.text}</span>
+      <div class="stat">${["Здоровье", "Дальность", "Урон", "Скорость"].map((n, i) => `<span>${n}</span><span class="bar"><u style="width:${Hh.stats[i] * 100}%"></u></span>`).join("")}</div>
+      <div class="row2">${upBtn}<span class="mut">У тебя: <span class="cost">${ic("power")}${prof.pp}</span> <span class="cost">${ic("coin")}${prof.coins}</span>. Каждый уровень: +6% здоровья и урона.</span></div></div>
+    <div class="hgrid">${cards}</div>`);
+  $("#shB").querySelectorAll(".hc").forEach((b) => {
+    portraits.push({ id: b.dataset.h, c: b.querySelector("canvas").getContext("2d") });
+    b.addEventListener("click", () => { chosen = b.dataset.h; store.set("cc-hero", chosen); showHeroes(); });
+  });
+  const up = $("#hUp");
+  if (up) up.addEventListener("click", () => {
+    if (!canUp(chosen)) return;
+    const lv = prof.heroes[chosen].lvl; prof.pp -= UP_PP[lv]; prof.coins -= UP_COIN[lv]; prof.heroes[chosen].lvl++; saveProf();
+    beep(523, .1, "triangle", .06); setTimeout(() => beep(1046, .25, "triangle", .06), 100); showHeroes();
+  });
 }
 function drawPortraits() {
   for (const p of portraits) {
-    const c = p.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 220, 260);
-    const lg = c.createRadialGradient(95, 90, 10, 110, 130, 150); lg.addColorStop(0, "rgba(255,220,170,.22)"); lg.addColorStop(1, "rgba(255,220,170,0)"); c.fillStyle = lg; c.fillRect(0, 0, 220, 260);
-    c.translate(110, 158);
-    const sg = c.createRadialGradient(10, 66, 0, 10, 66, 80); sg.addColorStop(0, "rgba(0,0,0,.5)"); sg.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = sg; ell(10, 66, 80, 22, c); c.fill();
+    const c = p.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 192, 226);
+    const lg = c.createRadialGradient(96, 90, 10, 96, 120, 130); lg.addColorStop(0, "rgba(210,180,255,.3)"); lg.addColorStop(1, "rgba(210,180,255,0)"); c.fillStyle = lg; c.fillRect(0, 0, 192, 226);
+    c.translate(96, 138);
+    const sg = c.createRadialGradient(8, 58, 0, 8, 58, 70); sg.addColorStop(0, "rgba(0,0,0,.5)"); sg.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = sg; ell(8, 58, 70, 18, c); c.fill();
     const sel = p.id === chosen;
-    drawPerson(c, p.id, sel ? 0.35 + Math.sin(now * 1.2) * .25 : 0.45, 84, sel ? now * 5 : 0, now, {});
+    drawPerson(c, p.id, sel ? 0.35 + Math.sin(now * 1.2) * .25 : 0.45, 74, 0, now, {});
   }
 }
-let diff = clamp(store.get("cc-diff", 1) | 0, 0, 2);
-const OVS = ["lobby", "menu", "rules", "res"];
-function showOnly(id) { for (const o of OVS) $("#" + o).hidden = o !== id; $("#quit").hidden = id !== null; }
+
+/* ---------------- Sheets ---------------- */
+function showShop() {
+  const free = prof.giftDay !== dayKey();
+  const offers = [
+    { id: "gift", icon: "gift", t: "Ежедневный подарок", d: "Раз в день, бесплатно", price: null, ok: free },
+    { id: "box", icon: "box", t: "Ящик", d: "Очки силы и монеты", price: { coins: 120 } },
+    { id: "bigbox", icon: "bigbox", t: "Большой ящик", d: "Как три ящика сразу", price: { gems: 30 } },
+    { id: "starbox", icon: "starbox", t: "Звёздный ящик", d: "Как пять ящиков, шанс на самоцветы", price: { star: 60 } },
+    { id: "pp", icon: "power", t: "100 очков силы", d: "Для прокачки бойцов", price: { coins: 250 } },
+    { id: "coins", icon: "coin", t: "400 монет", d: "Обмен самоцветов", price: { gems: 25 } },
+  ];
+  openSheet("shop", "Магазин", `<div class="grid2">${offers.map((o) => {
+    const afford = o.price ? Object.keys(o.price).every((k) => prof[k] >= o.price[k]) : o.ok;
+    const label = o.price ? `<span class="cost">${ic(RES[Object.keys(o.price)[0]][0])}${Object.values(o.price)[0]}</span>` : (o.ok ? "Забрать" : "Завтра");
+    return `<div class="card2" style="align-items:center;text-align:center">${ic(o.icon).replace('class="ic"', 'class="ic" style="font-size:64px"')}<span class="k">${o.t}</span><span class="mut">${o.d}</span><button class="gbtn ${o.price ? "y" : ""}" type="button" data-o="${o.id}" ${afford ? "" : "disabled"}>${label}</button></div>`; }).join("")}</div>
+    <p class="mut">Покупки только за игровую валюту, которую ты зарабатываешь в боях.</p>`);
+  const roll = (n, starBox) => { const r = { coins: 0, pp: 0, gems: 0 }; for (let i = 0; i < n; i++) { r.pp += 15 + Math.floor(Math.random() * 31); r.coins += Math.floor(Math.random() * 61); if (Math.random() < (starBox ? .3 : .1)) r.gems += 2 + Math.floor(Math.random() * 5); } return r; };
+  $("#shB").querySelectorAll("[data-o]").forEach((b) => b.addEventListener("click", () => {
+    const o = offers.find((x) => x.id === b.dataset.o); let r;
+    if (o.price) { for (const k in o.price) { if (prof[k] < o.price[k]) return; } for (const k in o.price) prof[k] -= o.price[k]; }
+    if (o.id === "gift") { if (!free) return; prof.giftDay = dayKey(); r = { coins: 30, pp: 20 }; }
+    else if (o.id === "box") r = roll(1); else if (o.id === "bigbox") r = roll(3); else if (o.id === "starbox") r = roll(5, true);
+    else if (o.id === "pp") r = { pp: 100 }; else r = { coins: 400 };
+    give(r); saveProf(); showShop(); showReward(o.t, r);
+  }));
+}
+function showNews() {
+  prof.newsSeen = NEWS.length; saveProf();
+  openSheet("news", "Новости", `<div class="list">${NEWS.map((n) => `<div class="card2"><span class="k">${n.t}</span><span class="mut">${n.d}</span></div>`).join("")}</div>`);
+}
+function friendRow(f, extra) {
+  return `<div class="li"><span class="ava" style="background:${f.col}">${f.name[0]}</span><span class="nm"><b>${f.name}</b><small>${HEROES[f.hero].name} · сила ${f.lvl}</small></span><span class="dot${friendOnline(f) ? " on" : ""}" title="${friendOnline(f) ? "В сети" : "Не в сети"}"></span><span class="trow">${ic("trophy")}${f.tro}</span>${extra || ""}</div>`;
+}
+function showFriends() {
+  openSheet("friends", "Друзья", `<p class="mut">Друзья в сети могут играть с тобой в одной команде. Пригласи их — они займут места союзников в следующем бою.</p>
+    <div class="list">${FRIENDS.slice().sort((a, b) => friendOnline(b) - friendOnline(a) || b.tro - a.tro).map((f) => {
+      const inTeam = prof.team.includes(f.id);
+      return friendRow(f, friendOnline(f) ? `<button class="gbtn ${inTeam ? "r" : "b"}" type="button" data-f="${f.id}">${inTeam ? "Убрать" : "В команду"}</button>` : "");
+    }).join("")}</div>`);
+  $("#shB").querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { toggleTeam(b.dataset.f); showFriends(); }));
+}
+function toggleTeam(id) {
+  const i = prof.team.indexOf(id);
+  if (i >= 0) prof.team[i] = null;
+  else { const free = prof.team.indexOf(null); if (free >= 0) prof.team[free] = id; else prof.team[1] = id; }
+  saveProf();
+}
+function showTeam() {
+  const slots = prof.team.map((id, i) => { const f = friendById(id);
+    return f ? `<div class="li me"><span class="ava" style="background:${f.col}">${f.name[0]}</span><span class="nm"><b>${f.name}</b><small>Союзник ${i + 1}: ${HEROES[f.hero].name}, сила ${f.lvl}</small></span><button class="gbtn r" type="button" data-rm="${i}">Убрать</button></div>`
+      : `<div class="li"><span class="ava" style="background:#4a3d9a">+</span><span class="nm"><b>Свободное место</b><small>Займёт случайный боец</small></span></div>`; }).join("");
+  const online = FRIENDS.filter((f) => friendOnline(f) && !prof.team.includes(f.id));
+  openSheet("team", "Команда", `<div class="list"><div class="li me"><span class="ava" style="background:#9a5bff">V3</span><span class="nm"><b>${myName()}</b><small>Ты: ${HEROES[chosen].name}, сила ${prof.heroes[chosen].lvl}</small></span></div>${slots}</div>
+    <span class="k">Пригласить из друзей в сети</span>
+    <div class="list">${online.length ? online.map((f) => friendRow(f, `<button class="gbtn b" type="button" data-f="${f.id}">Пригласить</button>`)).join("") : '<p class="mut">Сейчас никого нет в сети. Загляни позже: друзья заходят каждый час.</p>'}</div>`);
+  $("#shB").querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { toggleTeam(b.dataset.f); showTeam(); }));
+  $("#shB").querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { prof.team[+b.dataset.rm] = null; saveProf(); showTeam(); }));
+}
+function showClub() {
+  const extra = ["Скай", "Тимур", "Варя", "Нико", "Рома", "Оля"].map((name, i) => ({ id: "c" + i, name, hero: HERO_IDS[(i * 5 + 1) % 8], tro: 150 + ((i * 397) % 700), lvl: 3 + (i % 6), col: "#6b6491" }));
+  const me = { id: "me", name: myName(), hero: chosen, tro: totalTro(), lvl: prof.heroes[chosen].lvl, col: "#9a5bff", me: true };
+  const all = [me, ...FRIENDS, ...extra].sort((a, b) => b.tro - a.tro);
+  const sum = all.reduce((s, m) => s + m.tro, 0);
+  const role = (i, m) => m.me ? "Участник" : i === 0 ? "Президент" : i < 3 ? "Вице-президент" : i < 6 ? "Ветеран" : "Участник";
+  openSheet("club", "Клуб V3", `<div class="card2"><div class="row2">${ic("club").replace('class="ic"', 'class="ic" style="font-size:64px"')}<div style="display:flex;flex-direction:column;gap:4px"><span class="k" style="font-size:24px">V3</span><span class="mut">Официальный клуб V3 Games · ${all.length} участников</span><span class="trow">${ic("trophy")}${sum.toLocaleString("ru-RU")}</span></div></div></div>
+    <div class="list">${all.map((m, i) => `<div class="li${m.me ? " me" : ""}"><span class="k" style="width:28px;text-align:center">${i + 1}</span><span class="ava" style="background:${m.col}">${m.name[0]}</span><span class="nm"><b>${m.name}</b><small>${role(i, m)} · ${HEROES[m.hero].name}</small></span><span class="trow">${ic("trophy")}${m.tro}</span></div>`).join("")}</div>`);
+}
+function showQuests() {
+  const list = quests();
+  openSheet("quests", "Квесты", `<p class="mut">Новые задания каждый день. Прогресс засчитывается после боя.</p><div class="list">${list.map((q, i) => `<div class="card2"><div class="row2"><span class="k" style="flex:1">${q.txt}</span>${rewHtml(q.rew)}</div>
+      <div class="pb"><u style="width:${Math.min(100, q.prog / q.goal * 100)}%"></u></div>
+      <div class="row2"><span class="mut" style="flex:1">${Math.min(q.prog, q.goal)} / ${q.goal}</span>${q.got ? '<span class="k">Выполнено</span>' : `<button class="gbtn" type="button" data-q="${i}" ${q.prog >= q.goal ? "" : "disabled"}>Забрать</button>`}</div></div>`).join("")}</div>`);
+  $("#shB").querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => {
+    const q = list[+b.dataset.q]; if (q.got || q.prog < q.goal) return; q.got = true; give(q.rew); saveProf(); showQuests(); showReward("Квест выполнен", q.rew);
+  }));
+}
+function showRoad() {
+  const t = totalTro();
+  openSheet("road", "Путь трофеев", `<p class="mut">Набирай кубки всеми бойцами и забирай награды. Сейчас у тебя <span class="trow">${ic("trophy")}${t}</span></p>
+    <div class="list">${ROAD.map(([m, r]) => { const got = prof.road.includes(m), ready = m <= t && !got;
+      return `<div class="li ms${got ? " got" : ""}"><span class="t">${ic("trophy")}${m}</span><span class="nm"><b>${rewHtml(r)}</b><small>${got ? "Получено" : ready ? "Можно забрать" : `Ещё ${m - t} кубков`}</small></span>${ready ? `<button class="gbtn" type="button" data-m="${m}">Забрать</button>` : ""}</div>`; }).join("")}</div>`);
+  $("#shB").querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => {
+    const m = +b.dataset.m, r = ROAD.find((x) => x[0] === m)[1]; if (prof.road.includes(m) || m > totalTro()) return;
+    prof.road.push(m); give(r); saveProf(); showRoad(); showReward("Путь трофеев", r);
+  }));
+}
+const myName = () => store.get("cc-name", "") || "Игрок";
+function showProfile() {
+  const st = prof.stats;
+  openSheet("profile", "Профиль", `<div class="card2"><label class="mut" for="pnameIn">Имя игрока</label><input class="inp" id="pnameIn" maxlength="14" autocomplete="off" value="${myName().replace(/"/g, "&quot;")}"></div>
+    <div class="grid2">
+      <div class="card2"><span class="mut">Кубки</span><span class="trow" style="font-size:26px">${ic("trophy")}${totalTro()}</span></div>
+      <div class="card2"><span class="mut">Рекорд</span><span class="trow" style="font-size:26px">${ic("trophy")}${store.get("cc-best", 0)}</span></div>
+      <div class="card2"><span class="mut">Боёв · побед</span><span class="k">${st.g} · ${st.w}</span></div>
+      <div class="card2"><span class="mut">Убийств</span><span class="k">${st.k}</span></div>
+    </div>
+    <div class="list">${HERO_IDS.slice().sort((a, b) => prof.heroes[b].tro - prof.heroes[a].tro).map((id) => `<div class="li"><span class="nm"><b>${HEROES[id].name}</b><small>Сила ${prof.heroes[id].lvl} · ранг ${rankOf(prof.heroes[id].tro)}</small></span><span class="trow">${ic("trophy")}${prof.heroes[id].tro}</span></div>`).join("")}</div>`);
+  $("#pnameIn").addEventListener("input", (e) => { store.set("cc-name", e.target.value.trim().slice(0, 14)); $("#pName").textContent = myName(); });
+}
+function rulesHtml() {
+  return `<div class="rules">
+    <p><b>Цель.</b> Шахта в центре арены каждые 7 секунд выдаёт кристалл. Когда у твоей команды 10 или больше кристаллов и больше, чем у соперников, идёт отсчёт 15 секунд. Продержитесь — победа.</p>
+    <p><b>Смерть.</b> Погибший роняет все свои кристаллы и через 4 секунды возрождается у базы.</p>
+    <p><b>Бой.</b> У героя 3 заряда, они перезаряжаются сами. Здоровье восстанавливается, если 3 секунды не стрелять и не получать урон. Попадания копят супер.</p>
+    <p><b>Арена.</b> В кустах тебя не видно, пока враг не подойдёт вплотную. Вода не пускает, стены закрывают от пуль. Таран Искры и супер-бомба Бума ломают стены.</p>
+    <p><b>Награды.</b> За бой — кубки бойцу, монеты и очки силы. Лучший по убийствам получает звёздные очки. В событии с удвоенными монетами монеты ×2.</p>
+    <p><b>Управление.</b> ${isTouchDev ? "Левый палец — ходить. Оранжевая кнопка: тяни, чтобы прицелиться, или просто нажми — автоприцел. Жёлтая кнопка — супер." : "WASD — ходить, мышь — прицел, клик — выстрел, пробел — выстрел с автоприцелом, E или правая кнопка — супер, Esc — выйти в меню."}</p></div>`;
+}
+function showEvent() {
+  openSheet("event", "Захват кристаллов", `<div class="card2"><span class="k">Сейчас: ${currentMap().name}</span><span class="mut">${evDouble() ? "Событие с удвоенными монетами." : "Обычное событие."} Следующее через ${evLeft()}: ${MAPS[(evIdx() + 1) % MAPS.length].name}${(evIdx() + 1) % 2 === 0 ? ", монеты ×2" : ""}.</span></div>${rulesHtml()}`);
+}
+let resetArm = false;
+function showSettings() {
+  openSheet("settings", "Настройки", `<div class="card2"><span class="k">Звук</span><div class="seg" id="sSnd"><button type="button" data-v="1" aria-pressed="${!muted}">Вкл</button><button type="button" data-v="0" aria-pressed="${muted}">Выкл</button></div></div>
+    <div class="card2"><span class="k">Соперники-боты</span><div class="seg" id="sDiff">${["Лёгкие", "Обычные", "Сложные"].map((n, i) => `<button type="button" data-v="${i}" aria-pressed="${diff === i}">${n}</button>`).join("")}</div><span class="mut">Сложные боты стреляют чаще и точнее. Союзники всегда обычные.</span></div>
+    <div class="card2"><span class="k">Как играть</span>${rulesHtml()}</div>
+    <div class="card2"><span class="k">Сбросить прогресс</span><span class="mut">Кубки, валюта, уровни бойцов и квесты обнулятся.</span><div class="row2"><button class="gbtn r" type="button" id="sReset">${resetArm ? "Точно сбросить?" : "Сбросить"}</button>${resetArm ? '<button class="gbtn b" type="button" id="sKeep">Нет, оставить</button>' : ""}</div></div>`);
+  $("#sSnd").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; muted = b.dataset.v === "0"; store.set("cc-mute", muted); $("#snd").textContent = muted ? "🔇" : "🔊"; showSettings(); });
+  $("#sDiff").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; diff = +b.dataset.v; store.set("cc-diff", diff); showSettings(); });
+  $("#sReset").addEventListener("click", () => { if (!resetArm) { resetArm = true; showSettings(); return; } resetArm = false; prof = defaultProf(); store.set("cc-trophies", 0); saveProf(); showSettings(); });
+  const k = $("#sKeep"); if (k) k.addEventListener("click", () => { resetArm = false; showSettings(); });
+}
+
+/* ---------------- Lobby ---------------- */
+const OVS = ["lobby", "sheet", "res"];
+function showOnly(id) { for (const o of OVS) $("#" + o).hidden = o !== id; $("#quit").hidden = id !== null; $("#snd").hidden = id !== null; }
+function evLeft() { const ms = EV_LEN - (Date.now() % EV_LEN), h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return `${h} ч. ${m} м.`; }
+function setBadge(id, n) { const el = $(id); el.hidden = !n; el.textContent = n; }
 function refreshLobby() {
-  const Hh = HEROES[chosen], st = store.get("cc-stats", { g: 0, w: 0, k: 0 });
-  $("#lTro").textContent = store.get("cc-trophies", 0);
-  $("#sGames").textContent = st.g; $("#sWins").textContent = st.w; $("#sKills").textContent = st.k;
-  $("#lHero").textContent = Hh.name; $("#lRole").textContent = Hh.role; $("#lText").textContent = Hh.text;
-  $("#pname").value = store.get("cc-name", "");
-  document.querySelectorAll("#diff button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.d === diff)));
+  const t = totalTro(), h = prof.heroes[chosen], Hh = HEROES[chosen];
+  $("#pName").textContent = myName(); $("#pTro").textContent = t.toLocaleString("ru-RU");
+  const next = ROAD.find(([m]) => m > t), prev = [...ROAD].reverse().find(([m]) => m <= t);
+  const a = prev ? prev[0] : 0, b = next ? next[0] : a + 500;
+  $("#pBar").style.width = `${clamp((t - a) / (b - a), 0, 1) * 100}%`;
+  $("#rBar").style.width = `${clamp((t - a) / (b - a), 0, 1) * 100}%`; $("#rTxt").textContent = `${t}/${b}`;
+  $("#cStar").textContent = prof.star.toLocaleString("ru-RU"); $("#cCoin").textContent = prof.coins.toLocaleString("ru-RU"); $("#cGem").textContent = prof.gems.toLocaleString("ru-RU");
+  $("#hRank").textContent = rankOf(h.tro); $("#hTro").textContent = h.tro; $("#hPow").textContent = h.lvl;
+  $("#lHero").textContent = Hh.name; $("#lRole").textContent = Hh.role;
+  setBadge("#nShop", prof.giftDay !== dayKey() ? 1 : 0);
+  setBadge("#nHeroes", HERO_IDS.filter(canUp).length);
+  setBadge("#nNews", Math.max(0, NEWS.length - prof.newsSeen));
+  setBadge("#nFriends", FRIENDS.filter(friendOnline).length);
+  setBadge("#nQuests", questsReady());
+  setBadge("#nRoad", roadReady());
+  $("#eMap").textContent = currentMap().name; $("#eTime").textContent = evLeft();
+  $("#ribbon").style.visibility = evDouble() ? "visible" : "hidden";
+  for (let i = 0; i < 2; i++) {
+    const f = friendById(prof.team[i]), el = $("#bSlot" + i);
+    el.className = "slot" + (f ? " f" : ""); el.innerHTML = f ? `${f.name}<i>${HEROES[f.hero].name}</i>` : "+";
+    el.setAttribute("aria-label", f ? `${f.name} в команде` : "Пригласить друга в команду");
+  }
 }
 function showLobby() {
   const wasPlaying = state !== "menu" || !demo;
   state = "menu"; showOnly("lobby"); refreshLobby();
   if (wasPlaying) startMatch(null, true);
 }
-function showHeroes() { buildMenu(); showOnly("menu"); }
 function play() {
   showOnly(null);
   startMatch(chosen, false); state = "play"; beep(523, .1, "triangle", .06); setTimeout(() => beep(784, .15, "triangle", .06), 110);
@@ -1592,56 +2058,137 @@ function play() {
 const big = $("#bigHero").getContext("2d");
 function drawBig() {
   const c = big; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 420, 480);
-  const lg = c.createRadialGradient(210, 200, 20, 210, 260, 260); lg.addColorStop(0, "rgba(255,225,175,.32)"); lg.addColorStop(1, "rgba(255,225,175,0)");
-  c.fillStyle = lg; c.fillRect(0, 0, 420, 480);
-  // stone pedestal with a blue team glow
-  const pg = c.createLinearGradient(0, 420, 0, 470); pg.addColorStop(0, "#9d9483"); pg.addColorStop(1, "#4a443b");
-  c.fillStyle = pg; ell(210, 448, 150, 26, c); c.fill(); c.fillRect(60, 425, 300, 23);
-  const tg = c.createLinearGradient(60, 0, 360, 0); tg.addColorStop(0, "#8c8375"); tg.addColorStop(.4, "#c5bcad"); tg.addColorStop(1, "#7d7466");
-  c.fillStyle = tg; ell(210, 425, 150, 26, c); c.fill();
-  c.strokeStyle = `rgba(63,169,255,${.55 + .25 * Math.sin(now * 2)})`; c.lineWidth = 4; ell(210, 425, 120, 19, c); c.stroke();
-  const sg = c.createRadialGradient(220, 425, 0, 220, 425, 100); sg.addColorStop(0, "rgba(0,0,0,.5)"); sg.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = sg; ell(220, 425, 100, 18, c); c.fill();
-  // gems orbiting the hero
-  for (let i = 0; i < 3; i++) {
-    const a = now * .8 + i * TAU / 3, gx = 210 + Math.cos(a) * 165, gy = 250 + Math.sin(a) * 40 - 30, s = 11 + Math.sin(a) * 3;
-    const g = c.createLinearGradient(gx - s, gy - s, gx + s, gy + s); g.addColorStop(0, "#ffd0f5"); g.addColorStop(.5, "#ff4fd8"); g.addColorStop(1, "#7a0f6a");
-    c.shadowColor = "#ff4fd8"; c.shadowBlur = 16; c.fillStyle = g; c.beginPath(); c.moveTo(gx, gy - s * 1.35); c.lineTo(gx + s, gy - s * .2); c.lineTo(gx + s * .6, gy + s); c.lineTo(gx - s * .6, gy + s); c.lineTo(gx - s, gy - s * .2); c.closePath(); c.fill(); c.shadowBlur = 0;
-  }
-  c.translate(210, 300 + Math.sin(now * 2) * 2);
-  drawPerson(c, chosen, 0.35 + Math.sin(now * .7) * .45, 132, 0, now, {});
+  const fg = c.createRadialGradient(210, 440, 10, 210, 440, 190); fg.addColorStop(0, "rgba(200,150,255,.55)"); fg.addColorStop(1, "rgba(200,150,255,0)");
+  c.fillStyle = fg; ell(210, 440, 190, 40, c); c.fill();
+  const sg = c.createRadialGradient(225, 442, 0, 225, 442, 110); sg.addColorStop(0, "rgba(10,4,30,.6)"); sg.addColorStop(1, "rgba(10,4,30,0)"); c.fillStyle = sg; ell(225, 442, 110, 20, c); c.fill();
+  c.translate(210, 318 + Math.sin(now * 2) * 2);
+  drawPerson(c, chosen, 0.35 + Math.sin(now * .7) * .45, 134, 0, now, {});
 }
+// night city with a neon V3 sign: static layers are baked once per resize, the sky and blimp move
+const lbg = $("#lbg"), lctx = lbg.getContext("2d");
+let lbgStatic = null, LW = 0, LH = 0, stars = [];
+function sizeLobby() {
+  LW = innerWidth; LH = Math.max(innerHeight, $("#lobby").scrollHeight || 0);
+  lbg.width = Math.round(LW * DPR); lbg.height = Math.round(LH * DPR); lbg.style.height = LH + "px";
+  lbgStatic = bakeLobby();
+  const r = srand(5); stars = Array.from({ length: 70 }, () => ({ x: r() * LW, y: r() * LH * .45, s: .6 + r() * 1.6, p: r() * TAU }));
+}
+function neonV3(g, x, y, s) {
+  g.save(); g.lineJoin = "round"; g.lineCap = "round";
+  g.font = `${s}px "Lilita One","Arial Black",sans-serif`; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  g.shadowColor = "#d58cff"; g.shadowBlur = s * .25; g.strokeStyle = "rgba(240,210,255,.9)"; g.lineWidth = s * .05; g.strokeText("V3", x, y);
+  g.shadowBlur = s * .12; g.fillStyle = "rgba(230,190,255,.55)"; g.fillText("V3", x, y);
+  g.lineWidth = s * .035; g.strokeStyle = "rgba(255,240,255,.95)"; g.beginPath();
+  const w = s * .42, cy = y - s * .86;
+  g.moveTo(x - w, cy + s * .12); g.lineTo(x - w * .8, cy - s * .16); g.lineTo(x - w * .4, cy); g.lineTo(x, cy - s * .22); g.lineTo(x + w * .4, cy); g.lineTo(x + w * .8, cy - s * .16); g.lineTo(x + w, cy + s * .12); g.stroke();
+  g.restore();
+}
+function building(g, x, w, top, base, col, r, banner) {
+  g.fillStyle = col; g.fillRect(x, top, w, base - top);
+  g.fillStyle = shade(col, -.25); g.beginPath(); g.moveTo(x - 6, top); g.lineTo(x + w / 2, top - w * .35); g.lineTo(x + w + 6, top); g.closePath(); g.fill();
+  for (let yy = top + 14; yy < base - 18; yy += 22) for (let xx = x + 8; xx < x + w - 12; xx += 18) if (r() < .45) {
+    g.fillStyle = r() < .5 ? "#ffcf5a" : "#ff9f3a"; g.shadowColor = "#ffb040"; g.shadowBlur = 8; g.fillRect(xx, yy, 8, 11); g.shadowBlur = 0;
+  }
+  if (banner) {
+    const bx = x + w / 2, by = top + (base - top) * .38, bw = Math.min(w * .55, 70), bh = bw * 1.25;
+    g.fillStyle = "#5a2ad0"; g.strokeStyle = "#0d0920"; g.lineWidth = 3; g.beginPath(); g.moveTo(bx - bw / 2, by); g.lineTo(bx + bw / 2, by); g.lineTo(bx + bw / 2, by + bh * .7); g.lineTo(bx, by + bh); g.lineTo(bx - bw / 2, by + bh * .7); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "rgba(230,210,255,.9)"; g.font = `${bw * .42}px "Lilita One",sans-serif`; g.textAlign = "center"; g.fillText("V3", bx, by + bh * .52);
+  }
+}
+function bakeLobby() {
+  const c = mkCanvas(Math.max(1, Math.round(LW * DPR)), Math.max(1, Math.round(LH * DPR))), g = c.getContext("2d"); g.scale(DPR, DPR);
+  const sky = g.createLinearGradient(0, 0, 0, LH); sky.addColorStop(0, "#1d1260"); sky.addColorStop(.45, "#4a2bb0"); sky.addColorStop(.7, "#6a3cd0"); sky.addColorStop(1, "#2a1a70");
+  g.fillStyle = sky; g.fillRect(0, 0, LW, LH);
+  const horizon = LH * .66, wide = LW > LH;
+  const glow = g.createRadialGradient(LW * (wide ? .72 : .5), LH * .4, 10, LW * (wide ? .72 : .5), LH * .4, Math.max(LW, LH) * .5);
+  glow.addColorStop(0, "rgba(220,170,255,.45)"); glow.addColorStop(1, "rgba(220,170,255,0)"); g.fillStyle = glow; g.fillRect(0, 0, LW, LH);
+  const r = srand(77);
+  // far towers
+  for (let x = -20; x < LW + 40; x += 30 + r() * 50) { const h = LH * (.12 + r() * .22); g.fillStyle = "rgba(60,35,150,.75)"; g.fillRect(x, horizon - h, 26 + r() * 40, h + 10); }
+  // the big neon sign sits behind the near buildings
+  const s = wide ? Math.min(LH * .34, LW * .24) : Math.min(LW * .42, LH * .2);
+  neonV3(g, LW * (wide ? .74 : .5), wide ? LH * .64 : LH * .52, s);
+  // near buildings on both sides
+  let x = -30; while (x < LW * (wide ? .3 : .25)) { const w = 70 + r() * 70; building(g, x, w, horizon - LH * (.18 + r() * .2), horizon + 20, "#2b1a6e", r, r() < .5); x += w + 6; }
+  x = LW * (wide ? .78 : .72); while (x < LW + 40) { const w = 70 + r() * 70; building(g, x, w, horizon - LH * (.16 + r() * .2), horizon + 20, "#2b1a6e", r, r() < .5); x += w + 6; }
+  // trees and plaza
+  for (let i = 0; i < 26; i++) { const tx = r() * LW, ty = horizon + 8 + r() * 10, tr = 18 + r() * 26; g.fillStyle = r() < .5 ? "#1f4a3a" : "#24563f"; g.beginPath(); g.arc(tx, ty, tr, 0, TAU); g.fill(); }
+  const pl = g.createLinearGradient(0, horizon, 0, LH); pl.addColorStop(0, "#4b33a8"); pl.addColorStop(1, "#1e1450");
+  g.fillStyle = pl; g.fillRect(0, horizon + 18, LW, LH - horizon);
+  g.strokeStyle = "rgba(160,130,255,.18)"; g.lineWidth = 2;
+  for (let i = 1; i < 8; i++) { const yy = horizon + 18 + (LH - horizon) * (i / 8) ** 1.6; g.beginPath(); g.moveTo(0, yy); g.lineTo(LW, yy); g.stroke(); }
+  for (let i = -8; i <= 8; i++) { g.beginPath(); g.moveTo(LW / 2 + i * 40, horizon + 18); g.lineTo(LW / 2 + i * 260, LH); g.stroke(); }
+  const vg = g.createRadialGradient(LW / 2, LH / 2, Math.min(LW, LH) * .3, LW / 2, LH / 2, Math.hypot(LW, LH) * .62); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(8,2,30,.55)");
+  g.fillStyle = vg; g.fillRect(0, 0, LW, LH);
+  return c;
+}
+function drawBlimp(g, x, y, s) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = "#2a1a6e"; g.beginPath(); g.moveTo(-s * 1.05, 0); g.lineTo(-s * 1.35, -s * .35); g.lineTo(-s * 1.35, s * .35); g.closePath(); g.fill();
+  const bg = g.createLinearGradient(0, -s * .4, 0, s * .4); bg.addColorStop(0, "#6a4bd0"); bg.addColorStop(1, "#2a1a70");
+  g.fillStyle = bg; g.beginPath(); g.ellipse(0, 0, s * 1.1, s * .42, 0, 0, TAU); g.fill();
+  g.strokeStyle = "rgba(255,255,255,.18)"; g.lineWidth = 2; for (let i = -2; i <= 2; i++) { g.beginPath(); g.ellipse(i * s * .25, 0, s * .1, s * .4, 0, 0, TAU); g.stroke(); }
+  g.fillStyle = "rgba(220,200,255,.65)"; g.font = `${s * .45}px "Lilita One",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("V3", s * .1, 0);
+  g.fillStyle = "#1d1250"; g.fillRect(-s * .3, s * .38, s * .6, s * .18);
+  g.fillStyle = "#ffcf5a"; for (let i = 0; i < 4; i++) g.fillRect(-s * .25 + i * s * .13, s * .42, s * .08, s * .08);
+  g.restore();
+}
+function drawLobby() {
+  if (!lbgStatic) sizeLobby();
+  lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.drawImage(lbgStatic, 0, 0);
+  lctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (const s of stars) { lctx.globalAlpha = .4 + .6 * Math.abs(Math.sin(now * 1.5 + s.p)); lctx.fillStyle = "#fff"; lctx.fillRect(s.x, s.y, s.s, s.s); }
+  lctx.globalAlpha = 1;
+  const wide = LW > LH, bs = wide ? Math.min(LH * .09, 80) : Math.min(LW * .12, 60);
+  drawBlimp(lctx, ((now * 14) % (LW + bs * 4)) - bs * 2, LH * (wide ? .2 : .17) + Math.sin(now * .8) * 6, bs);
+  const p = .5 + .5 * Math.sin(now * 2.2);
+  const nx = LW * (wide ? .74 : .5), ny = wide ? LH * .45 : LH * .4, rr2 = (wide ? LH : LW) * .4;
+  const ng = lctx.createRadialGradient(nx, ny, 0, nx, ny, rr2); ng.addColorStop(0, `rgba(220,160,255,${.08 + p * .08})`); ng.addColorStop(1, "rgba(220,160,255,0)");
+  lctx.globalCompositeOperation = "lighter"; lctx.fillStyle = ng; lctx.fillRect(0, 0, LW, LH); lctx.globalCompositeOperation = "source-over";
+}
+addEventListener("resize", () => { lbgStatic = null; });
+
+paintIcons();
 $("#lPlay").addEventListener("click", play);
-$("#goHeroes").addEventListener("click", showHeroes);
+$("#bHeroes").addEventListener("click", showHeroes);
 $("#bigHero").addEventListener("click", showHeroes);
 $("#bigHero").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showHeroes(); } });
-$("#goRules").addEventListener("click", () => {
-  $("#rulesKeys").innerHTML = isTouchDev
-    ? "<b>Управление.</b> Левый палец — ходить. Оранжевая кнопка: тяни, чтобы прицелиться, или просто нажми — автоприцел. Жёлтая кнопка — супер."
-    : "<b>Управление.</b> WASD — ходить, мышь — прицел, клик — выстрел, пробел — выстрел с автоприцелом, E или правая кнопка — супер, Esc — выйти в меню.";
-  showOnly("rules");
-});
-$("#rulesOk").addEventListener("click", showLobby);
-$("#pick").addEventListener("click", showLobby);
-$("#pname").addEventListener("input", (e) => store.set("cc-name", e.target.value.trim().slice(0, 14)));
-$("#diff").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; diff = +b.dataset.d; store.set("cc-diff", diff); refreshLobby(); });
+$("#bShop").addEventListener("click", showShop);
+$("#bNews").addEventListener("click", showNews);
+$("#bFriends").addEventListener("click", showFriends);
+$("#bTeam").addEventListener("click", showTeam);
+$("#bSlot0").addEventListener("click", showTeam);
+$("#bSlot1").addEventListener("click", showTeam);
+$("#bClub").addEventListener("click", showClub);
+$("#bQuests").addEventListener("click", showQuests);
+$("#bRoad").addEventListener("click", showRoad);
+$("#bEvent").addEventListener("click", showEvent);
+$("#bProfile").addEventListener("click", showProfile);
+$("#bMenu").addEventListener("click", () => { resetArm = false; showSettings(); });
 $("#again").addEventListener("click", play);
 $("#toMenu").addEventListener("click", showLobby);
 $("#quit").addEventListener("click", showLobby);
+setInterval(() => { if (!$("#lobby").hidden) { $("#eTime").textContent = evLeft(); $("#eMap").textContent = currentMap().name; } }, 15000);
 addEventListener("keydown", (e) => {
   if (e.target && e.target.tagName === "INPUT") return;
-  if (e.code === "Escape" && (state === "play" || !$("#menu").hidden || !$("#rules").hidden)) showLobby();
-  if (e.code === "Enter" && state === "menu" && !$("#lobby").hidden && document.activeElement === document.body) play();
+  if (e.code === "Escape") {
+    if (!$("#rewpop").hidden) { $("#rewpop").hidden = true; refreshLobby(); return; }
+    if (!$("#sheet").hidden) { closeSheet(); return; }
+    if (state === "play") showLobby();
+  }
+  if (e.code === "Enter" && state === "menu" && !$("#lobby").hidden && $("#sheet").hidden && document.activeElement === document.body) play();
 });
-
 /* ---------------- Loop ---------------- */
 let last = performance.now();
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
-  update(dt); render();
-  if (state === "menu") { if (!$("#lobby").hidden) drawBig(); else if (!$("#menu").hidden) drawPortraits(); }
+  if (state === "menu" && !$("#lobby").hidden) {
+    now += dt; drawLobby(); drawBig();
+    if (sheetKind === "heroes") drawPortraits();
+  } else { update(dt); render(); }
   requestAnimationFrame(frame);
 }
-buildMenu(); startMatch(null, true); refreshLobby();
+startMatch(null, true); showOnly("lobby"); refreshLobby();
 requestAnimationFrame(frame);
 })();
 </script>
