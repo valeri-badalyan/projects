@@ -161,7 +161,8 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
 .specs dt { color: var(--muted); }
 .specs dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 .dl { display: flex; gap: 10px; }
-.dl button { flex: 1; border: 0; border-radius: 999px; padding: 14px; font-weight: 800; font-size: 15px; }
+.dl a { text-align: center; }
+.dl button, .dl a { flex: 1; border: 0; border-radius: 999px; padding: 14px; font-weight: 800; font-size: 15px; }
 .dl .primary { background: var(--accent); color: var(--accent-ink); }
 .dl .secondary { background: var(--bg); border: 1px solid var(--line); flex: .6; }
 
@@ -269,6 +270,7 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
   };
   // [name, developer, kind, cat, rating, downloads, sizeMB, version, updated, hueA, hueB, shape, flags]
   const RAW = [
+    ["Null's Brawl","Null's Team","game","action",4.7,"10 млн",0,"см. на сайте","26.11.2026",45,350,7,"new pick","https://nullbrawl.org/","Приватный сервер Brawl Stars: все бойцы, скины и гемы открыты сразу, есть свои режимы и карты. Это неофициальная модификация, она не связана с Supercell. Скачивайте APK только с официального сайта проекта."],
     ["Звёздный кочевник","Nebula Forge","game","rpg",4.8,"12 млн",1420,"3.4.1","22.11.2026",265,320,0,"new pick"],
     ["Пиксельный рыцарь","Brick Hat Studio","game","action",4.6,"35 млн",310,"2.18.0","24.11.2026",15,45,1,""],
     ["Гонщик пустошей","Dust Road","game","race",4.5,"8 млн",890,"1.9.3","20.11.2026",0,30,2,"new"],
@@ -293,10 +295,10 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
     ["Монтаж Шорт","Clip Mill","app","photo",4.4,"18 млн",140,"7.0.1","22.11.2026",0,40,2,""],
     ["Файловый лис","Fox Folder","app","tools",4.7,"40 млн",18,"4.4.0","19.11.2026",25,55,0,""]
   ];
-  const ITEMS = RAW.map((r, i) => ({ id: i, name: r[0], dev: r[1], kind: r[2], cat: r[3], rating: r[4], dl: r[5], size: r[6], ver: r[7], date: r[8], h: [r[9], r[10]], shape: r[11], flags: r[12].split(" ") }));
+  const ITEMS = RAW.map((r, i) => ({ id: i, name: r[0], dev: r[1], kind: r[2], cat: r[3], rating: r[4], dl: r[5], size: r[6], ver: r[7], date: r[8], h: [r[9], r[10]], shape: r[11], flags: r[12].split(" "), url: r[13], desc: r[14] }));
   const dlNum = s => parseFloat(s) * (s.includes("млн") ? 1e6 : 1e3);
   const grad = h => `linear-gradient(135deg, hsl(${h[0]} 85% 58%), hsl(${h[1]} 80% 42%))`;
-  const fmtSize = mb => mb >= 1000 ? (mb / 1000).toFixed(1).replace(".", ",") + " ГБ" : mb + " МБ";
+  const fmtSize = mb => !mb ? "—" : mb >= 1000 ? (mb / 1000).toFixed(1).replace(".", ",") + " ГБ" : mb + " МБ";
   const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const SHAPES = [
@@ -348,10 +350,11 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
   }
 
   const PROMOS = [
-    { id: 0, eyebrow: "Игра недели", title: "Звёздный кочевник: сезон «Пепел»", text: "Новая планета, 40 заданий и кооператив до 4 игроков." },
-    { id: 3, eyebrow: "Для спокойных вечеров", title: "Тихий сад", text: "Выращивайте сад под дождь и lo-fi. Без рекламы." },
-    { id: 9, eyebrow: "Предрегистрация", title: "Драконий путь", text: "Зарегистрируйтесь сейчас и получите дракона-стартера." },
-    { id: 19, eyebrow: "Приложение недели", title: "Копилка: бюджет без таблиц", text: "Цели, лимиты и напоминания в одном экране." }
+    { id: 0, eyebrow: "Новое в каталоге", title: "Null's Brawl", text: "Приватный сервер Brawl Stars: все бойцы и скины открыты сразу." },
+    { id: 1, eyebrow: "Игра недели", title: "Звёздный кочевник: сезон «Пепел»", text: "Новая планета, 40 заданий и кооператив до 4 игроков." },
+    { id: 4, eyebrow: "Для спокойных вечеров", title: "Тихий сад", text: "Выращивайте сад под дождь и lo-fi. Без рекламы." },
+    { id: 10, eyebrow: "Предрегистрация", title: "Драконий путь", text: "Зарегистрируйтесь сейчас и получите дракона-стартера." },
+    { id: 20, eyebrow: "Приложение недели", title: "Копилка: бюджет без таблиц", text: "Цели, лимиты и напоминания в одном экране." }
   ];
   $("featured").innerHTML = PROMOS.map(p => { const it = ITEMS[p.id]; return `<button class="promo" type="button" data-id="${p.id}" style="--g:${grad(it.h)}"><svg class="promo-shape" viewBox="0 0 100 100" aria-hidden="true">${SHAPES[it.shape]}</svg><span class="eyebrow">${p.eyebrow}</span><h3>${p.title}</h3><p>${p.text}</p></button>`; }).join("");
   $("dots").innerHTML = PROMOS.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("");
@@ -368,9 +371,9 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
       <div class="sheet-head">${icon(it)}<div><h3 id="sh-title">${esc(it.name)}</h3><p>${esc(it.dev)} · ${CAT_LABEL[it.cat]}</p></div><button class="close" type="button" aria-label="Закрыть">×</button></div>
       <div class="stats"><div><b>${it.rating.toFixed(1)}</b><small>Рейтинг</small></div><div><b>${it.dl}</b><small>Загрузок</small></div><div><b>${fmtSize(it.size)}</b><small>Размер</small></div><div><b>${it.kind === "game" ? "12+" : "3+"}</b><small>Возраст</small></div></div>
       <div class="shots">${[0, 1, 2, 3].map(k => `<div class="shot" style="--g:${grad([it.h[0] + k * 14, it.h[1] - k * 10])}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(${10 + k * 6} ${20 + k * 8}) scale(.8)">${SHAPES[(it.shape + k) % SHAPES.length]}</g></svg></div>`).join("")}</div>
-      <p class="desc">${esc(it.name)} от ${esc(it.dev)}. ${it.kind === "game" ? "Яркий геймплей, регулярные события и сохранение прогресса в облаке. Поддерживает геймпады и работает офлайн." : "Простой интерфейс, тёмная тема и синхронизация между устройствами. Без лишних разрешений."}</p>
-      <dl class="specs"><dt>Версия</dt><dd>${it.ver}</dd><dt>Обновлено</dt><dd>${it.date}</dd><dt>Формат</dt><dd>${it.size > 500 ? "XAPK (APK + OBB)" : "APK"}</dd><dt>Android</dt><dd>${it.size > 500 ? "8.0+" : "6.0+"}</dd><dt>Подпись</dt><dd>SHA-1 ${(it.id * 2654435761 >>> 0).toString(16).padStart(8, "0").toUpperCase()}…</dd></dl>
-      <div class="dl"><button class="primary" type="button" data-act="${pre ? "pre" : "dl"}">${pre ? "Предрегистрация" : "Скачать " + (it.size > 500 ? "XAPK" : "APK") + " · " + fmtSize(it.size)}</button><button class="secondary" type="button" data-act="old">Старые версии</button></div>`;
+      <p class="desc">${it.desc ? esc(it.desc) : esc(it.name) + " от " + esc(it.dev) + ". " + (it.kind === "game" ? "Яркий геймплей, регулярные события и сохранение прогресса в облаке. Поддерживает геймпады и работает офлайн." : "Простой интерфейс, тёмная тема и синхронизация между устройствами. Без лишних разрешений.")}</p>
+      <dl class="specs"><dt>Версия</dt><dd>${it.ver}</dd><dt>Обновлено</dt><dd>${it.date}</dd><dt>Формат</dt><dd>${it.size > 500 ? "XAPK (APK + OBB)" : "APK"}</dd>${it.url ? `<dt>Источник</dt><dd>${esc(new URL(it.url).hostname)}</dd>` : `<dt>Android</dt><dd>${it.size > 500 ? "8.0+" : "6.0+"}</dd>`}<dt>Подпись</dt><dd>SHA-1 ${(it.id * 2654435761 >>> 0).toString(16).padStart(8, "0").toUpperCase()}…</dd></dl>
+      <div class="dl">${it.url ? `<a class="primary" href="${esc(it.url)}" target="_blank" rel="noopener">Скачать на ${esc(new URL(it.url).hostname)}</a>` : `<button class="primary" type="button" data-act="${pre ? "pre" : "dl"}">${pre ? "Предрегистрация" : "Скачать " + (it.size > 500 ? "XAPK" : "APK") + " · " + fmtSize(it.size)}</button>`}<button class="secondary" type="button" data-act="old">Старые версии</button></div>`;
     $("sheetBody").dataset.id = it.id;
     $("sheet").showModal();
   }
