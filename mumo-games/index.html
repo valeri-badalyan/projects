@@ -1,0 +1,411 @@
+<title>Mumo Games</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Mumo Games — каталог игр и приложений для Android: скачивайте APK и XAPK, следите за обновлениями и топами.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: mobile-first column — sticky search header, tab switch, featured carousel, horizontal shelves, numbered chart, category grid */
+:root {
+  --bg: #F6F5F8;
+  --surface: #FFFFFF;
+  --fg: #17151F;
+  --muted: #6B6878;
+  --line: #E6E3EC;
+  --accent: #FF5A1F;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #FFE8DE;
+  --mint: #12A88A;
+  --star: #F5A300;
+  --shadow: 0 6px 20px rgba(30, 20, 50, .08);
+  --f-display: "Unbounded", "Trebuchet MS", system-ui, sans-serif;
+  --f-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121019; --surface: #1C1925; --fg: #F2F0F7; --muted: #A19DB0; --line: #2C2838;
+    --accent: #FF7440; --accent-ink: #1A0A03; --accent-soft: #3A1E14; --mint: #3DD3B0; --star: #FFC23D;
+    --shadow: 0 6px 20px rgba(0,0,0,.35); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121019; --surface: #1C1925; --fg: #F2F0F7; --muted: #A19DB0; --line: #2C2838;
+  --accent: #FF7440; --accent-ink: #1A0A03; --accent-soft: #3A1E14; --mint: #3DD3B0; --star: #FFC23D;
+  --shadow: 0 6px 20px rgba(0,0,0,.35); color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 12px; }
+
+/* Header */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 12px; padding-block: 10px; }
+.logo { display: flex; align-items: center; gap: 8px; font-family: var(--f-display); font-weight: 800; font-size: 18px; letter-spacing: -.02em; white-space: nowrap; }
+.logo-mark { width: 32px; height: 32px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; }
+.logo-mark svg { width: 20px; height: 20px; }
+.logo b { color: var(--accent); font-weight: 800; }
+.search { flex: 1; min-width: 0; position: relative; }
+.search input { width: 100%; height: 40px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 999px; padding: 0 14px 0 38px; font: inherit; font-size: 14px; }
+.search input:focus { outline: none; border-color: var(--accent); }
+.search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
+.theme-btn { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; }
+.theme-btn svg { width: 18px; height: 18px; }
+
+.tabs { display: flex; gap: 6px; padding-block: 10px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: none; border: 1px solid var(--line); background: var(--surface); padding: 7px 16px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+.tab[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+
+main { display: grid; gap: 28px; padding-block: 8px 40px; }
+section { min-width: 0; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+h2 { font-family: var(--f-display); font-weight: 700; font-size: 18px; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+.more { color: var(--accent); font-weight: 700; font-size: 14px; white-space: nowrap; }
+
+/* Featured carousel */
+.featured { display: grid; grid-auto-flow: column; grid-auto-columns: min(86%, 460px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; }
+.featured::-webkit-scrollbar { display: none; }
+.promo { scroll-snap-align: start; position: relative; border-radius: 20px; padding: 20px; min-height: 190px; color: #fff; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; isolation: isolate; text-align: left; border: 0; }
+.promo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--g); }
+.promo-shape { position: absolute; right: -20px; top: -20px; width: 170px; height: 170px; z-index: -1; opacity: .9; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.promo:hover .promo-shape { transform: rotate(18deg) scale(1.06); }
+.promo .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; opacity: .85; }
+.promo h3 { font-family: var(--f-display); font-size: 22px; line-height: 1.15; margin: 0; max-width: 16ch; text-wrap: balance; }
+.promo p { margin: 0; font-size: 13px; opacity: .9; max-width: 34ch; }
+.dots { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
+.dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line); transition: width .3s, background .3s; }
+.dots i.on { width: 18px; background: var(--accent); }
+
+/* App icon */
+.ico { position: relative; width: var(--s, 64px); height: var(--s, 64px); flex: none; border-radius: 26%; background: var(--g); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.ico svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Shelf */
+.shelf { display: grid; grid-auto-flow: column; grid-auto-columns: 92px; gap: 14px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.shelf::-webkit-scrollbar { display: none; }
+.tile { display: grid; gap: 6px; text-align: left; background: none; border: 0; padding: 0; }
+.tile .ico { --s: 92px; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.tile:hover .ico { transform: translateY(-4px) rotate(-3deg); }
+.tile .name { font-weight: 600; font-size: 13px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .meta { color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.star { color: var(--star); }
+
+/* Chart */
+.chart { background: var(--surface); border-radius: 20px; padding: 6px 14px; box-shadow: var(--shadow); }
+.row { display: grid; grid-template-columns: 34px auto 1fr auto; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; }
+.row:last-child { border-bottom: 0; }
+.rank { font-family: var(--f-display); font-weight: 800; font-size: 22px; color: var(--muted); text-align: center; }
+.row:nth-child(-n+3) .rank { color: var(--accent); }
+.row .ico { --s: 54px; }
+.row-info { min-width: 0; }
+.row-info .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-info .sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-info .mono { color: var(--muted); }
+.get { border: 0; background: var(--accent-soft); color: var(--accent); font-weight: 800; font-size: 13px; padding: 8px 14px; border-radius: 999px; }
+.get:hover { background: var(--accent); color: var(--accent-ink); }
+
+/* Categories */
+.cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.cat { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; font-weight: 600; font-size: 14px; text-align: left; transition: border-color .2s, transform .2s; }
+.cat:hover { border-color: var(--accent); transform: translateY(-2px); }
+.cat span.c { width: 30px; height: 30px; border-radius: 9px; background: var(--g); flex: none; }
+.cat small { display: block; color: var(--muted); font-weight: 500; }
+.cat[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Updates list */
+.updates { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.upd { display: flex; gap: 12px; align-items: center; background: var(--surface); border-radius: var(--r); padding: 12px; border: 0; text-align: left; width: 100%; }
+.upd .ico { --s: 48px; }
+.upd div { min-width: 0; flex: 1; }
+.upd .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ver { display: inline-block; background: var(--bg); color: var(--mint); border-radius: 6px; padding: 1px 6px; }
+
+.empty { color: var(--muted); padding: 20px 0; }
+
+/* Footer */
+footer { border-top: 1px solid var(--line); background: var(--surface); }
+footer .wrap { padding-block: 24px; display: grid; gap: 14px; color: var(--muted); font-size: 13px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 18px; font-weight: 600; color: var(--fg); }
+footer .logo { color: var(--fg); }
+
+/* Detail sheet */
+dialog { border: 0; padding: 0; background: var(--surface); color: var(--fg); width: min(560px, 100%); max-height: 90vh; border-radius: 24px 24px 0 0; margin: auto auto 0; overflow: auto; }
+@media (min-width: 640px) { dialog { border-radius: 24px; margin: auto; } }
+dialog::backdrop { background: rgba(10, 6, 20, .55); backdrop-filter: blur(3px); }
+dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes up { from { transform: translateY(40px); opacity: .4; } }
+.sheet { padding: 20px max(20px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); display: grid; gap: 16px; }
+.sheet-head { display: flex; gap: 14px; align-items: center; }
+.sheet-head .ico { --s: 80px; }
+.sheet-head h3 { font-family: var(--f-display); font-size: 20px; margin: 0; line-height: 1.2; }
+.sheet-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.close { margin-left: auto; align-self: flex-start; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--bg); font-size: 18px; flex: none; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: var(--r); }
+.stats div { padding: 10px 4px; text-align: center; border-right: 1px solid var(--line); min-width: 0; }
+.stats div:last-child { border-right: 0; }
+.stats b { display: block; font-family: var(--f-mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.stats small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.shots { display: grid; grid-auto-flow: column; grid-auto-columns: 120px; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+.shot { aspect-ratio: 9 / 16; border-radius: 12px; background: var(--g); max-width: 100%; position: relative; overflow: hidden; }
+.shot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sheet p.desc { margin: 0; }
+.specs { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 13px; }
+.specs dt { color: var(--muted); }
+.specs dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.dl { display: flex; gap: 10px; }
+.dl button { flex: 1; border: 0; border-radius: 999px; padding: 14px; font-weight: 800; font-size: 15px; }
+.dl .primary { background: var(--accent); color: var(--accent-ink); }
+.dl .secondary { background: var(--bg); border: 1px solid var(--line); flex: .6; }
+
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: var(--fg); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 60; max-width: calc(100% - 32px); text-align: center; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (min-width: 760px) {
+  .featured { grid-auto-columns: calc((100% - 24px) / 3); }
+  .promo h3 { font-size: 20px; }
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#" aria-label="Mumo Games — на главную">
+      <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="6.5" cy="10" r="4" fill="#fff"/><circle cx="13.5" cy="10" r="4" fill="#fff" opacity=".6"/></svg></span>
+      Mumo<b>Games</b>
+    </a>
+    <label class="search">
+      <span class="visually-hidden" hidden>Поиск</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Найти игру или приложение" autocomplete="off" aria-label="Поиск игр и приложений">
+    </label>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Сменить тему">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" role="tablist" aria-label="Разделы">
+    <button class="tab" role="tab" aria-selected="true" data-kind="game">Игры</button>
+    <button class="tab" role="tab" aria-selected="false" data-kind="app">Приложения</button>
+    <button class="tab" role="tab" aria-selected="false" data-kind="new">Новинки</button>
+    <button class="tab" role="tab" aria-selected="false" data-kind="pre">Предрегистрация</button>
+  </nav>
+
+  <main id="main">
+    <section aria-labelledby="h-feat">
+      <h2 id="h-feat" hidden>Подборки недели</h2>
+      <div class="featured" id="featured"></div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </section>
+
+    <section aria-labelledby="h-pop">
+      <div class="sec-head"><h2 id="h-pop">Популярное сейчас</h2><a class="more" href="#">Все</a></div>
+      <div class="shelf" id="popular"><p class="empty">Включите JavaScript, чтобы увидеть каталог.</p></div>
+    </section>
+
+    <div class="chart-grid">
+      <section aria-labelledby="h-top">
+        <div class="sec-head"><h2 id="h-top">Топ загрузок</h2><span class="mono">за неделю</span></div>
+        <div class="chart" id="top"></div>
+      </section>
+      <section aria-labelledby="h-rated">
+        <div class="sec-head"><h2 id="h-rated">Высший рейтинг</h2><span class="mono">★ 4.6+</span></div>
+        <div class="chart" id="rated"></div>
+      </section>
+    </div>
+
+    <section aria-labelledby="h-cat">
+      <div class="sec-head"><h2 id="h-cat">Категории</h2></div>
+      <div class="cats" id="cats"></div>
+    </section>
+
+    <section aria-labelledby="h-new">
+      <div class="sec-head"><h2 id="h-new">Выбор редакции</h2><a class="more" href="#">Все</a></div>
+      <div class="shelf" id="picks"></div>
+    </section>
+
+    <section aria-labelledby="h-upd">
+      <div class="sec-head"><h2 id="h-upd">Последние обновления</h2></div>
+      <div class="updates" id="updates"></div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span class="logo"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="6.5" cy="10" r="4" fill="#fff"/><circle cx="13.5" cy="10" r="4" fill="#fff" opacity=".6"/></svg></span>Mumo<b>Games</b></span>
+    <nav aria-label="Нижнее меню">
+      <a href="#">О нас</a><a href="#">Приложение Mumo для Android</a><a href="#">Разработчикам</a><a href="#">DMCA</a><a href="#">Конфиденциальность</a><a href="#">Контакты</a>
+    </nav>
+    <p>Все файлы APK и XAPK проверены на подпись разработчика и на вирусы. Mumo Games хранит оригинальные версии без изменений.</p>
+    <p>© 2026 Mumo Games</p>
+  </div>
+</footer>
+
+<dialog id="sheet" aria-labelledby="sh-title"><div class="sheet" id="sheetBody"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const CATS = {
+    game: [
+      ["action","Экшен",[8,30]],["rpg","Ролевые",[270,300]],["strategy","Стратегии",[200,230]],["puzzle","Головоломки",[150,180]],
+      ["race","Гонки",[350,20]],["casual","Казуальные",[40,60]],["sim","Симуляторы",[180,210]],["sport","Спорт",[110,140]]
+    ],
+    app: [
+      ["tools","Инструменты",[210,240]],["photo","Фото и видео",[320,350]],["social","Общение",[190,220]],["music","Музыка",[280,310]],
+      ["study","Образование",[130,160]],["finance","Финансы",[150,170]]
+    ]
+  };
+  // [name, developer, kind, cat, rating, downloads, sizeMB, version, updated, hueA, hueB, shape, flags]
+  const RAW = [
+    ["Звёздный кочевник","Nebula Forge","game","rpg",4.8,"12 млн",1420,"3.4.1","22.11.2026",265,320,0,"new pick"],
+    ["Пиксельный рыцарь","Brick Hat Studio","game","action",4.6,"35 млн",310,"2.18.0","24.11.2026",15,45,1,""],
+    ["Гонщик пустошей","Dust Road","game","race",4.5,"8 млн",890,"1.9.3","20.11.2026",0,30,2,"new"],
+    ["Тихий сад","Moss & Co","game","casual",4.9,"5 млн",145,"5.0.2","25.11.2026",110,160,3,"pick"],
+    ["Империя островов","Tidewalk","game","strategy",4.4,"21 млн",640,"7.2.0","18.11.2026",190,230,4,""],
+    ["Кубы и кварки","Quark Lab","game","puzzle",4.7,"3 млн",88,"1.3.0","23.11.2026",160,200,5,"new pick"],
+    ["Ферма Тыквина","Sunny Acre","game","sim",4.5,"44 млн",230,"12.6.4","21.11.2026",35,70,6,""],
+    ["Футбол-Стрит","Kickbox Games","game","sport",4.3,"17 млн",520,"4.1.8","19.11.2026",120,90,7,""],
+    ["Хроники Бездны","Deep Ink","game","rpg",4.6,"9 млн",2100,"0.9.12","26.11.2026",280,250,1,"pre"],
+    ["Драконий путь","Ember Bay","game","action",4.4,"2 млн",1750,"—","Выход: янв. 2027",350,10,0,"pre"],
+    ["Сладкий взрыв","Gummy Peak","game","casual",4.2,"60 млн",170,"9.40.0","24.11.2026",320,350,5,""],
+    ["Башни туманов","Fog Lantern","game","strategy",4.7,"1 млн",410,"2.0.0","25.11.2026",210,180,4,"new"],
+    ["Ночной дрифт","Neon Lane","game","race",4.6,"6 млн",1120,"3.3.0","17.11.2026",300,200,2,"pick"],
+    ["Сфера слов","Lexi Owl","game","puzzle",4.8,"11 млн",64,"6.2.1","22.11.2026",45,15,3,""],
+
+    ["Чистильщик Pro","Byte Broom","app","tools",4.5,"80 млн",24,"8.1.0","25.11.2026",210,240,5,""],
+    ["Лампа Фото","Glow Room","app","photo",4.6,"30 млн",96,"3.9.2","24.11.2026",330,10,3,"pick"],
+    ["Болтун","Chatterbox Inc","app","social",4.3,"120 млн",72,"11.4.0","26.11.2026",190,220,1,""],
+    ["Звуковая волна","Wave Lab","app","music",4.7,"25 млн",58,"5.6.3","23.11.2026",270,300,7,"new"],
+    ["Учи слова","Owl Tutor","app","study",4.8,"15 млн",40,"2.12.0","21.11.2026",130,170,6,""],
+    ["Копилка","Pocket Mint","app","finance",4.6,"7 млн",33,"1.7.4","20.11.2026",150,120,4,"new pick"],
+    ["Монтаж Шорт","Clip Mill","app","photo",4.4,"18 млн",140,"7.0.1","22.11.2026",0,40,2,""],
+    ["Файловый лис","Fox Folder","app","tools",4.7,"40 млн",18,"4.4.0","19.11.2026",25,55,0,""]
+  ];
+  const ITEMS = RAW.map((r, i) => ({ id: i, name: r[0], dev: r[1], kind: r[2], cat: r[3], rating: r[4], dl: r[5], size: r[6], ver: r[7], date: r[8], h: [r[9], r[10]], shape: r[11], flags: r[12].split(" ") }));
+  const dlNum = s => parseFloat(s) * (s.includes("млн") ? 1e6 : 1e3);
+  const grad = h => `linear-gradient(135deg, hsl(${h[0]} 85% 58%), hsl(${h[1]} 80% 42%))`;
+  const fmtSize = mb => mb >= 1000 ? (mb / 1000).toFixed(1).replace(".", ",") + " ГБ" : mb + " МБ";
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  const SHAPES = [
+    '<polygon points="50,14 86,78 14,78" fill="#fff" opacity=".9"/><circle cx="50" cy="58" r="10" fill="rgba(0,0,0,.25)"/>',
+    '<rect x="26" y="22" width="48" height="56" rx="8" fill="#fff" opacity=".9"/><rect x="38" y="36" width="24" height="10" rx="3" fill="rgba(0,0,0,.25)"/>',
+    '<circle cx="50" cy="50" r="30" fill="none" stroke="#fff" stroke-width="10" opacity=".9"/><circle cx="50" cy="50" r="8" fill="#fff"/>',
+    '<path d="M50 18c18 14 26 26 26 38a26 26 0 0 1-52 0c0-12 8-24 26-38z" fill="#fff" opacity=".9"/>',
+    '<path d="M18 78V44l16-12 16 12 16-12 16 12v34z" fill="#fff" opacity=".9"/><rect x="44" y="58" width="12" height="20" fill="rgba(0,0,0,.25)"/>',
+    '<rect x="20" y="20" width="26" height="26" rx="6" fill="#fff"/><rect x="54" y="20" width="26" height="26" rx="6" fill="#fff" opacity=".6"/><rect x="20" y="54" width="26" height="26" rx="6" fill="#fff" opacity=".6"/><rect x="54" y="54" width="26" height="26" rx="6" fill="#fff"/>',
+    '<circle cx="36" cy="40" r="16" fill="#fff" opacity=".9"/><circle cx="64" cy="60" r="20" fill="#fff" opacity=".6"/>',
+    '<path d="M22 50h56M50 22v56" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/><circle cx="50" cy="50" r="9" fill="rgba(0,0,0,.25)"/>'
+  ];
+  const icon = (it, extra = "") => `<span class="ico" style="--g:${grad(it.h)}" ${extra} aria-hidden="true"><svg viewBox="0 0 100 100">${SHAPES[it.shape]}</svg></span>`;
+
+  let kind = "game", query = "", catFilter = null;
+  const $ = id => document.getElementById(id);
+
+  function pool() {
+    let list = ITEMS.filter(it => {
+      if (kind === "new") return it.flags.includes("new");
+      if (kind === "pre") return it.flags.includes("pre");
+      return it.kind === kind && !it.flags.includes("pre");
+    });
+    if (catFilter) list = list.filter(it => it.cat === catFilter);
+    if (query) { const q = query.toLowerCase(); list = ITEMS.filter(it => (it.name + " " + it.dev).toLowerCase().includes(q)); }
+    return list;
+  }
+
+  const tile = it => `<button class="tile" type="button" data-id="${it.id}">${icon(it)}<span class="name">${esc(it.name)}</span><span class="meta mono"><span class="star">★</span>${it.rating.toFixed(1)}</span></button>`;
+  const row = (it, n) => `<button class="row" type="button" data-id="${it.id}"><span class="rank">${n}</span>${icon(it)}<span class="row-info"><span class="name">${esc(it.name)}</span><span class="sub">${esc(it.dev)}</span><span class="mono"><span class="star">★</span> ${it.rating.toFixed(1)} · ${fmtSize(it.size)} · ${it.dl}</span></span><span class="get">APK</span></button>`;
+  const empty = '<p class="empty">Ничего не найдено. Попробуйте другое название.</p>';
+
+  function render() {
+    const list = pool();
+    const byDl = [...list].sort((a, b) => dlNum(b.dl) - dlNum(a.dl));
+    const byRate = [...list].sort((a, b) => b.rating - a.rating);
+    $("popular").innerHTML = list.length ? list.map(tile).join("") : empty;
+    $("top").innerHTML = byDl.length ? byDl.slice(0, 5).map((it, i) => row(it, i + 1)).join("") : empty;
+    $("rated").innerHTML = byRate.length ? byRate.slice(0, 5).map((it, i) => row(it, i + 1)).join("") : empty;
+    const picks = ITEMS.filter(it => it.flags.includes("pick") && (kind === "app" ? it.kind === "app" : it.kind === "game" || kind !== "game"));
+    $("picks").innerHTML = picks.map(tile).join("");
+    const upd = [...list].filter(it => it.ver !== "—").sort((a, b) => b.date.split(".").reverse().join("").localeCompare(a.date.split(".").reverse().join(""))).slice(0, 6);
+    $("updates").innerHTML = upd.length ? upd.map(it => `<button class="upd" type="button" data-id="${it.id}">${icon(it)}<div><div class="name">${esc(it.name)}</div><span class="mono"><span class="ver">v${it.ver}</span> · ${it.date} · ${fmtSize(it.size)}</span></div><span class="get">APK</span></button>`).join("") : empty;
+    const catKind = kind === "app" ? "app" : "game";
+    $("cats").innerHTML = CATS[catKind].map(([k, label, h]) => {
+      const n = ITEMS.filter(it => it.cat === k).length;
+      return `<button class="cat" type="button" data-cat="${k}" aria-pressed="${catFilter === k}"><span class="c" style="--g:${grad(h)}"></span><span>${label}<small class="mono">${n * 1240 + 380} шт.</small></span></button>`;
+    }).join("");
+  }
+
+  const PROMOS = [
+    { id: 0, eyebrow: "Игра недели", title: "Звёздный кочевник: сезон «Пепел»", text: "Новая планета, 40 заданий и кооператив до 4 игроков." },
+    { id: 3, eyebrow: "Для спокойных вечеров", title: "Тихий сад", text: "Выращивайте сад под дождь и lo-fi. Без рекламы." },
+    { id: 9, eyebrow: "Предрегистрация", title: "Драконий путь", text: "Зарегистрируйтесь сейчас и получите дракона-стартера." },
+    { id: 19, eyebrow: "Приложение недели", title: "Копилка: бюджет без таблиц", text: "Цели, лимиты и напоминания в одном экране." }
+  ];
+  $("featured").innerHTML = PROMOS.map(p => { const it = ITEMS[p.id]; return `<button class="promo" type="button" data-id="${p.id}" style="--g:${grad(it.h)}"><svg class="promo-shape" viewBox="0 0 100 100" aria-hidden="true">${SHAPES[it.shape]}</svg><span class="eyebrow">${p.eyebrow}</span><h3>${p.title}</h3><p>${p.text}</p></button>`; }).join("");
+  $("dots").innerHTML = PROMOS.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("");
+  const feat = $("featured");
+  feat.addEventListener("scroll", () => {
+    const i = Math.round(feat.scrollLeft / (feat.firstElementChild.offsetWidth + 12));
+    [...$("dots").children].forEach((d, j) => d.classList.toggle("on", j === i));
+  }, { passive: true });
+
+  const CAT_LABEL = Object.fromEntries([...CATS.game, ...CATS.app].map(([k, l]) => [k, l]));
+  function openSheet(it) {
+    const pre = it.flags.includes("pre");
+    $("sheetBody").innerHTML = `
+      <div class="sheet-head">${icon(it)}<div><h3 id="sh-title">${esc(it.name)}</h3><p>${esc(it.dev)} · ${CAT_LABEL[it.cat]}</p></div><button class="close" type="button" aria-label="Закрыть">×</button></div>
+      <div class="stats"><div><b>${it.rating.toFixed(1)}</b><small>Рейтинг</small></div><div><b>${it.dl}</b><small>Загрузок</small></div><div><b>${fmtSize(it.size)}</b><small>Размер</small></div><div><b>${it.kind === "game" ? "12+" : "3+"}</b><small>Возраст</small></div></div>
+      <div class="shots">${[0, 1, 2, 3].map(k => `<div class="shot" style="--g:${grad([it.h[0] + k * 14, it.h[1] - k * 10])}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(${10 + k * 6} ${20 + k * 8}) scale(.8)">${SHAPES[(it.shape + k) % SHAPES.length]}</g></svg></div>`).join("")}</div>
+      <p class="desc">${esc(it.name)} от ${esc(it.dev)}. ${it.kind === "game" ? "Яркий геймплей, регулярные события и сохранение прогресса в облаке. Поддерживает геймпады и работает офлайн." : "Простой интерфейс, тёмная тема и синхронизация между устройствами. Без лишних разрешений."}</p>
+      <dl class="specs"><dt>Версия</dt><dd>${it.ver}</dd><dt>Обновлено</dt><dd>${it.date}</dd><dt>Формат</dt><dd>${it.size > 500 ? "XAPK (APK + OBB)" : "APK"}</dd><dt>Android</dt><dd>${it.size > 500 ? "8.0+" : "6.0+"}</dd><dt>Подпись</dt><dd>SHA-1 ${(it.id * 2654435761 >>> 0).toString(16).padStart(8, "0").toUpperCase()}…</dd></dl>
+      <div class="dl"><button class="primary" type="button" data-act="${pre ? "pre" : "dl"}">${pre ? "Предрегистрация" : "Скачать " + (it.size > 500 ? "XAPK" : "APK") + " · " + fmtSize(it.size)}</button><button class="secondary" type="button" data-act="old">Старые версии</button></div>`;
+    $("sheetBody").dataset.id = it.id;
+    $("sheet").showModal();
+  }
+
+  const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2600); };
+
+  document.addEventListener("click", e => {
+    const tab = e.target.closest(".tab");
+    if (tab) { kind = tab.dataset.kind; catFilter = null; document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t === tab)); render(); return; }
+    const cat = e.target.closest(".cat");
+    if (cat) { catFilter = catFilter === cat.dataset.cat ? null : cat.dataset.cat; render(); $("popular").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (e.target.closest(".close")) { $("sheet").close(); return; }
+    const act = e.target.closest("[data-act]");
+    if (act) {
+      const it = ITEMS[+$("sheetBody").dataset.id];
+      toast(act.dataset.act === "pre" ? `Вы зарегистрированы на «${it.name}»` : act.dataset.act === "old" ? "Архив версий откроется в полной версии сайта" : `Это демо: файл «${it.name}» не скачивается`);
+      return;
+    }
+    const card = e.target.closest("[data-id]");
+    if (card && !card.closest("#sheetBody")) openSheet(ITEMS[+card.dataset.id]);
+    if (e.target.closest(".more") || (e.target.closest("a[href='#']") && !e.target.closest(".logo"))) e.preventDefault();
+  });
+  $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) $("sheet").close(); });
+
+  let qt;
+  $("q").addEventListener("input", e => { clearTimeout(qt); qt = setTimeout(() => { query = e.target.value.trim(); render(); }, 150); });
+
+  $("themeBtn").addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("mumo-theme", root.dataset.theme); } catch (_) {}
+  });
+  try { const saved = localStorage.getItem("mumo-theme"); if (saved) document.documentElement.dataset.theme = saved; } catch (_) {}
+
+  render();
+})();
+</script>
