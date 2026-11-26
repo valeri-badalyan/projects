@@ -822,7 +822,7 @@ const MATCH_LEN = 180, CD_LEN = 15, WIN_GEMS = 10;
 const lvlMult = (l) => 1 + 0.06 * ((l || 1) - 1);
 function makeUnit(team, hero, slot, isPlayer, name, lvl = 1) {
   const H = HEROES[hero], sp = SPAWNS[team][slot], hp = Math.round(H.hp * lvlMult(lvl));
-  return { team, hero, slot, isPlayer, name, lvl, x: sp.x, y: sp.y, r: 0.38, hp, maxHp: hp, ammo: 3, shotCd: 0, superC: 0,
+  return { team, hero, slot, isPlayer, name, lvl, x: sp.x, y: sp.y, r: 0.38, hp, maxHp: hp, ammo: 3, shotCd: 0, superC: 0, fatalC: 0, stunT: 0, fatals: 0,
     gems: 0, dead: false, respawnT: 0, face: team === 0 ? -Math.PI / 2 : Math.PI / 2, lastHurt: -9, lastShot: -9, revealT: 0,
     kx: 0, ky: 0, dash: null, burst: null, spin: null, shieldT: 0, muzzle: 0, kills: 0, deaths: 0, gemsTotal: 0, walk: 0, flash: 0, moving: false,
     ai: { path: [], repath: 0, fireCd: rnd(0.3, 1), strafe: Math.random() < .5 ? 1 : -1, strafeT: 0, target: null, err: 0 } };
@@ -832,7 +832,7 @@ function startMatch(heroId, isDemo) {
   mapRows = isDemo ? MAPS[Math.floor(Math.random() * MAPS.length)].rows : currentMap().rows;
   buildMap();
   units = []; bullets = []; lobs = []; gems = []; turrets = []; parts = []; floats = []; zones = []; feed.length = 0;
-  demo = isDemo; mineT = 3; matchT = 0; cd = null; cdTeam = -1; endInfo = null;
+  demo = isDemo; fatal = null; fatalNext = 0; mineT = 3; matchT = 0; cd = null; cdTeam = -1; endInfo = null;
   const names = BOT_NAMES.slice().sort(() => Math.random() - .5);
   const pool = HERO_IDS.filter((h) => h !== heroId).sort(() => Math.random() - .5);
   const foes = HERO_IDS.slice().sort(() => Math.random() - .5);
@@ -919,7 +919,7 @@ function addBullet(e, ang, o) {
     charge: o.charge !== false, hits: new Set(), trail: o.trail || 0, kind: o.kind || "shot", heal: o.heal || 0, out: true, ang });
 }
 function attack(e, ang, d) {
-  if (e.dead || e.dash || e.ammo < 1 || e.shotCd > 0) return false;
+  if (e.dead || e.dash || e.ammo < 1 || e.shotCd > 0 || e.stunT > 0) return false;
   e.ammo -= 1; e.shotCd = e.hero === "volt" || e.hero === "taras" ? 0.45 : 0.3; e.lastShot = now; e.revealT = 1; e.face = ang;
   const H = HEROES[e.hero];
   switch (e.hero) {
@@ -939,7 +939,7 @@ function lob(e, x, y, o) {
   lobs.push({ x0: e.x, y0: e.y, x1: x, y1: y, t: 0, T: o.T, rad: o.rad, dmg: o.dmg, team: e.team, owner: e, big: !!o.big, fire: !!o.fire, charge: !o.big && !o.fire });
 }
 function useSuper(e, ang, d) {
-  if (e.dead || e.superC < 1 || e.dash) return false;
+  if (e.dead || e.superC < 1 || e.dash || e.stunT > 0) return false;
   e.superC = 0; e.face = ang; e.revealT = 1.2; e.lastShot = now;
   switch (e.hero) {
     case "iskra": e.dash = { t: 0.42, ang, hit: new Set() }; break;
@@ -965,13 +965,142 @@ function useSuper(e, ang, d) {
   burst(e.x, e.y, "#ffd36b", 12, 3);
   return true;
 }
+/* ---------------- UbavFatal ---------------- */
+// A finisher charged by kills: it strikes the two weakest enemies nearby one after the other, like two fatalities in a row.
+// A strike that leaves a target under 35% health finishes it off.
+const FATAL = {
+  iskra: { name: "Двойной таран", col: "#ff8a3d" },
+  laska: { name: "Два выстрела в тишине", col: "#d8ffe6" },
+  bum: { name: "Бомбы с неба", col: "#ffcf6b" },
+  volt: { name: "Цепная молния", col: "#7af0ff" },
+  vihr: { name: "Танец клинков", col: "#e6f0ff" },
+  taras: { name: "Свинцовый ливень", col: "#ffe2a0" },
+  nina: { name: "Разряд дефибриллятора", col: "#7dffa8" },
+  ognev: { name: "Огненные столбы", col: "#ff8a2a" },
+};
+const FATAL_RANGE = 8, FATAL_DMG = 2600, FATAL_HIT = [.65, 1.25], FATAL_LEN = 1.9;
+let fatal = null, fatalNext = 0;
+function fatalTargets(e) {
+  return units.filter((u) => !u.dead && u.team !== e.team && dist(u, e) < FATAL_RANGE && visibleTo(e.team, u))
+    .sort((a, b) => (a.hp / a.maxHp - b.hp / b.maxHp) || dist(a, e) - dist(b, e)).slice(0, 2);
+}
+function useFatal(e) {
+  if (fatal || e.dead || e.fatalC < 1 || now < fatalNext) return false;
+  const tg = fatalTargets(e);
+  if (!tg.length) { if (e === player && now - (useFatal.warned || -9) > 1.2) useFatal.warned = now, floats.push({ x: e.x, y: e.y - 1.5, txt: "Нет врагов рядом", t: 1, col: "#ffb3f0" }); return false; }
+  if (tg.length === 1) tg.push(tg[0]); // a lone enemy takes both strikes
+  e.fatalC = 0; e.revealT = 3; e.lastShot = now; e.face = Math.atan2(tg[0].y - e.y, tg[0].x - e.x);
+  for (const u of tg) u.stunT = .5;
+  fatal = { e, tg, t: 0, pre: [false, false], done: [false, false], flash: 0 };
+  beep(110, .7, "sawtooth", .07, -40); beep(330, .6, "square", .035, 700);
+  return true;
+}
+function fxBeam(x, y, x2, y2, col, w, T) { parts.push({ beam: true, x, y, x2, y2, col, w, t: T, T, vx: 0, vy: 0 }); }
+function fatalPre(f, i) {
+  const e = f.e, u = f.tg[i];
+  e.face = Math.atan2(u.y - e.y, u.x - e.x);
+  if (e.hero === "bum") parts.push({ drop: true, x: u.x, y: u.y, t: .14, T: .14, vx: 0, vy: 0 });
+  else if (e.hero === "ognev") parts.push({ pillar: true, warn: true, x: u.x, y: u.y, t: .14, T: .14, vx: 0, vy: 0 });
+  else if (e.hero === "taras") for (let k = 0; k < 10; k++) fxBeam(e.x, e.y, u.x + rnd(-.3, .3), u.y + rnd(-.3, .3), FATAL.taras.col, .05, .05 + k * .012);
+  else if (e.hero === "vihr") { burst(e.x, e.y, "#e6f0ff", 14, 3); }
+  e.muzzle = .1;
+}
+function fatalHit(f, i) {
+  const e = f.e, u = f.tg[i], col = FATAL[e.hero].col;
+  e.face = Math.atan2(u.y - e.y, u.x - e.x); e.muzzle = .12;
+  switch (e.hero) {
+    case "iskra": fxBeam(e.x, e.y, u.x, u.y, col, .55, .12); ring(u.x, u.y, 1.8, col); burst(u.x, u.y, "#cfc6b6", 30, 5); u.kx = Math.cos(e.face) * 10; u.ky = Math.sin(e.face) * 10; break;
+    case "laska": fxBeam(e.x, e.y, u.x, u.y, col, .14, .18); fxBeam(e.x, e.y, u.x, u.y, "#ffffff", .05, .18); burst(u.x, u.y, col, 18, 4); break;
+    case "bum": ring(u.x, u.y, 2.2, "#ffe08a"); burst(u.x, u.y, "#ffcf6b", 40, 6); for (let k = 0; k < 10; k++) parts.push({ smoke: true, x: u.x + rnd(-.6, .6), y: u.y + rnd(-.6, .6), vx: rnd(-1, 1), vy: rnd(-1.2, .2), t: rnd(.3, .5), T: .5, sz: rnd(.6, 1) }); break;
+    case "volt": parts.push({ bolt: true, x: e.x, y: e.y, x2: u.x, y2: u.y, col, t: .16, T: .16, vx: 0, vy: 0 }); burst(u.x, u.y, col, 26, 4); break;
+    case "vihr": parts.push({ slash: true, x: u.x, y: u.y, a: rnd(0, TAU), t: .16, T: .16, vx: 0, vy: 0 }); burst(u.x, u.y, col, 22, 4); break;
+    case "taras": for (let k = 0; k < 8; k++) fxBeam(e.x, e.y, u.x + rnd(-.25, .25), u.y + rnd(-.25, .25), col, .06, .04 + k * .01); burst(u.x, u.y, "#ffe7b8", 30, 4); break;
+    case "nina": parts.push({ bolt: true, x: e.x, y: e.y, x2: u.x, y2: u.y, col, t: .16, T: .16, vx: 0, vy: 0 }); ring(e.x, e.y, 3, col);
+      for (const a of units) if (!a.dead && a.team === e.team && dist(a, e) < 3) { const h = Math.min(1200, a.maxHp - a.hp); a.hp += h; if (h > 0) floats.push({ x: a.x, y: a.y - 1.3, txt: "+" + Math.round(h), t: .9, col: "#7dffa8" }); } break;
+    case "ognev": parts.push({ pillar: true, x: u.x, y: u.y, t: .3, T: .3, vx: 0, vy: 0 }); burst(u.x, u.y, "#ff8a2a", 30, 4); break;
+  }
+  f.flash = .12; shake = Math.max(shake, .5); SFX.boom();
+  if (u.dead) return;
+  damage(u, FATAL_DMG, e, false);
+  if (!u.dead && u.hp < u.maxHp * .35) { u.fatalKO = true; u.hp = 0; kill(u, e); }
+  else if (u.dead) u.fatalKO = true;
+}
+function fatalUpdate(rdt) {
+  const f = fatal; f.t += rdt; f.flash -= rdt;
+  for (let i = 0; i < 2; i++) {
+    if (!f.pre[i] && f.t >= FATAL_HIT[i] - .35) { f.pre[i] = true; fatalPre(f, i); }
+    if (!f.done[i] && f.t >= FATAL_HIT[i]) { f.done[i] = true; fatalHit(f, i); }
+  }
+  if (f.t >= FATAL_LEN) { fatal = null; fatalNext = now + 3; }
+}
+function drawFatalFx(p, a) {
+  const lift = S * .32;
+  if (p.beam) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    ctx.strokeStyle = p.col; ctx.globalAlpha = a * .45; ctx.lineWidth = p.w * S * 2.2; ctx.beginPath(); ctx.moveTo(sx(p.x), sy(p.y) - lift); ctx.lineTo(sx(p.x2), sy(p.y2) - lift); ctx.stroke();
+    ctx.globalAlpha = a; ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1.5, p.w * S * .6); ctx.stroke(); ctx.restore(); return;
+  }
+  if (p.bolt) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineJoin = "round";
+    const dx = p.x2 - p.x, dy = p.y2 - p.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    for (const [w, c, al] of [[8, p.col, .5], [3, "#fff", 1]]) {
+      ctx.strokeStyle = c; ctx.globalAlpha = a * al; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(sx(p.x), sy(p.y) - lift);
+      for (let k = 1; k < 12; k++) { const t = k / 12, o = rnd(-.4, .4); ctx.lineTo(sx(p.x + dx * t + nx * o), sy(p.y + dy * t + ny * o) - lift); }
+      ctx.lineTo(sx(p.x2), sy(p.y2) - lift); ctx.stroke();
+    }
+    ctx.restore(); return;
+  }
+  if (p.slash) {
+    ctx.save(); ctx.translate(sx(p.x), sy(p.y) - lift); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    const L2 = S * 1.4 * (1.2 - a * .2);
+    for (const [ang, d] of [[p.a, 0], [p.a + 1.5, .03], [p.a + .8, .06]]) {
+      ctx.rotate(ang); ctx.strokeStyle = "#cfe4ff"; ctx.globalAlpha = a * .5; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(-L2, 0); ctx.lineTo(L2, 0); ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.globalAlpha = a; ctx.lineWidth = 2.5; ctx.stroke(); ctx.rotate(-ang);
+    }
+    ctx.restore(); return;
+  }
+  if (p.pillar) {
+    const x = sx(p.x), y = sy(p.y), w = S * (p.warn ? .9 : 1.1) * (p.warn ? 1 : .6 + a * .6), h = S * (p.warn ? .2 : 3.4);
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    if (p.warn) { ctx.strokeStyle = `rgba(255,120,40,${.5 + .5 * Math.sin(now * 40)})`; ctx.lineWidth = 3; ell(x, y, S * 1.1, S * .8); ctx.stroke(); ctx.restore(); return; }
+    const g = ctx.createLinearGradient(0, y, 0, y - h); g.addColorStop(0, `rgba(255,250,210,${a})`); g.addColorStop(.3, `rgba(255,150,40,${a * .9})`); g.addColorStop(1, "rgba(200,30,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.quadraticCurveTo(x - w * .2 + rnd(-3, 3), y - h * .6, x + rnd(-4, 4), y - h); ctx.quadraticCurveTo(x + w * .2 + rnd(-3, 3), y - h * .6, x + w / 2, y); ctx.closePath(); ctx.fill();
+    ctx.restore(); return;
+  }
+  if (p.drop) {
+    const hgt = a * 7, x = sx(p.x), y = sy(p.y), r = S * .45;
+    ctx.fillStyle = `rgba(10,6,2,${.5 - a * .35})`; ell(x, y, r * (1.4 - a), r * .45 * (1.4 - a)); ctx.fill();
+    ctx.strokeStyle = "rgba(255,80,60,.8)"; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ell(x, y, S * 2.2, S * 1.6); ctx.stroke(); ctx.setLineDash([]);
+    const by = sy(p.y - hgt), g = ctx.createRadialGradient(x - r * .3, by - r * .3, r * .1, x, by, r); g.addColorStop(0, "#6a6f7a"); g.addColorStop(.4, "#25282f"); g.addColorStop(1, "#08090c");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, by, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = Math.sin(now * 40) > 0 ? "#ffe08a" : "#ff7b3d"; ctx.beginPath(); ctx.arc(x + r * .4, by - r * .85, r * .25, 0, TAU); ctx.fill();
+  }
+}
+function drawFatalOverlay() {
+  const f = fatal, k = clamp(Math.min(f.t / .25, (FATAL_LEN - f.t) / .3), 0, 1);
+  ctx.fillStyle = `rgba(30,0,40,${.38 * k})`; ctx.fillRect(0, 0, W, H);
+  const bar = H * .09 * k; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+  if (f.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${f.flash * 3})`; ctx.fillRect(0, 0, W, H); }
+  const sc = 1 + Math.max(0, .35 - f.t) * 2, size = Math.min(W * .13, 96) * sc;
+  ctx.save(); ctx.globalAlpha = k; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = `${size}px "Lilita One","Arial Black",sans-serif`;
+  const ty = H * .24, gr = ctx.createLinearGradient(0, ty - size / 2, 0, ty + size / 2); gr.addColorStop(0, "#ffe14d"); gr.addColorStop(.5, "#ff4fd8"); gr.addColorStop(1, "#7a1fd0");
+  ctx.lineWidth = size * .12; ctx.strokeStyle = "#12051c"; ctx.lineJoin = "round"; ctx.strokeText("UBAVFATAL!", W / 2, ty);
+  ctx.shadowColor = "#ff4fd8"; ctx.shadowBlur = 24; ctx.fillStyle = gr; ctx.fillText("UBAVFATAL!", W / 2, ty); ctx.shadowBlur = 0;
+  ctx.font = `${Math.min(W * .045, 30)}px "Lilita One",sans-serif`; ctx.lineWidth = 5;
+  const sub = `${f.e.name} · ${FATAL[f.e.hero].name}`;
+  ctx.strokeText(sub, W / 2, ty + size * .7); ctx.fillStyle = f.e.team === 0 ? "#9fd4ff" : "#ffa3ad"; ctx.fillText(sub, W / 2, ty + size * .7);
+  ctx.restore();
+}
+
 function damage(t, dmg, src, charge = true) {
   if (t.dead || t.hp <= 0) return;
+  if (fatal && t === fatal.e) return;
   if (src && src.lvl) dmg *= lvlMult(src.lvl);
   if (t.shieldT > 0) dmg *= 0.3;
   t.hp -= dmg; t.lastHurt = now; t.flash = 0.1;
   if (t.hero) t.revealT = Math.max(t.revealT, 0.6);
-  if (src && src.hero && charge) src.superC = Math.min(1, src.superC + dmg / HEROES[src.hero].cost);
+  if (src && src.hero && charge) { src.superC = Math.min(1, src.superC + dmg / HEROES[src.hero].cost); src.fatalC = Math.min(1, src.fatalC + dmg / (HEROES[src.hero].cost * 6)); }
   if (!player || dist(t, player) < 10) floats.push({ x: t.x + rnd(-.2, .2), y: t.y - 1.2, txt: String(Math.round(dmg)), t: 0.8, col: t.team === 0 ? "#ff8a8a" : "#ffffff" });
   if (src === player) SFX.hit();
   if (t.hp <= 0) {
@@ -980,13 +1109,18 @@ function damage(t, dmg, src, charge = true) {
 }
 function kill(u, src) {
   u.dead = true; u.hp = 0; u.respawnT = 4; u.deaths++; u.dash = null; u.burst = null; u.spin = null; u.shieldT = 0;
-  if (src && src.hero && src !== u) src.kills++;
+  if (src && src.hero && src !== u) { src.kills++; if (!(fatal && fatal.e === src)) src.fatalC = Math.min(1, src.fatalC + .5); }
   for (let i = 0; i < u.gems; i++) { const a = rnd(0, TAU), s = rnd(1.5, 4); gems.push({ x: u.x, y: u.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, age: 0 }); }
   u.gems = 0; u.superC *= 0.5;
   burst(u.x, u.y, "#d9d2c4", 26, 4); shake = Math.max(shake, 0.25);
   parts.push({ ghost: true, x: u.x, y: u.y, hero: u.hero, face: u.face, t: .8, T: .8 });
   if (!player || dist(u, player) < 10) SFX.ko();
-  feed.push({ txt: `${src && src.name ? src.name : "?"} ✦ ${u.name}`, team: src ? src.team : -1, t: 4 });
+  if (u.fatalKO) {
+    u.fatalKO = false; burst(u.x, u.y, "#ff4fd8", 40, 6); ring(u.x, u.y, 2, "#ff4fd8");
+    floats.push({ x: u.x, y: u.y - 1.7, txt: "FATAL!", t: 1.4, col: "#ff4fd8", big: true });
+    if (src) src.fatals = (src.fatals || 0) + 1;
+    feed.push({ txt: `${src && src.name ? src.name : "?"} ✦✦ UbavFatal ✦✦ ${u.name}`, team: src ? src.team : -1, t: 5 });
+  } else feed.push({ txt: `${src && src.name ? src.name : "?"} ✦ ${u.name}`, team: src ? src.team : -1, t: 4 });
 }
 function explode(x, y, rad, dmg, team, owner, big, charge) {
   for (const u of units) if (!u.dead && u.team !== team && Math.hypot(u.x - x, u.y - y) < rad + u.r) damage(u, dmg, owner, charge);
@@ -1080,6 +1214,7 @@ function botThink(e, dt) {
       if (attack(e, a, dd)) { const fc = e.team === 1 ? [[.8, 1.5], [.45, .95], [.28, .6]][diff] : [.45, .95]; ai.fireCd = rnd(fc[0], fc[1]); }
     }
     if (e.superC >= 1 && botWantsSuper(e, tgt, d, los)) useSuper(e, leadAim(e, tgt, 20), d);
+    if (e.fatalC >= 1 && !fatal && d < FATAL_RANGE - 1) useFatal(e);
     for (const g of gems) if (Math.hypot(g.x - e.x, g.y - e.y) < 1.6) { const dx = g.x - e.x, dy = g.y - e.y, dl = Math.hypot(dx, dy) || 1; mx = mx * .4 + dx / dl * .6; my = my * .4 + dy / dl * .6; break; }
   } else if (goal) {
     goTo(goal);
@@ -1100,6 +1235,7 @@ addEventListener("keydown", (e) => {
   if (state !== "play" || !player) return;
   if (e.code === "Space") { e.preventDefault(); autoAttack(); }
   if (e.code === "KeyE" || e.code === "KeyQ") { const [a, d] = mouseAim(); useSuper(player, a, d); }
+  if (e.code === "KeyF" || e.code === "KeyR") useFatal(player);
 });
 addEventListener("keyup", (e) => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
@@ -1118,7 +1254,8 @@ function autoAttack() { const [a, d] = autoAim(HEROES[player.hero].range); attac
 function supReach(h) { const s = AIM[h].sup; return s[0] === "line" ? s[1] : s[0] === "lob" ? s[2] : 6; }
 function btnPos() {
   const R = clamp(Math.min(W, H) * 0.12, 44, 64);
-  return { atk: { x: W - R * 1.9 - 8, y: H - R * 1.9 - 8, R }, sup: { x: W - R * 4.1 - 8, y: H - R * 1.25 - 8, R: R * 0.78 } };
+  return { atk: { x: W - R * 1.9 - 8, y: H - R * 1.9 - 8, R }, sup: { x: W - R * 4.1 - 8, y: H - R * 1.25 - 8, R: R * 0.78 },
+    fat: { x: W - R * 1.55 - 8, y: H - R * 4.6 - 8, R: R * 0.7 } };
 }
 cv.addEventListener("contextmenu", (e) => e.preventDefault());
 cv.addEventListener("pointermove", (e) => {
@@ -1133,10 +1270,11 @@ cv.addEventListener("pointerdown", (e) => {
   mouse.x = e.clientX; mouse.y = e.clientY;
   if (!touchUI) {
     const [a, d] = mouseAim();
-    if (e.button === 2) useSuper(player, a, d); else attack(player, a, d);
+    if (e.button === 1) { e.preventDefault(); useFatal(player); } else if (e.button === 2) useSuper(player, a, d); else attack(player, a, d);
     return;
   }
   const b = btnPos(), s = { id: e.pointerId, ox: e.clientX, oy: e.clientY, cx: e.clientX, cy: e.clientY, t: now };
+  if (Math.hypot(e.clientX - b.fat.x, e.clientY - b.fat.y) < b.fat.R * 1.4) { useFatal(player); return; }
   if (Math.hypot(e.clientX - b.atk.x, e.clientY - b.atk.y) < b.atk.R * 1.5 && !sticks.atk) { s.ox = b.atk.x; s.oy = b.atk.y; sticks.atk = s; }
   else if (Math.hypot(e.clientX - b.sup.x, e.clientY - b.sup.y) < b.sup.R * 1.5 && !sticks.sup) { s.ox = b.sup.x; s.oy = b.sup.y; sticks.sup = s; }
   else if (e.clientX < W * 0.55 && !sticks.move) sticks.move = s;
@@ -1191,7 +1329,7 @@ function update(dt) {
       continue;
     }
     const H = HEROES[u.hero];
-    u.shotCd -= dt; u.revealT -= dt; u.flash -= dt; u.muzzle -= dt; u.shieldT -= dt;
+    u.shotCd -= dt; u.revealT -= dt; u.flash -= dt; u.muzzle -= dt; u.shieldT -= dt; u.stunT -= dt;
     if (u.ammo < 3) u.ammo = Math.min(3, u.ammo + dt / H.reload);
     if (now - u.lastHurt > 3 && now - u.lastShot > 3 && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.13 * dt);
     let mx = 0, my = 0;
@@ -1201,6 +1339,7 @@ function update(dt) {
       if (u.ai.target) u.face = Math.atan2(u.ai.target.y - u.y, u.ai.target.x - u.x);
       else if (Math.hypot(mx, my) > .1) u.face = Math.atan2(my, mx);
     }
+    if (u.stunT > 0 || (fatal && fatal.e === u)) { mx = 0; my = 0; }
     const px = u.x, py = u.y;
     if (u.dash) {
       const d = u.dash; d.t -= dt;
@@ -1333,11 +1472,13 @@ function camUpdate(dt) {
   let fx = MINE.x, fy = MINE.y;
   if (player) { if (!player.dead) { fx = player.x; fy = player.y; } else { const sp = SPAWNS[0][player.slot]; fx = sp.x; fy = sp.y - 2; } }
   else { fx = MINE.x + Math.sin(now * 0.12) * 4; fy = MINE.y + Math.sin(now * 0.07) * 9; }
-  if (player) {
+  if (fatal) { const a = fatal.e, b = fatal.tg[fatal.done[0] ? 1 : 0]; fx = (a.x + b.x) / 2; fy = (a.y + b.y) / 2; }
+  else if (player) {
     fx += Math.cos(player.face) * 1.2; fy += Math.sin(player.face) * 1.2;
     if (touchUI && H > W) fy += 2.2;
   }
-  cam.x += (fx - cam.x) * Math.min(1, dt * 6); cam.y += (fy - cam.y) * Math.min(1, dt * 6);
+  const ck = fatal ? 20 : 6;
+  cam.x += (fx - cam.x) * Math.min(1, dt * ck); cam.y += (fy - cam.y) * Math.min(1, dt * ck);
   const hw = W / 2 / S, hh = H / 2 / S;
   cam.x = MW > hw * 2 ? clamp(cam.x, hw - 1, MW - hw + 1) : MW / 2;
   const lowM = touchUI && player ? 3.2 : 1;
@@ -1377,8 +1518,8 @@ function showResults() {
   $("#resS").textContent = (delta > 0 ? `+${delta}` : delta < 0 ? `${delta}` : "±0") + " кубков. " + (win ? "Кристаллы ваши." : draw ? "Время вышло, кристаллов поровну." : "Соперник удержал кристаллы.");
   $("#resRew").innerHTML = `<span>${ic("trophy")}${HEROES[chosen].name}: ${tro}</span>` + Object.keys(rew).filter((k) => rew[k]).map((k) => `<span>${ic(RES[k][0])}+${rew[k]}</span>`).join("") + (mvp ? "<span>Звёздный игрок</span>" : "") + (evDouble() ? "<span>Монеты ×2</span>" : "");
   const rows = units.slice().sort((a, b) => a.team - b.team || b.kills - a.kills);
-  $("#resTbl").innerHTML = "<tr><th>Боец</th><th>Герой</th><th>Убийств</th><th>Смертей</th><th>◆ собрано</th></tr>" +
-    rows.map((u) => `<tr class="${u.isPlayer ? "me" : ""}"><td class="t${u.team}">${u.name}</td><td>${HEROES[u.hero].name}</td><td>${u.kills}</td><td>${u.deaths}</td><td>${u.gemsTotal}</td></tr>`).join("");
+  $("#resTbl").innerHTML = "<tr><th>Боец</th><th>Герой</th><th>Убийств</th><th>Смертей</th><th>◆ собрано</th><th>UbavFatal</th></tr>" +
+    rows.map((u) => `<tr class="${u.isPlayer ? "me" : ""}"><td class="t${u.team}">${u.name}</td><td>${HEROES[u.hero].name}</td><td>${u.kills}</td><td>${u.deaths}</td><td>${u.gemsTotal}</td><td>${u.fatals || 0}</td></tr>`).join("");
   $("#res").hidden = false; $("#quit").hidden = true; $("#snd").hidden = true;
 }
 
@@ -1503,6 +1644,7 @@ function drawUnit(u, alpha) {
   ctx.strokeStyle = u.team === 0 ? COL.blue : COL.red; ctx.lineWidth = Math.max(2, R * .12);
   ell(0, R * .88, R * 1.0, R * .4); ctx.stroke();
   if (u.isPlayer) { ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.5; ell(0, R * .88, R * 1.2, R * .5); ctx.stroke(); }
+  if (u.fatalC >= 1) { ctx.strokeStyle = `rgba(255,79,216,${.55 + .4 * Math.sin(now * 10)})`; ctx.lineWidth = R * .09; ell(0, R * .88, R * 1.6, R * .7); ctx.stroke(); }
   if (u.superC >= 1) { ctx.strokeStyle = `rgba(255,200,61,${.5 + .4 * Math.sin(now * 8)})`; ctx.lineWidth = R * .1; ell(0, R * .88, R * 1.35, R * .58); ctx.stroke(); }
   if (u.spin) { ctx.save(); ctx.rotate(now * 20); ctx.strokeStyle = "rgba(230,240,250,.7)"; ctx.lineWidth = R * .1; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, R * 1.6 + i * 3, i * 2, i * 2 + 1.3); ctx.stroke(); } ctx.restore(); }
   drawPerson(ctx, u.hero, u.face, R, u.walk, now, { flash: u.flash, muzzle: u.muzzle });
@@ -1635,6 +1777,7 @@ function render() {
   for (const p of parts) {
     const a = clamp(p.t / p.T, 0, 1);
     if (p.ring) { ctx.strokeStyle = p.col; ctx.globalAlpha = a; ctx.lineWidth = S * .12 * a + 1; ell(sx(p.x), sy(p.y), p.rad * S * (1.2 - a * .4), p.rad * S * .75 * (1.2 - a * .4)); ctx.stroke(); ctx.globalAlpha = 1; continue; }
+    if (p.beam || p.bolt || p.slash || p.pillar || p.drop) { drawFatalFx(p, a); continue; }
     if (p.ghost) { ctx.save(); ctx.globalAlpha = a * .6; ctx.translate(sx(p.x), sy(p.y) - (1 - a) * S * .8); drawPerson(ctx, p.hero, p.face, S * .5, 0, now, { flash: 1 }); ctx.restore(); continue; }
     if (p.smoke) { const r = p.sz * S * (1.6 - a * .6); const g = ctx.createRadialGradient(sx(p.x), sy(p.y) - S * .3, 0, sx(p.x), sy(p.y) - S * .3, r); g.addColorStop(0, `rgba(90,85,80,${a * .45})`); g.addColorStop(1, "rgba(90,85,80,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y) - S * .3, r, 0, TAU); ctx.fill(); continue; }
     if (p.fire) { const r = p.sz * S * a; const g = ctx.createRadialGradient(sx(p.x), sy(p.y), 0, sx(p.x), sy(p.y), r); g.addColorStop(0, "rgba(255,240,180,.9)"); g.addColorStop(.4, "rgba(255,130,30,.7)"); g.addColorStop(1, "rgba(200,30,0,0)"); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), r, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = "source-over"; continue; }
@@ -1643,10 +1786,11 @@ function render() {
   for (const u of shown) drawUnitHud(u);
   for (const t of turrets) { const x = sx(t.x), y = sy(t.y) - S * .9, w = S * .8; ctx.fillStyle = "rgba(15,10,6,.75)"; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 7); ctx.fillStyle = t.team === 0 ? COL.blue : COL.red; ctx.fillRect(x - w / 2, y, w * t.hp / t.maxHp, 5); }
   ctx.font = `900 ${Math.max(12, S * .24)}px Nunito, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  for (const f of floats) { ctx.globalAlpha = clamp(f.t / .4, 0, 1); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,10,6,.9)"; ctx.strokeText(f.txt, sx(f.x), sy(f.y)); ctx.fillStyle = f.col; ctx.fillText(f.txt, sx(f.x), sy(f.y)); }
+  for (const f of floats) { ctx.font = f.big ? `${Math.max(22, S * .6)}px "Lilita One", sans-serif` : `900 ${Math.max(12, S * .24)}px Nunito, sans-serif`; ctx.globalAlpha = clamp(f.t / .4, 0, 1); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,10,6,.9)"; ctx.strokeText(f.txt, sx(f.x), sy(f.y)); ctx.fillStyle = f.col; ctx.fillText(f.txt, sx(f.x), sy(f.y)); }
   ctx.globalAlpha = 1;
   ctx.restore();
   ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
+  if (fatal) drawFatalOverlay();
   drawHud();
 }
 function drawTurret(t) {
@@ -1731,12 +1875,18 @@ function drawHud() {
     };
     drawBtn(b.atk, sticks.atk, "#ff9d2e", "◎", Math.min(1, player.ammo));
     drawBtn(b.sup, sticks.sup, "#ffc83d", "★", player.superC);
+    drawBtn(b.fat, null, "#d23cff", "UF", player.fatalC);
+    if (player.fatalC >= 1) { ctx.strokeStyle = `rgba(255,79,216,${.5 + .5 * Math.sin(now * 9)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(b.fat.x, b.fat.y, b.fat.R * 1.5, 0, TAU); ctx.stroke(); }
   } else {
     const w2 = 240, x = W / 2 - w2 / 2, y = H - 40;
     ctx.fillStyle = "rgba(23,18,13,.82)"; rr(x, y, w2, 22, 11); ctx.fill();
     ctx.fillStyle = player.superC >= 1 ? `hsl(45,100%,${55 + 10 * Math.sin(now * 8)}%)` : "#b8902f"; rr(x + 3, y + 3, (w2 - 6) * player.superC, 16, 8); ctx.fill();
     ctx.fillStyle = "#fff"; ctx.font = `900 12px Nunito, sans-serif`; ctx.textAlign = "center";
     ctx.fillText(player.superC >= 1 ? "СУПЕР ГОТОВ — E или правая кнопка" : "Супер", W / 2, y + 12);
+    const fy = y - 28;
+    ctx.fillStyle = "rgba(23,18,13,.82)"; rr(x, fy, w2, 22, 11); ctx.fill();
+    ctx.fillStyle = player.fatalC >= 1 ? `hsl(305,100%,${55 + 12 * Math.sin(now * 9)}%)` : "#8a3aa8"; rr(x + 3, fy + 3, (w2 - 6) * player.fatalC, 16, 8); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(player.fatalC >= 1 ? "UBAVFATAL ГОТОВ — F или колесо мыши" : "UbavFatal", W / 2, fy + 12);
   }
 }
 
@@ -1840,6 +1990,7 @@ const evDouble = () => evIdx() % 2 === 0;
 const currentMap = () => MAPS[evIdx() % MAPS.length];
 
 const NEWS = [
+  { t: "UbavFatal", d: "У каждого бойца появилось добивание, как два фаталити подряд: Двойной таран, Цепная молния, Бомбы с неба, Огненные столбы и другие. Копится за убийства." },
   { t: "Главное меню V3", d: "Новый вход в игру: профиль, валюты, магазин, квесты, путь трофеев, друзья и клуб V3." },
   { t: "Три арены по очереди", d: "Каждые 3 часа меняется событие: Роковая шахта, Кристальный каньон и Сумеречный двор. Каждое второе событие удваивает монеты." },
   { t: "Сила героев", d: "Копи очки силы и монеты, чтобы прокачать бойца до 11-го уровня. Каждый уровень даёт +6% здоровья и урона." },
@@ -1868,6 +2019,7 @@ function showHeroes() {
   openSheet("heroes", "Бойцы", `
     <div class="card2"><div class="row2"><span class="k" style="font-size:26px">${Hh.name}</span><span class="mut">${Hh.role} · сила ${l} · ${ic("trophy")} ${me.tro} · ранг ${rankOf(me.tro)}</span></div>
       <span class="mut">${Hh.text}</span>
+      <span class="mut"><b style="color:#ff7be6">UbavFatal: ${FATAL[chosen].name}.</b> Копится за убийства (2 убийства — готов). Бьёт двух ближайших врагов подряд и добивает тех, у кого остаётся меньше 35% здоровья.</span>
       <div class="stat">${["Здоровье", "Дальность", "Урон", "Скорость"].map((n, i) => `<span>${n}</span><span class="bar"><u style="width:${Hh.stats[i] * 100}%"></u></span>`).join("")}</div>
       <div class="row2">${upBtn}<span class="mut">У тебя: <span class="cost">${ic("power")}${prof.pp}</span> <span class="cost">${ic("coin")}${prof.coins}</span>. Каждый уровень: +6% здоровья и урона.</span></div></div>
     <div class="hgrid">${cards}</div>`);
@@ -1998,6 +2150,7 @@ function rulesHtml() {
     <p><b>Смерть.</b> Погибший роняет все свои кристаллы и через 4 секунды возрождается у базы.</p>
     <p><b>Бой.</b> У героя 3 заряда, они перезаряжаются сами. Здоровье восстанавливается, если 3 секунды не стрелять и не получать урон. Попадания копят супер.</p>
     <p><b>Арена.</b> В кустах тебя не видно, пока враг не подойдёт вплотную. Вода не пускает, стены закрывают от пуль. Таран Искры и супер-бомба Бума ломают стены.</p>
+    <p><b>UbavFatal.</b> Третий приём, как два фаталити подряд. Копится за убийства и урон: 2 убийства — и он готов. Время замедляется, твой боец по очереди бьёт двух самых слабых врагов в радиусе 8 клеток своим фирменным добиванием и добивает их, если у них остаётся меньше 35% здоровья. ${isTouchDev ? "Кнопка UF над кнопкой выстрела." : "Клавиша F или колесо мыши."}</p>
     <p><b>Награды.</b> За бой — кубки бойцу, монеты и очки силы. Лучший по убийствам получает звёздные очки. В событии с удвоенными монетами монеты ×2.</p>
     <p><b>Управление.</b> ${isTouchDev ? "Левый палец — ходить. Оранжевая кнопка: тяни, чтобы прицелиться, или просто нажми — автоприцел. Жёлтая кнопка — супер." : "WASD — ходить, мышь — прицел, клик — выстрел, пробел — выстрел с автоприцелом, E или правая кнопка — супер, Esc — выйти в меню."}</p></div>`;
 }
@@ -2185,7 +2338,8 @@ function frame(t) {
   if (state === "menu" && !$("#lobby").hidden) {
     now += dt; drawLobby(); drawBig();
     if (sheetKind === "heroes") drawPortraits();
-  } else { update(dt); render(); }
+  } else if (fatal) { fatalUpdate(dt); update(dt * .25); render(); }
+  else { update(dt); render(); }
   requestAnimationFrame(frame);
 }
 startMatch(null, true); showOnly("lobby"); refreshLobby();
