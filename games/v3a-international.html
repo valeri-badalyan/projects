@@ -116,6 +116,9 @@ body.touch #bagBtn{display:none}
 #whistleBtn[hidden]{display:none}
 #wishBtn{display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(180deg,#ff7ad8,#b25cff)!important;border-color:#ffd6f4!important;box-shadow:0 0 18px -2px #ff7ad8}
 #wishBtn[hidden]{display:none}
+.pp-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:12px;border-radius:22px;background:#ffe0ee}
+.pp-grid button{aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 3px 0 rgba(0,0,0,.12);transition:transform .08s}
+.pp-grid button.pop{transform:scale(.86);box-shadow:inset 0 5px 6px rgba(0,0,0,.25)}
 .gd-seeds{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .gd-seeds button{min-height:38px;padding:0 10px;border-radius:999px;border:2px solid #b8a070;background:#fff8e8;color:#2a3a1a;font:800 13px var(--body,system-ui);cursor:pointer}
 .gd-seeds button.on{border-color:#3a8a2a;background:#d8f0c0}
@@ -598,6 +601,16 @@ button.ph-row:disabled{opacity:.45}
     </div>
   </div>
 
+  <div class="ov dim" id="popit" hidden>
+    <div class="card" style="background:#fff4fa;color:#5a3a6a;border:3px solid #ffafcc">
+      <span class="who" style="color:#c86aa8">Сквиши · антистресс</span>
+      <h3 style="color:#5a3a6a">Поп-ит</h3>
+      <div id="sqGrid" class="pp-grid"></div>
+      <p class="gd-note" id="sqInfo" style="color:#8a6a9a"></p>
+      <div class="row"><button type="button" class="btn" id="sqFlip" style="background:linear-gradient(180deg,#ffafcc,#cdb4db);color:#3a1a4a">Перевернуть</button></div>
+      <button type="button" class="btn alt" id="sqOut" style="flex:none">Закрыть</button>
+    </div>
+  </div>
   <div class="ov dim" id="garden" hidden>
     <div class="card" style="background:#f4ecd8;color:#2a3a1a;border:3px solid #6a4a2a">
       <span class="who" style="color:#3a8a2a">Садоград · мой огород</span>
@@ -762,6 +775,8 @@ const CITIES = [
     style: "garden", sea: [], land: "#7fb85a", bus: "#5fbf4a", stadium: "Огородная арена", ring: { col: "#6fbf4a", glow: "#ffd23d" }, food: ["Салат с грядки", "СГ"], lms: ["myplot", "seedshop", "market", "greenhouse", "sunflower"], tree: "apple", tz: 2 },
   { id: "chern", name: "Чернобыль", country: "Зона отчуждения", flag: "☢️", lat: 51.27, lon: 30.22, seed: 13401, roofs: ["#6a6c68", "#5a5c58", "#7a7a72", "#4a4c48", "#8a8478"], tall: 0.9, rain: 0.45, walk: "#8a8a80", grass: "#5a6a3a", water: "#3a5a5a", taxi: "#c8b030", slogan: "Зона отчуждения: брошенные дома, тишина и радиация. Ты в защитном костюме — следи за дозиметром.",
     zone: true, style: "soviet", sea: [], land: "#5a6a3a", bus: "#8a8a7a", stadium: "Стадион «Авангард»", ring: { col: "#6a6c68", glow: "#c8d84a" }, food: ["Консервы из бункера", "КБ"], lms: ["reactor", "pripwheel", "duga", "zonegate"], tree: "pine", sky: ["#a8b098", "#6a7060", "#121612"], hemi: "#d8e0c8", hemiGround: "#4a5038", sunCol: "#e8ecd0", tz: 2 },
+  { id: "sqsh", name: "Сквиши", country: "Страна антистресса", flag: "🧸", lat: 35.7, lon: 139.7, seed: 13501, roofs: ["#ffc8dd", "#bde0fe", "#cdb4db", "#ffafcc", "#a2d2ff", "#fff1a8"], tall: 0.8, rain: 0.15, walk: "#fbe8f0", grass: "#b8ecc8", water: "#9ad8f0", taxi: "#ffafcc", slogan: "Мягкий город сквишей и антистрессов: огромные игрушки сжимаются, когда к ним подходишь, а вокруг играет тихая музыка.",
+    squish: true, style: "squish", sea: [], land: "#c8f0d0", sand: "#fff0f6", bus: "#a2d2ff", stadium: "Мягкая арена", ring: { col: "#ffafcc", glow: "#bde0fe" }, food: ["Зефирный бургер", "ЗБ"], lms: ["sqdonut", "sqcat", "popit", "slime"], tree: "candy", sky: ["#ffd6ec", "#e8c8ff", "#2a1a3a"], hemi: "#fff0f8", hemiGround: "#d8b8e8", sunCol: "#fff4f8", tz: 9 },
   { id: "snv", name: "Сновстол", country: "Страна снов", flag: "🌙", lat: 8, lon: 172, seed: 12701, roofs: ["#8a3ad8", "#7a2ac8", "#9a4ae8", "#6a2ab8", "#a05af0", "#8040d0", "#7030c0", "#9550e0", "#6828b0", "#a868f0"], tall: 1.25, rain: 0.12, walk: "#f0b8e4", grass: "#f590d0", water: "#e8a8f0", taxi: "#ff4fd8", slogan: "Столица Страны снов: всё светится розовым неоном, как во сне.",
     dream: true, via: "sleep", style: "dream", river: "Молочная река", sea: [], land: "#e890d8", sand: "#ffd8f0", bus: "#b05aff", stadium: "Арена Снов", ring: { col: "#ff7ad8", glow: "#ff3dc8" }, food: ["Облачная сахарная вата", "СВ"], lms: ["kingpine", "dreampalace", "moonwheel", "dreamcloud"], back: ["dreammoon", "dreamislands"], tree: "candy", sky: ["#ff9ad8", "#ff5ab0", "#3a0a5a"], traffic: ["compact", "compact", "sport", "sport", "sedan", "taxi", "van", "bus"] },
 ];
@@ -967,6 +982,52 @@ const LMS = {
       B.box(t, 128, 32, 30, 30, 110, 0, 0, 64); B.box(B.M("#ffffff", { map: B.X.clock("#d99a82") }), 128, 32, 31, 31, 16, 84); B.box("#c98a72", 128, 32, 20, 20, 14, 110); B.pyr("#b8735a", 128, 32, 20, 20, 12, 124);
       const jets = []; for (let i = 0; i < 9; i++) jets.push(B.cyl(B.M("#d8f0ff", { op: 0.6, glow: "#7fd0ff" }), 72 + i * 14, 160, 1.2, 2.2, 1, 0, 8));
       B.anim((t2, night) => jets.forEach((j, i) => { const h = 10 + Math.abs(Math.sin(t2 * 1.7 + i * 0.7)) * (night > 0.3 ? 46 : 26); j.scale.y = h; j.position.y = h / 2; }));
+    } },
+  sqdonut: { name: "Сквиш-пончик", info: "огромный мягкий пончик с глазурью — подойди, и он сожмётся", fill: PLAZA_T(), solid: [[1, 1, 2, 2]], mm: "#ff8fab", h: 70,
+    gen(o) { (places.sq = places.sq || []).push(Object.assign({ x: o.ix * T + 128, y: o.iy * T + 128, r: 120, k: 1.1 }, {})); places.sqDonut = places.sq[places.sq.length - 1]; },
+    d2(Q) { Q.ring(128, 128, 70, 70, 50, "#f2c89a", 40, false); Q.ring(128, 128, 70, 70, 56, "#ff8fab", 30, false); },
+    d3(B) {
+      const g = new B.THREE.Group(); g.position.set(128, 0, 128); B.g.add(g);
+      const dough = new B.THREE.Mesh(new B.THREE.TorusGeometry(56, 26, 16, 40), B.M("#f2c89a")); dough.rotation.x = Math.PI / 2; dough.position.y = 26; g.add(dough);
+      const icing = new B.THREE.Mesh(new B.THREE.TorusGeometry(56, 26.6, 16, 40), B.M("#ff8fab")); icing.rotation.x = Math.PI / 2; icing.position.y = 37; g.add(icing);
+      const cols = ["#ffffff", "#8ecdf5", "#ffe28a", "#a8e6a3", "#c8a8f0"];
+      for (let i = 0; i < 60; i++) { const a = (i / 60) * TAU + i * 0.37, r = 40 + (i * 7) % 32, sp = new B.THREE.Mesh(B.K.BOX, B.M(cols[i % 5])); sp.scale.set(5, 1.6, 1.6); sp.position.set(Math.cos(a) * r, 63.2, Math.sin(a) * r); sp.rotation.y = i; g.add(sp); }
+      B.anim(() => { const s = squashOf(places.sqDonut); g.scale.set(1 + s * 0.5, 1 - s, 1 + s * 0.5); });
+    } },
+  sqcat: { name: "Сквиш-котик", info: "мягкий белый котик размером с дом — его можно потискать", fill: GRASS_T(), solid: [[1, 1, 2, 2]], mm: "#ffffff", h: 140,
+    gen(o) { (places.sq = places.sq || []).push({ x: o.ix * T + 128, y: o.iy * T + 128, r: 130, k: 0.9 }); places.sqCat = places.sq[places.sq.length - 1]; },
+    d2(Q) { Q.circ(128, 128, 70, 110, "#fff4f8"); Q.circ(98, 90, 14, 140, "#ffc8dd"); Q.circ(158, 90, 14, 140, "#ffc8dd"); },
+    d3(B) {
+      const g = new B.THREE.Group(); g.position.set(128, 0, 128); B.g.add(g);
+      const fur = B.M("#fff8fb"), pink = B.M("#ffafcc"), dark = B.M("#3a2a3a");
+      const add = (geo, m, x, y, z, sx, sy, sz) => { const me = new B.THREE.Mesh(geo, m); me.position.set(x, y, z); me.scale.set(sx, sy, sz); me.castShadow = true; g.add(me); return me; };
+      add(B.K.SPH, fur, 0, 56, 0, 66, 56, 60);
+      for (const z of [-34, 34]) { const e = add(new B.THREE.ConeGeometry(1, 1, 4), fur, 0, 110, z, 20, 34, 20); e.rotation.x = z > 0 ? 0.35 : -0.35; add(new B.THREE.ConeGeometry(1, 1, 4), pink, 4, 108, z, 11, 22, 11).rotation.x = z > 0 ? 0.35 : -0.35; }
+      for (const z of [-20, 20]) add(B.K.SPH, dark, 58, 70, z, 4, 7, 6);
+      add(B.K.SPH, pink, 64, 58, 0, 3, 2.4, 4); for (const z of [-30, 30]) add(B.K.SPH, B.M("#ffc8dd"), 52, 54, z, 3, 7, 10);
+      for (const z of [-9, 9]) for (const d of [-1, 1]) { const w = add(B.K.BOX, dark, 60, 58 + d * 3, z * 3.2, 0.6, 0.6, 22); w.rotation.x = d * 0.15; }
+      for (const z of [-30, 30]) add(B.K.SPH, fur, 50, 8, z, 18, 10, 14);
+      B.anim(() => { const s = squashOf(places.sqCat); g.scale.set(1 + s * 0.45, 1 - s, 1 + s * 0.45); });
+    } },
+  popit: { name: "Площадь поп-итов", info: "гигантский радужный поп-ит — лопай пупырки (метка в центре)", fill: PLAZA_T(), solid: [], mm: "#c8a8f0", h: 20,
+    gen(o) { places.popit = { x: o.ix * T + 128, y: o.iy * T + 236 }; places.popitO = { x: o.ix * T, y: o.iy * T }; },
+    ground(g, b) { const cols = ["#ff8fab", "#ffb38a", "#ffe28a", "#a8e6a3", "#8ecdf5", "#c8a8f0"]; g.fillStyle = "#ffe0ee"; g.fillRect(b.x + 24, b.y + 24, 208, 196); for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) { g.fillStyle = cols[r]; g.beginPath(); g.arc(b.x + 48 + c * 32, b.y + 46 + r * 30, 12, 0, TAU); g.fill(); } },
+    d2(Q) {},
+    d3(B) {
+      const cols = ["#ff8fab", "#ffb38a", "#ffe28a", "#a8e6a3", "#8ecdf5", "#c8a8f0"], bubbles = [];
+      B.box("#ffe0ee", 128, 122, 212, 200, 4);
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) { const m = B.add(B.K.HEMI, B.M(cols[r]), 48 + c * 32, 4, 46 + r * 30); m.scale.set(12, 9, 12); bubbles.push(m); }
+      B.anim((t) => { for (let i = 0; i < 36; i++) { const on = PP[i]; bubbles[i].scale.y = on ? 1 : 9; bubbles[i].position.y = on ? 4.2 : 4; } });
+    } },
+  slime: { name: "Слайм-фонтан", info: "фонтан из мягкого слайма: капли тянутся и колышутся", fill: PLAZA_T(), solid: [[1, 1, 2, 2]], mm: "#a8e6a3", h: 90,
+    gen(o) { (places.sq = places.sq || []).push({ x: o.ix * T + 128, y: o.iy * T + 128, r: 120, k: 0.7 }); places.sqSlime = places.sq[places.sq.length - 1]; },
+    d2(Q) { Q.circ(128, 128, 64, 12, "#e8d8f0"); Q.circ(128, 128, 50, 18, "#a8e6a3"); Q.circ(128, 128, 18, 60, "#ff8fab"); },
+    d3(B) {
+      B.cyl("#e8d8f0", 128, 128, 64, 66, 12, 0, 32); const pool = B.cyl(B.M("#a8e6a3", { glow: "#a8e6a3" }), 128, 128, 56, 56, 2, 11, 32);
+      const blobs = []; const cols = ["#a8e6a3", "#ff8fab", "#8ecdf5", "#c8a8f0", "#ffe28a"];
+      for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU, m = B.sph(B.M(cols[i % 5], { glow: cols[i % 5] }), 128 + Math.cos(a) * 30, 128 + Math.sin(a) * 30, 12, 20); blobs.push([m, i, a]); }
+      const top = B.sph(B.M("#ff8fab", { glow: "#ff8fab" }), 128, 128, 18, 54);
+      B.anim((t) => { const s = squashOf(places.sqSlime); for (const [m, i] of blobs) { const w = Math.sin(t * 1.6 + i) * 0.18; m.scale.set(12 * (1 + w + s), 12 * (1 - w - s), 12 * (1 + w + s)); } top.scale.set(18 * (1 + s), 18 * (1 - s * 1.4) + Math.sin(t * 2) * 1.5, 18 * (1 + s)); top.position.y = 54 + Math.sin(t * 1.2) * 6; });
     } },
   reactor: { name: "ЧАЭС · 4-й энергоблок", info: "реактор укрыт гигантской аркой «Новый безопасный конфайнмент». Здесь радиация очень высокая", fill: PLAZA_T(), solid: [[0, 0, 4, 3]], mm: "#c8d84a", h: 300, nofog: true,
     gen(o) { places.reactor = { x: o.ix * T + 128, y: o.iy * T + 96 }; },
@@ -2235,6 +2296,7 @@ const STYLES = {
   deco: { walls: ["#f2b5a0", "#a8dcd1", "#f7e3a1", "#e8a0c0", "#b5d0f0", "#f2f2f2"], win: "deco", roof: "trim" },
   sand: { walls: ["#d8c08a", "#c8a870", "#e0cc9a", "#b89660", "#cdb48a", "#d4b47c"], win: "arch", roof: "flat" },
   garden: { walls: ["#f2e6c8", "#e8d0b0", "#d8e8c0", "#f0d0d8", "#c8e0f0", "#f8f0d8"], win: "shutter", roof: "hip", roofCol: "#c8574a" },
+  squish: { walls: ["#ffc8dd", "#bde0fe", "#cdb4db", "#ffafcc", "#a2d2ff", "#fff1a8", "#c8f7c5"], win: "deco", roof: "trim" },
   coral: { walls: ["#ff8a7a", "#ffb38a", "#7ad8d0", "#f2d0a8", "#c89af0", "#ff9ac8", "#8ad0f0"], win: "arch", roof: "trim" },
 };
 const NEON_WORDS = { ja: ["ラーメン", "カラオケ", "居酒屋", "薬", "寿司", "ホテル", "焼肉", "ゲーム"], zh: ["饭店", "酒店", "银行", "药房", "火锅", "茶", "书店", "电影"] };
@@ -2469,6 +2531,8 @@ function makeWish(raw) {
 $("wishBtn").addEventListener("click", () => { initAudio(); openWish(); });
 $("wishOut").addEventListener("click", resume);
 $("gdOut").addEventListener("click", resume);
+$("sqOut").addEventListener("click", resume);
+$("sqFlip").addEventListener("click", () => { PP.fill(false); PP.side = !PP.side; tone(220, 330, 0.25, 0.06, "triangle"); renderPopit(); });
 $("wishForm").addEventListener("submit", (e) => { e.preventDefault(); makeWish($("wishIn").value); });
 $("wsOut").addEventListener("click", resume);
 /* the lift inside the Founder statue */
@@ -2581,6 +2645,52 @@ function gardenAct(sp) {
   if (sp.id === "bench") { toast("Ты сидишь на скамейке. Шелестят листья, внизу шумит Ереван", 3); tone(660, 990, 0.4, 0.03, "sine"); return; }
   if (sp.id === "view") { big("АРАРАТ", "Вид с висячих садов «Олимпия» · Ереван", "#9fe08a", 3.2); tone(523, 1046, 0.6, 0.04, "sine"); }
 }
+/* ===== Squishy: soft toys, a pop-it and calm music ===== */
+const PP = Array(36).fill(false); PP.side = false;
+const PP_COLS = ["#ff8fab", "#ffb38a", "#ffe28a", "#a8e6a3", "#8ecdf5", "#c8a8f0"];
+function squishSound(k = 1) { // a soft "pfff" with a low bloop
+  if (!ac || muted) return; const t = ac.currentTime;
+  const s1 = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s1.buffer = noiseBuf; f.type = "lowpass"; f.frequency.setValueAtTime(1800 * k, t); f.frequency.exponentialRampToValueAtTime(220, t + 0.35);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); s1.connect(f); f.connect(g); g.connect(master); s1.start(t, Math.random() * 0.5); s1.stop(t + 0.5);
+  tone(260 * k, 120 * k, 0.3, 0.07, "sine");
+}
+function popSound(i) { if (!ac || muted) return; const f = 520 + (i % 6) * 70 + Math.random() * 30; tone(f, f * 0.55, 0.07, 0.09, "sine"); noise(0.03, 0.05, 2400); }
+function openPopit() { renderPopit(); showOv("popit"); }
+function renderPopit() {
+  const g = $("sqGrid"); g.innerHTML = "";
+  PP.forEach((on, i) => { const b = document.createElement("button"); b.type = "button"; b.id = "pp-" + i; b.className = on ? "pop" : ""; b.style.background = PP_COLS[Math.floor(i / 6)]; b.setAttribute("aria-label", "Пупырка " + (i + 1)); b.addEventListener("click", () => { PP[i] = !PP[i]; popSound(i); save.pops = (save.pops || 0) + 1; b.className = PP[i] ? "pop" : ""; ppInfo(); }); g.appendChild(b); });
+  ppInfo();
+}
+function ppInfo() { const n = PP.filter(Boolean).length; $("sqInfo").textContent = n === PP.length ? "Все пупырки лопнуты! Переверни поп-ит и начни заново. Всего нажатий: " + (save.pops || 0) : "Лопнуто " + n + " из " + PP.length + " · всего нажатий: " + (save.pops || 0); if (n === PP.length) { tone(523, 1046, 0.5, 0.04, "sine"); writeSave(); } }
+let ZEN = null;
+function startZen() { // gentle generative ambience: soft chords, chimes and a wind-like hush
+  if (!ac || ZEN || muted) return;
+  const bus = ac.createGain(); bus.gain.value = 0; bus.gain.linearRampToValueAtTime(1, ac.currentTime + 4); bus.connect(master);
+  const wind = ac.createBufferSource(), wf = ac.createBiquadFilter(), wg = ac.createGain(); wind.buffer = noiseBuf; wind.loop = true; wf.type = "bandpass"; wf.frequency.value = 500; wf.Q.value = 0.5; wg.gain.value = 0.05;
+  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 0.035; lfo.connect(lg); lg.connect(wg.gain); lfo.start();
+  wind.connect(wf); wf.connect(wg); wg.connect(bus); wind.start();
+  const CH = [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 67]], PENT = [72, 74, 76, 79, 81, 84, 86, 88];
+  ZEN = { bus, wind, lfo, bar: 0, next: ac.currentTime + 0.5 };
+  ZEN.timer = setInterval(() => {
+    if (!ZEN) return;
+    while (ZEN.next < ac.currentTime + 0.5) {
+      const t = ZEN.next, ch = CH[ZEN.bar % 4];
+      for (const m of ch) { const o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.value = mFreq(m - 12); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.045, t + 1.6); g.gain.linearRampToValueAtTime(0.0001, t + 6.2); o.connect(g); g.connect(ZEN.bus); o.start(t); o.stop(t + 6.4); }
+      for (let k = 0; k < 4; k++) if (Math.random() < 0.55) { const f = mFreq(PENT[(Math.random() * PENT.length) | 0]), o = ac.createOscillator(), g = ac.createGain(), tt = t + k * 1.2 + Math.random() * 0.3; o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(0.05, tt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, tt + 2.6); o.connect(g); g.connect(ZEN.bus); o.start(tt); o.stop(tt + 2.7); }
+      ZEN.bar++; ZEN.next += 4.8;
+    }
+  }, 200);
+}
+function stopZen() { if (!ZEN) return; const z = ZEN; ZEN = null; clearInterval(z.timer); const t = ac.currentTime; z.bus.gain.cancelScheduledValues(t); z.bus.gain.setValueAtTime(z.bus.gain.value, t); z.bus.gain.linearRampToValueAtTime(0, t + 1.5); setTimeout(() => { try { z.wind.stop(); z.lfo.stop(); z.bus.disconnect(); } catch (e) {} }, 1700); }
+let sqInit = false;
+function updSquish() {
+  if (!sqInit && started && !player.dead) { sqInit = true; big("🧸 СКВИШИ", "Подходи к огромным игрушкам — они мягко сжимаются. Поп-ит на площади, а музыка расслабляет", "#ffafcc", 4); }
+  if (ac && !muted && state !== "start") startZen(); else if (ZEN && muted) stopZen();
+  const P = player.inCar || player;
+  for (const q of places.sq || []) if (Math.hypot(P.x - q.x, P.y - q.y) < (q.r || 90) && now - (q.t || -9) > 1.3) { q.t = now; squishSound(q.k || 1); }
+}
+// how squashed a toy is right now: 0 = round, up to ~0.35 = squeezed, with a springy wobble back
+function squashOf(q) { const d = now - (q && q.t != null ? q.t : -99); return d > 2 ? 0 : 0.35 * Math.exp(-d * 3.2) * Math.cos(d * 13); }
 /* ===== Sadograd: grow your own garden ===== */
 const GSEEDS = [
   { id: "carrot", name: "Морковь", e: "🥕", price: 10, grow: 30, sell: 28, col: "#ff8a2a", leaf: "#4aa83a" },
@@ -5407,6 +5517,7 @@ function buy(sh, it) {
 for (const sh of SHOPS) if (sh.items) sh.bonus = SHOP_BONUS;
 if (CITY.village) for (let i = SHOPS.length - 1; i >= 0; i--) if (!["air", "food", "home"].includes(SHOPS[i].id)) SHOPS.splice(i, 1);
 if (places.liftDoor) SHOPS.push({ id: "lift", col: "#ffd23d", hex: 0xffd23d, label: "⇧", at: () => places.liftDoor, open: () => openLift() });
+if (places.popit) SHOPS.push({ id: "popit", col: "#c8a8f0", hex: 0xc8a8f0, label: "●", at: () => places.popit, open: () => openPopit() });
 if (places.plot) SHOPS.push({ id: "plot", col: "#8a5a2a", hex: 0x8a5a2a, label: "🌱", at: () => places.plot, open: () => openGarden() });
 if (places.marketStall) SHOPS.push({ id: "market", col: "#ffd23d", hex: 0xffd23d, label: "$", at: () => places.marketStall, open: () => sellHarvest() });
 if (places.seedShop) SHOPS.push({ id: "seeds", who: "Лавка «Семена» · Садоград", title: "Семена", col: "#5fbf4a", hex: 0x5fbf4a, label: "🌱", at: () => places.seedShop, bonus: 0,
@@ -6298,8 +6409,8 @@ setTouch(touchMode);
 let ovOpenedAt = 0, lastDown = 0;
 document.addEventListener("pointerdown", () => { lastDown = performance.now(); }, true);
 document.addEventListener("click", (e) => { if (lastDown < ovOpenedAt && performance.now() - ovOpenedAt < 700 && e.target.closest && e.target.closest(".ov")) { e.stopPropagation(); e.preventDefault(); } }, true);
-function showOv(id) { ["start", "card", "pause", "shop", "stadium", "match", "factory", "phone", "kitchen", "inv", "home", "darts", "film", "museum", "passport", "terminal", "whistle", "lift", "wish", "garden"].forEach((k) => ($(k).hidden = k !== id)); state = id; ovOpenedAt = performance.now(); if (eng) eng.g.gain.value = 0; if (sir) sir.g.gain.value = 0; }
-function resume() { ["start", "card", "pause", "shop", "stadium", "match", "factory", "phone", "kitchen", "inv", "home", "darts", "film", "museum", "passport", "terminal", "whistle", "lift", "wish", "garden"].forEach((k) => ($(k).hidden = true)); state = "play"; last = performance.now(); stopMenuMusic(); }
+function showOv(id) { ["start", "card", "pause", "shop", "stadium", "match", "factory", "phone", "kitchen", "inv", "home", "darts", "film", "museum", "passport", "terminal", "whistle", "lift", "wish", "garden", "popit"].forEach((k) => ($(k).hidden = k !== id)); state = id; ovOpenedAt = performance.now(); if (eng) eng.g.gain.value = 0; if (sir) sir.g.gain.value = 0; }
+function resume() { ["start", "card", "pause", "shop", "stadium", "match", "factory", "phone", "kitchen", "inv", "home", "darts", "film", "museum", "passport", "terminal", "whistle", "lift", "wish", "garden", "popit"].forEach((k) => ($(k).hidden = true)); state = "play"; last = performance.now(); stopMenuMusic(); }
 function pauseGame() {
   $("pauseProg").textContent = progressText(); showOv("pause");
 }
@@ -6581,6 +6692,7 @@ function tacStart() {
 function update(dt) {
   if (money < 0) settleCard();
   if (CITY.zone && started) updZone(dt);
+  if (CITY.squish && started) updSquish();
   if (CITY.id === "tac" && started && !tacInit && !player.dead) { tacInit = true; tacStart(); }
   if (CITY.id === "tac" && started && !player.dead && !indoor) { player.ammo.pistol = Math.max(player.ammo.pistol, 30); player.ammo.smg = Math.max(player.ammo.smg, 60); } // the war never runs out of ammo
   if (RD) updRound(dt);
@@ -8035,7 +8147,7 @@ function renderIdle(t) {
   cam.x = WORLD / 2 + Math.cos(t * 0.05) * 900; cam.y = WORLD / 2 + Math.sin(t * 0.05) * 900; cam.z = clamp(Math.min(cv.clientWidth, cv.clientHeight) / 700, 0.4, 1);
   now = t; render();
 }
-if (location.hash === "#debug") window.__v3a = { setDay: (v) => { dayT = v; }, get SUM() { return SUM; }, CITY, LMS, cam, G3, cam3, setView, get mode3d() { return mode3d; }, player, cars, people, setWanted, M, places, STORY, startMission, get money() { return money; }, WX, STATS, TV, get state() { return state; }, set state(v) { state = v; }, set money(v) { money = v; }, get wanted() { return wanted; }, get NJ() { return NJ; }, radioSong, get FM() { return FM; }, filmSubject, wakeUp, enterNet, openTerminal, get INT() { return INT; }, get MM() { return MM; }, enterGarden, enterHotelRoom, enterPalace, enterBunker, openGarden, ffGarden: () => { for (const b of save.garden || []) if (b) b.t -= b.s === "carrot" ? 40e3 : b.s === "pumpkin" ? 85e3 : 60e3; writeSave(); }, get RD() { return RD; }, hurtPlayer, get INT2() { return INT; }, get ac() { return ac; }, get master() { return master; } };
+if (location.hash === "#debug") window.__v3a = { setDay: (v) => { dayT = v; }, get SUM() { return SUM; }, CITY, LMS, cam, G3, cam3, setView, get mode3d() { return mode3d; }, player, cars, people, setWanted, M, places, STORY, startMission, get money() { return money; }, WX, STATS, TV, get state() { return state; }, set state(v) { state = v; }, set money(v) { money = v; }, get wanted() { return wanted; }, get NJ() { return NJ; }, radioSong, get FM() { return FM; }, filmSubject, wakeUp, enterNet, openTerminal, get INT() { return INT; }, get MM() { return MM; }, enterGarden, enterHotelRoom, enterPalace, enterBunker, openGarden, get ZEN() { return ZEN; }, ffGarden: () => { for (const b of save.garden || []) if (b) b.t -= b.s === "carrot" ? 40e3 : b.s === "pumpkin" ? 85e3 : 60e3; writeSave(); }, get RD() { return RD; }, hurtPlayer, get INT2() { return INT; }, get ac() { return ac; }, get master() { return master; } };
 $("viewBtn").addEventListener("click", () => setView(!mode3d));
 $("startView").addEventListener("click", () => setView(!mode3d));
 $("pauseView").addEventListener("click", () => setView(!mode3d));
