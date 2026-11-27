@@ -1,6 +1,6 @@
 <title>Mumo Games</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Mumo Games — каталог игр и приложений для Android: скачивайте APK и XAPK, следите за обновлениями и топами.">
+<meta name="description" content="Mumo Games — каталог бесплатных браузерных игр V3: играйте сразу на телефоне и компьютере, без установки.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
@@ -100,12 +100,13 @@ h2 { font-family: var(--f-display); font-weight: 700; font-size: 18px; letter-sp
 
 /* Chart */
 .chart { background: var(--surface); border-radius: 20px; padding: 6px 14px; box-shadow: var(--shadow); }
-.row { display: grid; grid-template-columns: 34px auto 1fr auto; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; }
+.row { display: grid; grid-template-columns: 34px auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; }
 .row:last-child { border-bottom: 0; }
 .rank { font-family: var(--f-display); font-weight: 800; font-size: 22px; color: var(--muted); text-align: center; }
 .row:nth-child(-n+3) .rank { color: var(--accent); }
 .row .ico { --s: 54px; }
 .row-info { min-width: 0; }
+.row-info > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-info .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-info .sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-info .mono { color: var(--muted); }
@@ -199,28 +200,27 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
     <button class="tab" role="tab" aria-selected="true" data-kind="game">Игры</button>
     <button class="tab" role="tab" aria-selected="false" data-kind="app">Приложения</button>
     <button class="tab" role="tab" aria-selected="false" data-kind="new">Новинки</button>
-    <button class="tab" role="tab" aria-selected="false" data-kind="pre">Предрегистрация</button>
   </nav>
 
   <main id="main">
     <section aria-labelledby="h-feat">
-      <h2 id="h-feat" hidden>Подборки недели</h2>
+      <h2 id="h-feat" hidden>Подборки</h2>
       <div class="featured" id="featured"></div>
       <div class="dots" id="dots" aria-hidden="true"></div>
     </section>
 
     <section aria-labelledby="h-pop">
-      <div class="sec-head"><h2 id="h-pop">Популярное сейчас</h2><a class="more" href="#">Все</a></div>
+      <div class="sec-head"><h2 id="h-pop">Все игры</h2><span class="mono" id="count"></span></div>
       <div class="shelf" id="popular"><p class="empty">Включите JavaScript, чтобы увидеть каталог.</p></div>
     </section>
 
     <div class="chart-grid">
       <section aria-labelledby="h-top">
-        <div class="sec-head"><h2 id="h-top">Топ загрузок</h2><span class="mono">за неделю</span></div>
+        <div class="sec-head"><h2 id="h-top">Большие игры</h2><span class="mono">3D и сюжет</span></div>
         <div class="chart" id="top"></div>
       </section>
       <section aria-labelledby="h-rated">
-        <div class="sec-head"><h2 id="h-rated">Высший рейтинг</h2><span class="mono">★ 4.6+</span></div>
+        <div class="sec-head"><h2 id="h-rated">На пять минут</h2><span class="mono">быстрые</span></div>
         <div class="chart" id="rated"></div>
       </section>
     </div>
@@ -231,12 +231,12 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
     </section>
 
     <section aria-labelledby="h-new">
-      <div class="sec-head"><h2 id="h-new">Выбор редакции</h2><a class="more" href="#">Все</a></div>
+      <div class="sec-head"><h2 id="h-new">Выбор редакции</h2></div>
       <div class="shelf" id="picks"></div>
     </section>
 
     <section aria-labelledby="h-upd">
-      <div class="sec-head"><h2 id="h-upd">Последние обновления</h2></div>
+      <div class="sec-head"><h2 id="h-upd">Новое в каталоге</h2></div>
       <div class="updates" id="updates"></div>
     </section>
   </main>
@@ -245,61 +245,66 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
 <footer>
   <div class="wrap">
     <span class="logo"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="6.5" cy="10" r="4" fill="#fff"/><circle cx="13.5" cy="10" r="4" fill="#fff" opacity=".6"/></svg></span>Mumo<b>Games</b></span>
-    <nav aria-label="Нижнее меню">
-      <a href="#">О нас</a><a href="#">Приложение Mumo для Android</a><a href="#">Разработчикам</a><a href="#">DMCA</a><a href="#">Конфиденциальность</a><a href="#">Контакты</a>
-    </nav>
-    <p>Все файлы APK и XAPK проверены на подпись разработчика и на вирусы. Mumo Games хранит оригинальные версии без изменений.</p>
+    <p>Все игры бесплатные и запускаются прямо в браузере, на телефоне и компьютере. Устанавливать ничего не нужно. Игры сделаны в V3 Games; Null's Brawl открывается на официальном сайте проекта.</p>
     <p>© 2026 Mumo Games</p>
   </div>
 </footer>
 
 <dialog id="sheet" aria-labelledby="sh-title"><div class="sheet" id="sheetBody"></div></dialog>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (() => {
+  const V3 = "https://claude.ai/artifact/Y2tbWL525tX88PofC6v8N2";
   const CATS = {
     game: [
-      ["action","Экшен",[8,30]],["rpg","Ролевые",[270,300]],["strategy","Стратегии",[200,230]],["puzzle","Головоломки",[150,180]],
-      ["race","Гонки",[350,20]],["casual","Казуальные",[40,60]],["sim","Симуляторы",[180,210]],["sport","Спорт",[110,140]]
+      ["action","Экшен",[8,30]],["sport","Спорт",[110,140]],["puzzle","Головоломки",[150,180]],["sim","Симуляторы",[180,210]],
+      ["travel","Путешествия",[35,70]],["strategy","Стратегии",[200,230]],["creative","Творчество",[320,350]]
     ],
-    app: [
-      ["tools","Инструменты",[210,240]],["photo","Фото и видео",[320,350]],["social","Общение",[190,220]],["music","Музыка",[280,310]],
-      ["study","Образование",[130,160]],["finance","Финансы",[150,170]]
-    ]
+    app: [["video","Видео",[350,20]],["ai","ИИ",[260,290]]]
   };
-  // [name, developer, kind, cat, rating, downloads, sizeMB, version, updated, hueA, hueB, shape, flags]
+  // [name, kind, cat, link (#route in V3 Games or full URL), hueA, hueB, shape, flags, short, description]
   const RAW = [
-    ["Null's Brawl","Null's Team","game","action",4.7,"10 млн",0,"см. на сайте","26.11.2026",45,350,7,"new pick","https://nullbrawl.org/","Приватный сервер Brawl Stars: все бойцы, скины и гемы открыты сразу, есть свои режимы и карты. Это неофициальная модификация, она не связана с Supercell. Скачивайте APK только с официального сайта проекта."],
-    ["Звёздный кочевник","Nebula Forge","game","rpg",4.8,"12 млн",1420,"3.4.1","22.11.2026",265,320,0,"new pick"],
-    ["Пиксельный рыцарь","Brick Hat Studio","game","action",4.6,"35 млн",310,"2.18.0","24.11.2026",15,45,1,""],
-    ["Гонщик пустошей","Dust Road","game","race",4.5,"8 млн",890,"1.9.3","20.11.2026",0,30,2,"new"],
-    ["Тихий сад","Moss & Co","game","casual",4.9,"5 млн",145,"5.0.2","25.11.2026",110,160,3,"pick"],
-    ["Империя островов","Tidewalk","game","strategy",4.4,"21 млн",640,"7.2.0","18.11.2026",190,230,4,""],
-    ["Кубы и кварки","Quark Lab","game","puzzle",4.7,"3 млн",88,"1.3.0","23.11.2026",160,200,5,"new pick"],
-    ["Ферма Тыквина","Sunny Acre","game","sim",4.5,"44 млн",230,"12.6.4","21.11.2026",35,70,6,""],
-    ["Футбол-Стрит","Kickbox Games","game","sport",4.3,"17 млн",520,"4.1.8","19.11.2026",120,90,7,""],
-    ["Хроники Бездны","Deep Ink","game","rpg",4.6,"9 млн",2100,"0.9.12","26.11.2026",280,250,1,"pre"],
-    ["Драконий путь","Ember Bay","game","action",4.4,"2 млн",1750,"—","Выход: янв. 2027",350,10,0,"pre"],
-    ["Сладкий взрыв","Gummy Peak","game","casual",4.2,"60 млн",170,"9.40.0","24.11.2026",320,350,5,""],
-    ["Башни туманов","Fog Lantern","game","strategy",4.7,"1 млн",410,"2.0.0","25.11.2026",210,180,4,"new"],
-    ["Ночной дрифт","Neon Lane","game","race",4.6,"6 млн",1120,"3.3.0","17.11.2026",300,200,2,"pick"],
-    ["Сфера слов","Lexi Owl","game","puzzle",4.8,"11 млн",64,"6.2.1","22.11.2026",45,15,3,""],
-
-    ["Чистильщик Pro","Byte Broom","app","tools",4.5,"80 млн",24,"8.1.0","25.11.2026",210,240,5,""],
-    ["Лампа Фото","Glow Room","app","photo",4.6,"30 млн",96,"3.9.2","24.11.2026",330,10,3,"pick"],
-    ["Болтун","Chatterbox Inc","app","social",4.3,"120 млн",72,"11.4.0","26.11.2026",190,220,1,""],
-    ["Звуковая волна","Wave Lab","app","music",4.7,"25 млн",58,"5.6.3","23.11.2026",270,300,7,"new"],
-    ["Учи слова","Owl Tutor","app","study",4.8,"15 млн",40,"2.12.0","21.11.2026",130,170,6,""],
-    ["Копилка","Pocket Mint","app","finance",4.6,"7 млн",33,"1.7.4","20.11.2026",150,120,4,"new pick"],
-    ["Монтаж Шорт","Clip Mill","app","photo",4.4,"18 млн",140,"7.0.1","22.11.2026",0,40,2,""],
-    ["Файловый лис","Fox Folder","app","tools",4.7,"40 млн",18,"4.4.0","19.11.2026",25,55,0,""],
-    ["Кристальный Клэш","V3","game","action",4.8,"1 тыс.",0,"1.0","27.11.2026",315,275,0,"new pick web","https://claude.ai/artifact/P9fbyn51L4yjrjbVeWGRiL","Командная арена 3 на 3. Собирайте кристаллы в центре шахты и удерживайте их до конца отсчёта. 8 бойцов: танк Искра, снайпер Ласка, подрывник Бум, медик Нина и другие, у каждого своя атака и супер. Три карты с разрушаемыми стенами и кустами для засад, путь трофеев, квесты и магазин. Играется прямо в браузере, на телефоне и компьютере."]
+    ["Кристальный Клэш","game","action","https://claude.ai/artifact/P9fbyn51L4yjrjbVeWGRiL",315,275,0,"new pick big","Арена 3 на 3","Командная арена 3 на 3: собирайте кристаллы в центре шахты и удерживайте их до конца отсчёта. 8 бойцов со своими атаками и суперами, три карты с разрушаемыми стенами и кустами, путь трофеев, квесты и магазин."],
+    ["V3 Craft","game","creative","#craft",110,40,5,"pick big","Песочница из блоков","3D-песочница из блоков: мир 160×160, 40 видов блоков, день и ночь, мобы, крафт и печь, режимы «Выживание» и «Творчество». Мультиплеер по ссылке: друзья сразу попадают в ваш мир."],
+    ["Call of V3","game","action","#cod",30,0,7,"pick big","3D-шутер","Шутер от первого лица: защищайте пустынную базу от волн боевых роботов. Автомат, дробовик и снайперка, выстрелы в голову, радар и рекорд. На телефоне джойстик, на компьютере WASD и мышь."],
+    ["Doccer","game","sport","#doccer",130,90,2,"new pick big","Футбол как по ТВ","Футбол с телевизионной камерой: сборные и клубы, Лига чемпионов, Премьер-лига и Чемпионат мира. Пас, удар, финт, отбор и подкат, три уровня сложности и трейлер."],
+    ["MORGER","game","action","#morger",270,330,3,"new pick big","Сюжетный раннер","Лесоруб Морджер бежит от монстров Графа Мрака к Башне Рассвета. 5 глав с озвученными диалогами, добрые и злые выборы, три концовки, 3D-режим с динамическим светом."],
+    ["My Mine","game","strategy","#mine",45,15,4,"big","Стратегия против ИИ","Стратегия с видом сверху: крестьяне добывают золото и дерево, вы строите казармы и порт, нанимаете лучников и эсминцы. Разрушьте все здания соперника. Вид 3D или 2D."],
+    ["VR Аттракцион","game","sim","#vr",190,250,2,"big","Американские горки","Американские горки в 3D: куда направляете телефон, туда смотрит персонаж. Есть режим VR-очков."],
+    ["Just Dubai!","game","travel","#dubai",40,10,4,"big","Поездка по Дубаю","Путешествие на такси: Бурдж Халифа, Dubai Mall с фонтанным шоу, магазины Deira City Center и отель на Marina Beach. Штамп в паспорте за каждое место."],
+    ["Just Yerevan","game","travel","#yerevan",20,350,4,"","Поездка по Еревану","Каскад с видом на Арарат, поющие фонтаны на Площади Республики, Вернисаж, лавашная с тониром и отель с армянским завтраком."],
+    ["Just Moscow","game","travel","#moscow",0,220,4,"","Поездка по Москве","Красная площадь с курантами, метро с картой «Тройка», ГУМ, каток в Парке Горького, Москва-Сити и отель с видом на Кремль."],
+    ["Mortal Kombat","game","action","#mk",0,280,7,"","Файтинг","Файтинг против бота: 7 бойцов со своими суперприёмами, блок и парирование, до двух побед в раундах."],
+    ["Ghost of Leyendas","game","action","#ghost",280,200,3,"","Призрак в сомбреро","Призрак в сомбреро сражается с тварями из легенд. Новый рекорд приносит монеты."],
+    ["Соник Даш","game","action","#sonic",215,240,6,"","Бег и драка","Соник убегает от Наклза и иногда дерётся с ним: бег, прыжок, присед, удар и блок."],
+    ["Zombie Apokalipsis","game","action","#zombie",100,150,1,"","Зомби в больнице","Заброшенная больница: стреляйте туда, куда нажимаете. Каждый зомби даёт +5 очков."],
+    ["Geometry Lite","game","action","#geo",50,320,5,"quick","Ритм-платформер","Кубик бежит под бит, нажимайте, чтобы прыгать. Батуты, кольца, режим корабля и 3 уровня."],
+    ["Soccer Star","game","sport","#soccerstar",140,200,2,"new","Карьера футболиста","Карьера от первого клуба до Зала славы: тренировки, матчи, трансферы, трофеи и Золотой мяч."],
+    ["Business Empire","game","sim","#biz",150,110,6,"","От лимонада до триллиона","Бизнес-симулятор: 11 бизнесов от лимонадной лавки до космоса, менеджеры и улучшения. Цель: $1 трлн."],
+    ["Computer Tycoon","game","sim","#comp",200,260,1,"","Собери компьютер","Соберите ноутбук или игровой ПК из деталей и 14 функций, проведите тест и выпустите его на рынок."],
+    ["Cash Simulator","game","sim","#cash",35,20,6,"","Ларёк в 1896 году","Торгуйте бубликами и чаем в ларьке под доходным домом, расширяйтесь и обставляйте квартиру до звания купца 1-й гильдии."],
+    ["Жизнь сладка!","game","sim","#ussr",355,25,3,"","Школьник, 1986 год","Симулятор жизни советского школьника: хрущёвка, школа, гастроном, автомат с газировкой, двор и кинотеатр «Родина»."],
+    ["Microscop","game","sim","#microscop",160,190,2,"new","Лаборатория","Микроскоп с увеличением до ×400, живой микромир, красители, чашки Петри с растущими колониями и атлас из 19 открытий."],
+    ["Готовить","game","sim","#cook",20,45,6,"","Кухня и заказы","18 ингредиентов, сковорода, кастрюля, фритюрница и блендер. Больше 40 рецептов и клиенты с заказами."],
+    ["Производство газировки","game","sim","#soda",10,340,1,"quick","Цех V3 Cola","Соберите V3 Cola: вода, сахар, ароматизаторы, углекислый газ, бутылка, крышка и этикетка."],
+    ["Почини Монитор","game","puzzle","#fix",210,180,1,"quick","Собери монитор","Соберите монитор из деталей на верстаке на время: нужная деталь и её место подсвечиваются."],
+    ["Block Blast","game","puzzle","#blast",260,200,5,"quick","Фигуры 8×8","Перетаскивайте фигуры на поле 8×8. Полная строка или столбец разлетается и даёт очки."],
+    ["2048","game","puzzle","#g2048",40,60,5,"quick","Классика","Свайпы или стрелки, отмена хода, прогресс сохраняется."],
+    ["Змейка","game","puzzle","#snake",120,160,7,"quick","Классика","Свайпы, стрелки или джойстик. Скорость растёт с каждым яблоком."],
+    ["Крестики-нолики","game","puzzle","#ttt",230,280,7,"quick","Против бота или вдвоём","Лёгкий или непобедимый бот, игра вдвоём и счёт побед."],
+    ["Ссылка","game","puzzle","#links",190,230,0,"quick","Гонка курсоров","Кто первым нажмёт все 10 ссылок на странице, тот победил. Боты-соперники и рекламные окна-ловушки."],
+    ["Переодень личность","game","creative","#dress",300,340,3,"","Гардероб и рисование","Одевайте мультяшных героев: шапки, очки, одежда и обувь с выбором цвета, рисование кистью на одежде."],
+    ["Своё Меню","game","creative","#menu",30,60,6,"","Меню для кафе","Напишите название блюда, и оно появится на тарелке. Гости заказывают из вашего меню и ставят звёзды."],
+    ["Что в ТЦ?","game","creative","#tc",330,30,4,"","Свой торговый центр","Напишите название магазина, и он откроется в ТЦ с вывеской и товарами. ТЦ сам достраивает этажи."],
+    ["Enthernet","game","creative","#enth",190,150,1,"","Конструктор сайтов","Соберите сайт из 13 блоков, придумайте домен .ent и опубликуйте его в игровом интернете."],
+    ["Voice Rec","game","creative","#voicerec",280,320,7,"new","Озвучь мем","Озвучивайте мемы своим голосом и получайте оценку за слова, эмоции и тайминг. Нужен микрофон."],
+    ["Null's Brawl","game","action","https://nullbrawl.org/",45,350,7,"ext","Приватный сервер","Приватный сервер Brawl Stars: все бойцы и скины открыты сразу. Неофициальная модификация, не связана с Supercell. Открывается на официальном сайте проекта."],
+    ["V3Tube","app","video","https://claude.ai/artifact/Vj2QxZi48zdpXNc5G9pmqi",350,20,2,"","Видео V3","Видеохостинг V3."],
+    ["V3AI","app","ai","https://claude.ai/artifact/CvwZSjdqo3KGJgRokAxrQJ",260,290,5,"","ИИ от V3","ИИ-помощник V3."]
   ];
-  const ITEMS = RAW.map((r, i) => ({ id: i, name: r[0], dev: r[1], kind: r[2], cat: r[3], rating: r[4], dl: r[5], size: r[6], ver: r[7], date: r[8], h: [r[9], r[10]], shape: r[11], flags: r[12].split(" "), url: r[13], desc: r[14] }));
-  const dlNum = s => parseFloat(s) * (s.includes("млн") ? 1e6 : 1e3);
+  const ITEMS = RAW.map((r, i) => ({ id: i, name: r[0], kind: r[1], cat: r[2], link: r[3].startsWith("#") ? V3 + r[3] : r[3], h: [r[4], r[5]], shape: r[6], flags: r[7].split(" "), short: r[8], desc: r[9] }));
+  ITEMS.forEach(it => { it.host = it.link.includes("nullbrawl") ? "nullbrawl.org" : it.link.startsWith(V3 + "#") ? "V3 Games" : "claude.ai"; it.dev = it.host === "nullbrawl.org" ? "Null's Team" : "V3"; });
   const grad = h => `linear-gradient(135deg, hsl(${h[0]} 85% 58%), hsl(${h[1]} 80% 42%))`;
-  const fmtSize = mb => !mb ? "—" : mb >= 1000 ? (mb / 1000).toFixed(1).replace(".", ",") + " ГБ" : mb + " МБ";
   const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const SHAPES = [
@@ -312,51 +317,46 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
     '<circle cx="36" cy="40" r="16" fill="#fff" opacity=".9"/><circle cx="64" cy="60" r="20" fill="#fff" opacity=".6"/>',
     '<path d="M22 50h56M50 22v56" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".9"/><circle cx="50" cy="50" r="9" fill="rgba(0,0,0,.25)"/>'
   ];
-  const icon = (it, extra = "") => `<span class="ico" style="--g:${grad(it.h)}" ${extra} aria-hidden="true"><svg viewBox="0 0 100 100">${SHAPES[it.shape]}</svg></span>`;
+  const icon = it => `<span class="ico" style="--g:${grad(it.h)}" aria-hidden="true"><svg viewBox="0 0 100 100">${SHAPES[it.shape]}</svg></span>`;
+  const CAT_LABEL = Object.fromEntries([...CATS.game, ...CATS.app].map(([k, l]) => [k, l]));
 
   let kind = "game", query = "", catFilter = null;
   const $ = id => document.getElementById(id);
 
   function pool() {
-    let list = ITEMS.filter(it => {
-      if (kind === "new") return it.flags.includes("new");
-      if (kind === "pre") return it.flags.includes("pre");
-      return it.kind === kind && !it.flags.includes("pre");
-    });
+    if (query) { const q = query.toLowerCase(); return ITEMS.filter(it => (it.name + " " + it.short + " " + it.desc).toLowerCase().includes(q)); }
+    let list = kind === "new" ? ITEMS.filter(it => it.flags.includes("new")) : ITEMS.filter(it => it.kind === kind);
     if (catFilter) list = list.filter(it => it.cat === catFilter);
-    if (query) { const q = query.toLowerCase(); list = ITEMS.filter(it => (it.name + " " + it.dev).toLowerCase().includes(q)); }
     return list;
   }
-
-  const tile = it => `<button class="tile" type="button" data-id="${it.id}">${icon(it)}<span class="name">${esc(it.name)}</span><span class="meta mono"><span class="star">★</span>${it.rating.toFixed(1)}</span></button>`;
-  const row = (it, n) => `<button class="row" type="button" data-id="${it.id}"><span class="rank">${n}</span>${icon(it)}<span class="row-info"><span class="name">${esc(it.name)}</span><span class="sub">${esc(it.dev)}</span><span class="mono"><span class="star">★</span> ${it.rating.toFixed(1)} · ${fmtSize(it.size)} · ${it.dl}</span></span><span class="get">APK</span></button>`;
+  const play = it => it.kind === "app" ? "Открыть" : "Играть";
+  const tile = it => `<button class="tile" type="button" data-id="${it.id}">${icon(it)}<span class="name">${esc(it.name)}</span><span class="meta mono">${CAT_LABEL[it.cat]}</span></button>`;
+  const row = (it, n) => `<button class="row" type="button" data-id="${it.id}"><span class="rank">${n}</span>${icon(it)}<span class="row-info"><span class="name">${esc(it.name)}</span><span class="sub">${esc(it.short)}</span><span class="mono">${CAT_LABEL[it.cat]} · ${it.host}</span></span><span class="get">${play(it)}</span></button>`;
   const empty = '<p class="empty">Ничего не найдено. Попробуйте другое название.</p>';
 
   function render() {
     const list = pool();
-    const byDl = [...list].sort((a, b) => dlNum(b.dl) - dlNum(a.dl));
-    const byRate = [...list].sort((a, b) => b.rating - a.rating);
+    $("h-pop").textContent = query ? "Результаты поиска" : kind === "app" ? "Все приложения" : kind === "new" ? "Новинки" : catFilter ? CAT_LABEL[catFilter] : "Все игры";
+    $("count").textContent = list.length + " шт.";
     $("popular").innerHTML = list.length ? list.map(tile).join("") : empty;
-    $("top").innerHTML = byDl.length ? byDl.slice(0, 5).map((it, i) => row(it, i + 1)).join("") : empty;
-    $("rated").innerHTML = byRate.length ? byRate.slice(0, 5).map((it, i) => row(it, i + 1)).join("") : empty;
-    const picks = ITEMS.filter(it => it.flags.includes("pick") && (kind === "app" ? it.kind === "app" : it.kind === "game" || kind !== "game"));
-    $("picks").innerHTML = picks.map(tile).join("");
-    const upd = [...list].filter(it => it.ver !== "—").sort((a, b) => b.date.split(".").reverse().join("").localeCompare(a.date.split(".").reverse().join(""))).slice(0, 6);
-    $("updates").innerHTML = upd.length ? upd.map(it => `<button class="upd" type="button" data-id="${it.id}">${icon(it)}<div><div class="name">${esc(it.name)}</div><span class="mono"><span class="ver">v${it.ver}</span> · ${it.date} · ${fmtSize(it.size)}</span></div><span class="get">APK</span></button>`).join("") : empty;
+    const big = list.filter(it => it.flags.includes("big"));
+    const quick = list.filter(it => it.flags.includes("quick"));
+    $("top").innerHTML = big.length ? big.slice(0, 6).map((it, i) => row(it, i + 1)).join("") : empty;
+    $("rated").innerHTML = quick.length ? quick.slice(0, 6).map((it, i) => row(it, i + 1)).join("") : empty;
+    $("picks").innerHTML = ITEMS.filter(it => it.flags.includes("pick")).map(tile).join("");
+    $("updates").innerHTML = ITEMS.filter(it => it.flags.includes("new")).map(it => `<button class="upd" type="button" data-id="${it.id}">${icon(it)}<div><div class="name">${esc(it.name)}</div><span class="mono"><span class="ver">новое</span> · ${esc(it.short)}</span></div><span class="get">${play(it)}</span></button>`).join("");
     const catKind = kind === "app" ? "app" : "game";
     $("cats").innerHTML = CATS[catKind].map(([k, label, h]) => {
       const n = ITEMS.filter(it => it.cat === k).length;
-      return `<button class="cat" type="button" data-cat="${k}" aria-pressed="${catFilter === k}"><span class="c" style="--g:${grad(h)}"></span><span>${label}<small class="mono">${n * 1240 + 380} шт.</small></span></button>`;
+      return `<button class="cat" type="button" data-cat="${k}" aria-pressed="${catFilter === k}"><span class="c" style="--g:${grad(h)}"></span><span>${label}<small class="mono">${n} шт.</small></span></button>`;
     }).join("");
   }
 
   const PROMOS = [
-    { id: 22, eyebrow: "Премьера · игра в браузере", title: "Кристальный Клэш", text: "Арена 3 на 3: 8 бойцов, три карты и битва за кристаллы. Без установки." },
-    { id: 0, eyebrow: "Новое в каталоге", title: "Null's Brawl", text: "Приватный сервер Brawl Stars: все бойцы и скины открыты сразу." },
-    { id: 1, eyebrow: "Игра недели", title: "Звёздный кочевник: сезон «Пепел»", text: "Новая планета, 40 заданий и кооператив до 4 игроков." },
-    { id: 4, eyebrow: "Для спокойных вечеров", title: "Тихий сад", text: "Выращивайте сад под дождь и lo-fi. Без рекламы." },
-    { id: 10, eyebrow: "Предрегистрация", title: "Драконий путь", text: "Зарегистрируйтесь сейчас и получите дракона-стартера." },
-    { id: 20, eyebrow: "Приложение недели", title: "Копилка: бюджет без таблиц", text: "Цели, лимиты и напоминания в одном экране." }
+    { id: 0, eyebrow: "Премьера", title: "Кристальный Клэш", text: "Арена 3 на 3: 8 бойцов, три карты и битва за кристаллы." },
+    { id: 3, eyebrow: "Новое · спорт", title: "Doccer", text: "Футбол как по телевизору: Лига чемпионов, Премьер-лига и Чемпионат мира." },
+    { id: 4, eyebrow: "Сюжетная игра", title: "MORGER", text: "5 глав, озвученные диалоги, выборы и три концовки." },
+    { id: 1, eyebrow: "Играйте с друзьями", title: "V3 Craft", text: "Мир из блоков, мобы и крафт. Друзья заходят по ссылке." }
   ];
   $("featured").innerHTML = PROMOS.map(p => { const it = ITEMS[p.id]; return `<button class="promo" type="button" data-id="${p.id}" style="--g:${grad(it.h)}"><svg class="promo-shape" viewBox="0 0 100 100" aria-hidden="true">${SHAPES[it.shape]}</svg><span class="eyebrow">${p.eyebrow}</span><h3>${p.title}</h3><p>${p.text}</p></button>`; }).join("");
   $("dots").innerHTML = PROMOS.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("");
@@ -366,21 +366,16 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
     [...$("dots").children].forEach((d, j) => d.classList.toggle("on", j === i));
   }, { passive: true });
 
-  const CAT_LABEL = Object.fromEntries([...CATS.game, ...CATS.app].map(([k, l]) => [k, l]));
   function openSheet(it) {
-    const pre = it.flags.includes("pre");
     $("sheetBody").innerHTML = `
       <div class="sheet-head">${icon(it)}<div><h3 id="sh-title">${esc(it.name)}</h3><p>${esc(it.dev)} · ${CAT_LABEL[it.cat]}</p></div><button class="close" type="button" aria-label="Закрыть">×</button></div>
-      <div class="stats"><div><b>${it.rating.toFixed(1)}</b><small>Рейтинг</small></div><div><b>${it.dl}</b><small>Загрузок</small></div><div><b>${fmtSize(it.size)}</b><small>Размер</small></div><div><b>${it.kind === "game" ? "12+" : "3+"}</b><small>Возраст</small></div></div>
+      <div class="stats"><div><b>0 ₽</b><small>Цена</small></div><div><b>Web</b><small>Платформа</small></div><div><b>Нет</b><small>Установка</small></div><div><b>${it.flags.includes("big") ? "3D" : "2D"}</b><small>Графика</small></div></div>
       <div class="shots">${[0, 1, 2, 3].map(k => `<div class="shot" style="--g:${grad([it.h[0] + k * 14, it.h[1] - k * 10])}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(${10 + k * 6} ${20 + k * 8}) scale(.8)">${SHAPES[(it.shape + k) % SHAPES.length]}</g></svg></div>`).join("")}</div>
-      <p class="desc">${it.desc ? esc(it.desc) : esc(it.name) + " от " + esc(it.dev) + ". " + (it.kind === "game" ? "Яркий геймплей, регулярные события и сохранение прогресса в облаке. Поддерживает геймпады и работает офлайн." : "Простой интерфейс, тёмная тема и синхронизация между устройствами. Без лишних разрешений.")}</p>
-      <dl class="specs"><dt>Версия</dt><dd>${it.ver}</dd><dt>Обновлено</dt><dd>${it.date}</dd><dt>Формат</dt><dd>${it.flags.includes("web") ? "Браузерная игра (HTML5)" : it.size > 500 ? "XAPK (APK + OBB)" : "APK"}</dd>${it.url ? `<dt>Источник</dt><dd>${esc(new URL(it.url).hostname)}</dd>` : `<dt>Android</dt><dd>${it.size > 500 ? "8.0+" : "6.0+"}</dd>`}<dt>Подпись</dt><dd>SHA-1 ${(it.id * 2654435761 >>> 0).toString(16).padStart(8, "0").toUpperCase()}…</dd></dl>
-      <div class="dl">${it.url ? `<a class="primary" href="${esc(it.url)}" target="_blank" rel="noopener">${it.flags.includes("web") ? "Играть в браузере" : "Скачать на " + esc(new URL(it.url).hostname)}</a>` : `<button class="primary" type="button" data-act="${pre ? "pre" : "dl"}">${pre ? "Предрегистрация" : "Скачать " + (it.size > 500 ? "XAPK" : "APK") + " · " + fmtSize(it.size)}</button>`}<button class="secondary" type="button" data-act="old">Старые версии</button></div>`;
-    $("sheetBody").dataset.id = it.id;
+      <p class="desc">${esc(it.desc)}</p>
+      <dl class="specs"><dt>Разработчик</dt><dd>${esc(it.dev)}</dd><dt>Где открывается</dt><dd>${it.host}</dd><dt>Устройства</dt><dd>Телефон и компьютер</dd></dl>
+      <div class="dl"><a class="primary" href="${esc(it.link)}" target="_blank" rel="noopener">${play(it)}</a></div>`;
     $("sheet").showModal();
   }
-
-  const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2600); };
 
   document.addEventListener("click", e => {
     const tab = e.target.closest(".tab");
@@ -388,15 +383,9 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
     const cat = e.target.closest(".cat");
     if (cat) { catFilter = catFilter === cat.dataset.cat ? null : cat.dataset.cat; render(); $("popular").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (e.target.closest(".close")) { $("sheet").close(); return; }
-    const act = e.target.closest("[data-act]");
-    if (act) {
-      const it = ITEMS[+$("sheetBody").dataset.id];
-      toast(act.dataset.act === "pre" ? `Вы зарегистрированы на «${it.name}»` : act.dataset.act === "old" ? "Архив версий откроется в полной версии сайта" : `Это демо: файл «${it.name}» не скачивается`);
-      return;
-    }
     const card = e.target.closest("[data-id]");
     if (card && !card.closest("#sheetBody")) openSheet(ITEMS[+card.dataset.id]);
-    if (e.target.closest(".more") || (e.target.closest("a[href='#']") && !e.target.closest(".logo"))) e.preventDefault();
+    if (e.target.closest(".logo[href='#']")) e.preventDefault();
   });
   $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) $("sheet").close(); });
 
