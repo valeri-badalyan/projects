@@ -110,6 +110,19 @@ h1 span{color:var(--gem)}
 .htro .ic{font-size:26px}
 .pow{display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#e070ff,#8a1fd0);border:4px solid #fff;
   box-shadow:0 0 0 3px var(--ink),0 3px 0 3px var(--ink);font:400 24px/1 var(--display);text-shadow:var(--ol)}
+.sky{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:58px;height:62px;padding:0;border:3px solid var(--ink);cursor:pointer;
+  clip-path:polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%);background:linear-gradient(160deg,#b8fff0,#1fd49a 45%,#0a7d6a);font:400 20px/1 var(--display);color:#fff;text-shadow:var(--ol)}
+.sky small{font:400 8.5px/1 var(--display);letter-spacing:.04em}
+.sky.off{background:linear-gradient(160deg,#6b7a8a,#3a4656);opacity:.85}
+.sky.t3{animation:skyglow 1.6s ease-in-out infinite}
+@keyframes skyglow{50%{filter:brightness(1.35) drop-shadow(0 0 8px #7dffe0)}}
+@media (prefers-reduced-motion:reduce){.sky.t3{animation:none}}
+.skyb{position:absolute;top:40px;left:6px;padding:2px 6px;border-radius:6px;border:2px solid #fff;background:linear-gradient(160deg,#7dffe0,#0a9d7a);font:400 11px/1 var(--display);text-shadow:0 1px 0 #0d0920}
+.skytag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:linear-gradient(90deg,#0a9d7a,#3fb8ff);border:2px solid #0d0920;font:400 13px var(--display);color:#fff;text-shadow:0 1px 0 #0d0920}
+.skyrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.skyrow > span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:10px;background:rgba(13,9,32,.5);border:2px solid #2a4d5a;font:400 14px var(--display);text-align:center}
+.skyrow > span.got{border-color:#7dffe0;background:linear-gradient(180deg,rgba(31,212,154,.35),rgba(13,9,32,.5))}
+.rewbox .skybig{font-size:90px}
 .hstage{display:flex;align-items:center;justify-content:center;gap:4px;min-height:0}
 #bigHero{position:static;height:min(50vh,430px);width:auto;max-width:100%;aspect-ratio:420/480;cursor:pointer}
 .slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;height:76px;border-radius:10px;border:3px solid rgba(255,255,255,.85);
@@ -279,7 +292,7 @@ h1 span{color:var(--gem)}
       <button class="tile" id="bNews" type="button"><i class="ic" data-ic="news"></i>Новости<em class="badge" id="nNews" hidden></em></button>
     </nav>
     <div class="Lmid">
-      <div class="hbadges"><span class="rank"><small>РАНГ</small><span id="hRank">1</span></span><span class="htro"><i class="ic" data-ic="trophy"></i><span id="hTro">0</span></span><span class="pow" id="hPow" title="Сила">1</span></div>
+      <div class="hbadges"><span class="rank"><small>РАНГ</small><span id="hRank">1</span></span><span class="htro"><i class="ic" data-ic="trophy"></i><span id="hTro">0</span></span><span class="pow" id="hPow" title="Сила">1</span><button class="sky off" id="hSky" type="button" title="SKY EMERALD"><small>SKY</small><span id="hSkyT">0</span></button></div>
       <div class="hstage">
         <button class="slot" id="bSlot0" type="button" aria-label="Пригласить друга в команду">+</button>
         <canvas id="bigHero" width="420" height="480" tabindex="0" title="Бойцы"></canvas>
@@ -316,7 +329,7 @@ h1 span{color:var(--gem)}
   </div>
 </div>
 <div class="rewpop" id="rewpop" hidden>
-  <div class="rewbox"><h3 id="rewT">Награда!</h3><div class="rewlist" id="rewL"></div><button class="gbtn y" id="rewOk" type="button">Забрать</button></div>
+  <div class="rewbox"><div id="rewIco"></div><h3 id="rewT">Награда!</h3><div class="rewlist" id="rewL"></div><button class="gbtn y" id="rewOk" type="button">Забрать</button></div>
 </div>
 
 <div class="ov" id="res" hidden>
@@ -820,9 +833,9 @@ let player = null, state = "menu", demo = true, mineT = 3, matchT = 0, cd = null
 const MATCH_LEN = 180, CD_LEN = 15, WIN_GEMS = 10;
 
 const lvlMult = (l) => 1 + 0.06 * ((l || 1) - 1);
-function makeUnit(team, hero, slot, isPlayer, name, lvl = 1) {
+function makeUnit(team, hero, slot, isPlayer, name, lvl = 1, sky = 0) {
   const H = HEROES[hero], sp = SPAWNS[team][slot], hp = Math.round(H.hp * lvlMult(lvl));
-  return { team, hero, slot, isPlayer, name, lvl, x: sp.x, y: sp.y, r: 0.38, hp, maxHp: hp, ammo: 3, shotCd: 0, superC: 0, fatalC: 0, stunT: 0, fatals: 0,
+  return { team, hero, slot, isPlayer, name, lvl, x: sp.x, y: sp.y, r: 0.38, sky, hp, maxHp: hp, ammo: 3, shotCd: 0, superC: 0, fatalC: 0, stunT: 0, fatals: 0,
     gems: 0, dead: false, respawnT: 0, face: team === 0 ? -Math.PI / 2 : Math.PI / 2, lastHurt: -9, lastShot: -9, revealT: 0,
     kx: 0, ky: 0, dash: null, burst: null, spin: null, shieldT: 0, muzzle: 0, kills: 0, deaths: 0, gemsTotal: 0, walk: 0, flash: 0, moving: false,
     ai: { path: [], repath: 0, fireCd: rnd(0.3, 1), strafe: Math.random() < .5 ? 1 : -1, strafeT: 0, target: null, err: 0 } };
@@ -842,7 +855,8 @@ function startMatch(heroId, isDemo) {
     const hero = me ? heroId : fr ? fr.hero : (t === 0 ? pool[s] : foes[s]);
     const myLvl = isDemo ? 1 + Math.floor(Math.random() * 6) : prof.heroes[heroId].lvl;
     const lvl = me ? myLvl : fr ? fr.lvl : clamp(myLvl + Math.floor(Math.random() * 3) - 1, 1, 11);
-    units.push(makeUnit(t, hero, s, me, me ? myName() : fr ? fr.name : names.pop(), lvl));
+    const sky = me ? heroSky(heroId) : fr ? skyOf(fr.tro) : (Math.random() < (lvl >= 7 ? .35 : .1) ? 1 + Math.floor(Math.random() * 3) : 0);
+    units.push(makeUnit(t, hero, s, me, me ? myName() : fr ? fr.name : names.pop(), lvl, sky));
   }
   player = units.find((u) => u.isPlayer) || null;
   if (player) { cam.x = player.x; cam.y = player.y; }
@@ -1493,6 +1507,12 @@ function finish(team) {
   const h = prof.heroes[chosen];
   const delta = draw ? 0 : win ? 8 + (player.kills >= 3 ? 2 : 0) : -Math.min(4, h.tro);
   h.tro = Math.max(0, h.tro + delta);
+  const skyWas = prof.sky[chosen] || 0, skyNow = Math.max(skyWas, skyOf(h.tro));
+  let skyUp = null;
+  if (skyNow > skyWas) {
+    const r = {}; for (let t = skyWas + 1; t <= skyNow; t++) for (const k in SKY_REW[t]) r[k] = (r[k] || 0) + SKY_REW[t][k];
+    give(r); prof.sky[chosen] = skyNow; skyUp = { id: chosen, tier: skyNow, rew: r }; prof.skyPending = skyUp;
+  }
   const mvp = units.every((u) => u === player || u.kills <= player.kills) && player.kills > 0;
   const rew = { coins: (win ? 30 : draw ? 15 : 10) + player.kills * 3, pp: win ? 12 : 5, star: mvp ? 10 : 0 };
   if (evDouble()) rew.coins *= 2;
@@ -1507,16 +1527,16 @@ function finish(team) {
     else if (q.id === "hero" && chosen === q.hero) q.prog++;
   }
   saveProf();
-  endInfo = { win, draw, delta, tro: h.tro, rew, mvp };
+  endInfo = { win, draw, delta, tro: h.tro, rew, mvp, skyUp };
   setTimeout(() => showResults(), 900);
   beep(win ? 523 : 220, .2, "triangle", .07); setTimeout(() => beep(win ? 784 : 165, .35, "triangle", .07), 180);
 }
 function showResults() {
-  const { win, draw, delta, tro, rew, mvp } = endInfo;
+  const { win, draw, delta, tro, rew, mvp, skyUp } = endInfo;
   $("#resCard").className = "card res " + (win ? "win" : draw ? "" : "lose");
   $("#resT").textContent = win ? "Победа!" : draw ? "Ничья" : "Поражение";
   $("#resS").textContent = (delta > 0 ? `+${delta}` : delta < 0 ? `${delta}` : "±0") + " кубков. " + (win ? "Кристаллы ваши." : draw ? "Время вышло, кристаллов поровну." : "Соперник удержал кристаллы.");
-  $("#resRew").innerHTML = `<span>${ic("trophy")}${HEROES[chosen].name}: ${tro}</span>` + Object.keys(rew).filter((k) => rew[k]).map((k) => `<span>${ic(RES[k][0])}+${rew[k]}</span>`).join("") + (mvp ? "<span>Звёздный игрок</span>" : "") + (evDouble() ? "<span>Монеты ×2</span>" : "");
+  $("#resRew").innerHTML = `<span>${ic("trophy")}${HEROES[chosen].name}: ${tro}</span>` + Object.keys(rew).filter((k) => rew[k]).map((k) => `<span>${ic(RES[k][0])}+${rew[k]}</span>`).join("") + (mvp ? "<span>Звёздный игрок</span>" : "") + (evDouble() ? "<span>Монеты ×2</span>" : "") + (skyUp ? `<span>${ic("sky")}SKY EMERALD ${ROMAN[skyUp.tier]}!</span>` : "");
   const rows = units.slice().sort((a, b) => a.team - b.team || b.kills - a.kills);
   $("#resTbl").innerHTML = "<tr><th>Боец</th><th>Герой</th><th>Убийств</th><th>Смертей</th><th>◆ собрано</th><th>UbavFatal</th></tr>" +
     rows.map((u) => `<tr class="${u.isPlayer ? "me" : ""}"><td class="t${u.team}">${u.name}</td><td>${HEROES[u.hero].name}</td><td>${u.kills}</td><td>${u.deaths}</td><td>${u.gemsTotal}</td><td>${u.fatals || 0}</td></tr>`).join("");
@@ -1647,6 +1667,7 @@ function drawUnit(u, alpha) {
   if (u.fatalC >= 1) { ctx.strokeStyle = `rgba(255,79,216,${.55 + .4 * Math.sin(now * 10)})`; ctx.lineWidth = R * .09; ell(0, R * .88, R * 1.6, R * .7); ctx.stroke(); }
   if (u.superC >= 1) { ctx.strokeStyle = `rgba(255,200,61,${.5 + .4 * Math.sin(now * 8)})`; ctx.lineWidth = R * .1; ell(0, R * .88, R * 1.35, R * .58); ctx.stroke(); }
   if (u.spin) { ctx.save(); ctx.rotate(now * 20); ctx.strokeStyle = "rgba(230,240,250,.7)"; ctx.lineWidth = R * .1; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, R * 1.6 + i * 3, i * 2, i * 2 + 1.3); ctx.stroke(); } ctx.restore(); }
+  if (u.sky) skyAura(ctx, u.sky, R, false);
   drawPerson(ctx, u.hero, u.face, R, u.walk, now, { flash: u.flash, muzzle: u.muzzle });
   if (u.shieldT > 0) {
     const a = Math.min(1, u.shieldT) * (.55 + .15 * Math.sin(now * 10));
@@ -1655,6 +1676,31 @@ function drawUnit(u, alpha) {
   }
   ctx.restore();
 }
+// emerald glow under and behind a SKY EMERALD hero: tier I a ring, II rising sparks, III sky wings
+function skyAura(c, tier, R, big) {
+  const p = .6 + .4 * Math.sin(now * 3);
+  c.save();
+  c.strokeStyle = `rgba(125,255,224,${.55 + .35 * p})`; c.lineWidth = Math.max(2, R * .08);
+  c.beginPath(); c.ellipse(0, R * .88, R * 1.25, R * .52, 0, 0, TAU); c.stroke();
+  const g = c.createRadialGradient(0, -R * .4, R * .2, 0, -R * .4, R * 1.9); g.addColorStop(0, `rgba(80,240,200,${.16 + .1 * p * tier / 3})`); g.addColorStop(1, "rgba(80,240,200,0)");
+  c.fillStyle = g; c.beginPath(); c.ellipse(0, -R * .4, R * 1.9, R * 2.1, 0, 0, TAU); c.fill();
+  if (tier >= 2) for (let i = 0; i < (big ? 14 : 6); i++) {
+    const k = (now * .5 + i / (big ? 14 : 6)) % 1, ax = Math.sin(i * 2.4 + now) * R * .9, ay = R * .8 - k * R * 2.8;
+    c.globalAlpha = Math.sin(k * Math.PI); c.fillStyle = i % 2 ? "#7dffe0" : "#c8f4ff";
+    c.beginPath(); c.moveTo(ax, ay - R * .07); c.lineTo(ax + R * .045, ay); c.lineTo(ax, ay + R * .07); c.lineTo(ax - R * .045, ay); c.closePath(); c.fill();
+  }
+  c.globalAlpha = 1;
+  if (tier >= 3) for (const sgn of [-1, 1]) {
+    const flap = Math.sin(now * 4) * .12;
+    c.save(); c.translate(sgn * R * .2, -R * .75); c.rotate(sgn * (.35 + flap)); c.scale(sgn, 1);
+    const wg = c.createLinearGradient(0, 0, R * 1.3, 0); wg.addColorStop(0, "rgba(200,255,245,.85)"); wg.addColorStop(1, "rgba(80,240,200,.15)");
+    c.fillStyle = wg; c.beginPath(); c.moveTo(0, 0);
+    c.quadraticCurveTo(R * .6, -R * .8, R * 1.35, -R * .55); c.quadraticCurveTo(R * 1.0, -R * .25, R * 1.25, -R * .05);
+    c.quadraticCurveTo(R * .85, 0, R * 1.05, R * .3); c.quadraticCurveTo(R * .55, R * .2, 0, R * .25); c.closePath(); c.fill();
+    c.strokeStyle = "rgba(255,255,255,.6)"; c.lineWidth = 1; c.stroke(); c.restore();
+  }
+  c.restore();
+}
 function drawUnitHud(u) {
   const x = sx(u.x), y = sy(u.y) - u.r * S * 3.05, w = S * 1.15, h = Math.max(6, S * .13);
   const ally = u.team === 0;
@@ -1662,8 +1708,8 @@ function drawUnitHud(u) {
   ctx.fillStyle = u.isPlayer ? "#5df08a" : ally ? COL.blue : COL.red; rr(x - w / 2, y, w * clamp(u.hp / u.maxHp, 0, 1), h, 3); ctx.fill();
   ctx.font = `900 ${Math.max(10, S * .19)}px Nunito, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
   ctx.lineWidth = 3; ctx.strokeStyle = "rgba(15,10,6,.9)";
-  const label = (u.gems ? `◆${u.gems}  ` : "") + u.name;
-  ctx.strokeText(label, x, y - 3); ctx.fillStyle = u.gems ? "#ffb3f0" : "#fff"; ctx.fillText(label, x, y - 3);
+  const label = (u.gems ? `◆${u.gems}  ` : "") + (u.sky ? "✦" + ROMAN[u.sky] + " " : "") + u.name;
+  ctx.strokeText(label, x, y - 3); ctx.fillStyle = u.gems ? "#ffb3f0" : u.sky ? "#7dffe0" : "#fff"; ctx.fillText(label, x, y - 3);
   if (u.isPlayer) {
     const aw = w / 3;
     for (let i = 0; i < 3; i++) {
@@ -1908,16 +1954,21 @@ const ICONS = {
   box: '<svg viewBox="0 0 48 48"><path d="M6 16 24 8l18 8v20l-18 8-18-8z" fill="#ffb02a" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 16l18 8 18-8M24 24v20" fill="none" stroke="#0d0920" stroke-width="2.5"/><path d="M15 12l18 8v8" fill="none" stroke="#e8353f" stroke-width="4"/></svg>',
   bigbox: '<svg viewBox="0 0 48 48"><path d="M5 15 24 6l19 9v21l-19 9-19-9z" fill="#5cb0ff" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><path d="M5 15l19 9 19-9M24 24v21" fill="none" stroke="#0d0920" stroke-width="2.5"/><path d="M14 10l19 9v9" fill="none" stroke="#ffe14d" stroke-width="4"/></svg>',
   starbox: '<svg viewBox="0 0 48 48"><path d="M5 15 24 6l19 9v21l-19 9-19-9z" fill="#e070ff" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><path d="M5 15l19 9 19-9M24 24v21" fill="none" stroke="#0d0920" stroke-width="2.5"/><path d="M33 26l1.6 3.4 3.7.4-2.8 2.6.8 3.6-3.3-1.8-3.3 1.8.8-3.6-2.8-2.6 3.7-.4z" fill="#fff" stroke="#0d0920" stroke-width="1.2"/></svg>',
+  sky: '<svg viewBox="0 0 48 48"><path d="M8 20c-6-2-7-8-5-11 3 2 6 5 9 9zM40 20c6-2 7-8 5-11-3 2-6 5-9 9z" fill="#e8fbff" stroke="#0d0920" stroke-width="2" stroke-linejoin="round"/><path d="M24 4 37 12 37 34 24 44 11 34 11 12Z" fill="#1fd49a" stroke="#0d0920" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 4 31 12 31 34 24 44 17 34 17 12Z" fill="#7dffe0"/><path d="M11 12h26M11 34h26" stroke="#0d0920" stroke-width="1.5"/><path d="M24 4 37 12 24 12Z" fill="#c8f4ff" opacity=".8"/><path d="M15 16l3 6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>',
   gift: '<svg viewBox="0 0 48 48"><rect x="7" y="18" width="34" height="25" rx="3" fill="#5fd13a" stroke="#0d0920" stroke-width="2.5"/><rect x="4" y="12" width="40" height="9" rx="2" fill="#7ee35a" stroke="#0d0920" stroke-width="2.5"/><path d="M24 12v31" stroke="#e8353f" stroke-width="6"/><path d="M24 12c-6-8-14-5-9 0M24 12c6-8 14-5 9 0" fill="none" stroke="#e8353f" stroke-width="3.5"/></svg>',
 };
 function ic(name, cls = "ic") { return `<i class="${cls}" aria-hidden="true">${ICONS[name] || ""}</i>`; }
 function paintIcons(root = document) { root.querySelectorAll("[data-ic]").forEach((el) => { el.innerHTML = ICONS[el.dataset.ic] || ""; el.removeAttribute("data-ic"); }); }
 
 /* ---------------- Progress & economy ---------------- */
+// SKY EMERALD: a hero's prestige, like prime ranks. Trophies on one hero unlock three tiers for good, each with a reward and a look.
+const SKY = [100, 250, 500], ROMAN = ["", "I", "II", "III"];
+const SKY_REW = [null, { gems: 30, coins: 300 }, { gems: 60, coins: 600, star: 60 }, { gems: 120, coins: 1200, star: 150 }];
+const skyOf = (t) => SKY.filter((x) => t >= x).length;
 const RES = { coins: ["coin", "Монеты"], gems: ["gem", "Самоцветы"], star: ["star", "Звёздные очки"], pp: ["power", "Очки силы"] };
 function defaultProf() {
   const heroes = {}; for (const id of HERO_IDS) heroes[id] = { lvl: 1, tro: 0 };
-  return { coins: 150, gems: 20, star: 0, pp: 40, heroes, road: [], quests: null, giftDay: "", newsSeen: 0, team: [null, null], stats: { g: 0, w: 0, k: 0 } };
+  return { coins: 150, gems: 20, star: 0, pp: 40, heroes, sky: {}, skyPending: null, road: [], quests: null, giftDay: "", newsSeen: 0, team: [null, null], stats: { g: 0, w: 0, k: 0 } };
 }
 function loadProf() {
   const d = defaultProf(), p = store.get("cc-prof", null);
@@ -1930,9 +1981,11 @@ function loadProf() {
   for (const id of HERO_IDS) if (!p.heroes[id]) p.heroes[id] = { lvl: 1, tro: 0 };
   p.stats = Object.assign({ g: 0, w: 0, k: 0 }, p.stats);
   if (!Array.isArray(p.team)) p.team = [null, null];
+  if (!p.sky || typeof p.sky !== "object") p.sky = {};
   return p;
 }
 let prof = loadProf();
+const heroSky = (id) => Math.max(prof.sky[id] || 0, skyOf(prof.heroes[id].tro));
 const totalTro = () => HERO_IDS.reduce((s, id) => s + prof.heroes[id].tro, 0);
 const rankOf = (t) => Math.min(35, 1 + Math.floor(t / 25));
 function saveProf() {
@@ -1943,8 +1996,8 @@ const UP_PP = [0, 20, 30, 50, 80, 130, 210, 340, 550, 890, 1440], UP_COIN = [0, 
 const canUp = (id) => { const l = prof.heroes[id].lvl; return l < 11 && prof.pp >= UP_PP[l] && prof.coins >= UP_COIN[l]; };
 function give(r) { for (const k in r) prof[k] = (prof[k] || 0) + r[k]; }
 function rewHtml(r) { return Object.keys(r).filter((k) => r[k]).map((k) => `<span class="cost">${ic(RES[k][0])}${r[k]}</span>`).join(" "); }
-function showReward(title, r) {
-  $("#rewT").textContent = title;
+function showReward(title, r, icoHtml) {
+  $("#rewIco").innerHTML = icoHtml || ""; $("#rewT").textContent = title;
   $("#rewL").innerHTML = Object.keys(r).filter((k) => r[k]).map((k) => `<div class="rw">${ic(RES[k][0])}+${r[k]}<small class="mut">${RES[k][1]}</small></div>`).join("");
   $("#rewpop").hidden = false; beep(660, .12, "triangle", .06); setTimeout(() => beep(990, .2, "triangle", .06), 120);
   try { $("#rewOk").focus(); } catch (e) {}
@@ -1990,6 +2043,7 @@ const evDouble = () => evIdx() % 2 === 0;
 const currentMap = () => MAPS[evIdx() % MAPS.length];
 
 const NEWS = [
+  { t: "SKY EMERALD", d: "Престиж бойцов, как прайм: 100, 250 и 500 кубков на одном бойце открывают ступени I, II и III — самоцветы, монеты, звёздные очки, изумрудное сияние, искры и небесные крылья на арене." },
   { t: "UbavFatal", d: "У каждого бойца появилось добивание, как два фаталити подряд: Двойной таран, Цепная молния, Бомбы с неба, Огненные столбы и другие. Копится за убийства." },
   { t: "Главное меню V3", d: "Новый вход в игру: профиль, валюты, магазин, квесты, путь трофеев, друзья и клуб V3." },
   { t: "Три арены по очереди", d: "Каждые 3 часа меняется событие: Роковая шахта, Кристальный каньон и Сумеречный двор. Каждое второе событие удваивает монеты." },
@@ -2013,12 +2067,13 @@ $("#sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") clos
 function showHeroes() {
   const Hh = HEROES[chosen], me = prof.heroes[chosen], l = me.lvl;
   const cards = HERO_IDS.map((id) => { const h = prof.heroes[id];
-    return `<button class="hc${id === chosen ? " on" : ""}" type="button" data-h="${id}"><span class="lv">${h.lvl}</span>${canUp(id) ? '<span class="up">▲</span>' : ""}<canvas width="192" height="226"></canvas><b>${HEROES[id].name}</b><span>${ic("trophy")}${h.tro} · ранг ${rankOf(h.tro)}</span></button>`; }).join("");
+    return `<button class="hc${id === chosen ? " on" : ""}" type="button" data-h="${id}"><span class="lv">${h.lvl}</span>${heroSky(id) ? `<span class="skyb">✦${ROMAN[heroSky(id)]}</span>` : ""}${canUp(id) ? '<span class="up">▲</span>' : ""}<canvas width="192" height="226"></canvas><b>${HEROES[id].name}</b><span>${ic("trophy")}${h.tro} · ранг ${rankOf(h.tro)}</span></button>`; }).join("");
   const upBtn = l >= 11 ? `<span class="k">Максимальная сила</span>` :
     `<button class="gbtn" id="hUp" type="button" ${canUp(chosen) ? "" : "disabled"}>Улучшить до ${l + 1}: <span class="cost">${ic("power")}${UP_PP[l]}</span><span class="cost">${ic("coin")}${UP_COIN[l]}</span></button>`;
   openSheet("heroes", "Бойцы", `
     <div class="card2"><div class="row2"><span class="k" style="font-size:26px">${Hh.name}</span><span class="mut">${Hh.role} · сила ${l} · ${ic("trophy")} ${me.tro} · ранг ${rankOf(me.tro)}</span></div>
       <span class="mut">${Hh.text}</span>
+      <div class="row2">${skyTag(chosen)}<span class="mut">${skyNextTxt(chosen)}</span></div>
       <span class="mut"><b style="color:#ff7be6">UbavFatal: ${FATAL[chosen].name}.</b> Копится за убийства (2 убийства — готов). Бьёт двух ближайших врагов подряд и добивает тех, у кого остаётся меньше 35% здоровья.</span>
       <div class="stat">${["Здоровье", "Дальность", "Урон", "Скорость"].map((n, i) => `<span>${n}</span><span class="bar"><u style="width:${Hh.stats[i] * 100}%"></u></span>`).join("")}</div>
       <div class="row2">${upBtn}<span class="mut">У тебя: <span class="cost">${ic("power")}${prof.pp}</span> <span class="cost">${ic("coin")}${prof.coins}</span>. Каждый уровень: +6% здоровья и урона.</span></div></div>
@@ -2076,7 +2131,7 @@ function showNews() {
   openSheet("news", "Новости", `<div class="list">${NEWS.map((n) => `<div class="card2"><span class="k">${n.t}</span><span class="mut">${n.d}</span></div>`).join("")}</div>`);
 }
 function friendRow(f, extra) {
-  return `<div class="li"><span class="ava" style="background:${f.col}">${f.name[0]}</span><span class="nm"><b>${f.name}</b><small>${HEROES[f.hero].name} · сила ${f.lvl}</small></span><span class="dot${friendOnline(f) ? " on" : ""}" title="${friendOnline(f) ? "В сети" : "Не в сети"}"></span><span class="trow">${ic("trophy")}${f.tro}</span>${extra || ""}</div>`;
+  return `<div class="li"><span class="ava" style="background:${f.col}">${f.name[0]}</span><span class="nm"><b>${f.name}</b><small>${HEROES[f.hero].name} · сила ${f.lvl}${skyOf(f.tro) ? " · SKY EMERALD " + ROMAN[skyOf(f.tro)] : ""}</small></span><span class="dot${friendOnline(f) ? " on" : ""}" title="${friendOnline(f) ? "В сети" : "Не в сети"}"></span><span class="trow">${ic("trophy")}${f.tro}</span>${extra || ""}</div>`;
 }
 function showFriends() {
   openSheet("friends", "Друзья", `<p class="mut">Друзья в сети могут играть с тобой в одной команде. Пригласи их — они займут места союзников в следующем бою.</p>
@@ -2132,6 +2187,22 @@ function showRoad() {
   }));
 }
 const myName = () => store.get("cc-name", "") || "Игрок";
+function skyTag(id) { const t = heroSky(id); return t ? `<span class="skytag">${ic("sky")}SKY EMERALD ${ROMAN[t]}</span>` : `<span class="skytag" style="filter:grayscale(1)">${ic("sky")}SKY EMERALD —</span>`; }
+function skyNextTxt(id) { const t = heroSky(id), tro = prof.heroes[id].tro; return t >= 3 ? "Высшая ступень" : `До ${ROMAN[t + 1]}: ${Math.max(0, SKY[t] - tro)} кубков`; }
+function showSky() {
+  const rows = HERO_IDS.slice().sort((a, b) => heroSky(b) - heroSky(a) || prof.heroes[b].tro - prof.heroes[a].tro).map((id) => {
+    const t = heroSky(id), tro = prof.heroes[id].tro, prev = t ? SKY[t - 1] : 0, next = SKY[Math.min(t, 2)];
+    const pct = t >= 3 ? 100 : clamp((tro - prev) / (next - prev), 0, 1) * 100;
+    return `<div class="card2"><div class="row2"><span class="k" style="flex:1">${HEROES[id].name}</span>${skyTag(id)}<span class="trow">${ic("trophy")}${tro}</span></div>
+      <div class="pb"><u style="width:${pct}%;background:linear-gradient(90deg,#1fd49a,#7dffe0)"></u></div><span class="mut">${skyNextTxt(id)}</span></div>`; }).join("");
+  openSheet("sky", "SKY EMERALD", `<div class="card2"><div class="row2">${ic("sky").replace('class="ic"', 'class="ic" style="font-size:70px"')}<span class="mut" style="flex:1">SKY EMERALD — престиж бойца, как прайм. Набирай кубки на одном бойце: ступени открываются навсегда, даже если потом кубки упадут. Каждая ступень даёт награду и новый облик на арене.</span></div>
+    <div class="skyrow">${[1, 2, 3].map((t) => `<span><b>${ROMAN[t]}</b><span class="trow">${ic("trophy")}${SKY[t - 1]}</span>${rewHtml(SKY_REW[t])}<small class="mut">${["", "изумрудное кольцо", "+ летящие искры", "+ небесные крылья"][t]}</small></span>`).join("")}</div></div>
+    <div class="list">${rows}</div>`);
+}
+function showSkyUp(sp) {
+  showReward(`SKY EMERALD ${ROMAN[sp.tier]} · ${HEROES[sp.id].name}`, sp.rew, ic("sky").replace('class="ic"', 'class="ic skybig"'));
+  beep(784, .15, "sine", .06); setTimeout(() => beep(1175, .3, "sine", .06), 160);
+}
 function showProfile() {
   const st = prof.stats;
   openSheet("profile", "Профиль", `<div class="card2"><label class="mut" for="pnameIn">Имя игрока</label><input class="inp" id="pnameIn" maxlength="14" autocomplete="off" value="${myName().replace(/"/g, "&quot;")}"></div>
@@ -2140,8 +2211,9 @@ function showProfile() {
       <div class="card2"><span class="mut">Рекорд</span><span class="trow" style="font-size:26px">${ic("trophy")}${store.get("cc-best", 0)}</span></div>
       <div class="card2"><span class="mut">Боёв · побед</span><span class="k">${st.g} · ${st.w}</span></div>
       <div class="card2"><span class="mut">Убийств</span><span class="k">${st.k}</span></div>
+      <div class="card2"><span class="mut">SKY EMERALD</span><span class="k">${HERO_IDS.filter((id) => heroSky(id)).length} из ${HERO_IDS.length} бойцов</span></div>
     </div>
-    <div class="list">${HERO_IDS.slice().sort((a, b) => prof.heroes[b].tro - prof.heroes[a].tro).map((id) => `<div class="li"><span class="nm"><b>${HEROES[id].name}</b><small>Сила ${prof.heroes[id].lvl} · ранг ${rankOf(prof.heroes[id].tro)}</small></span><span class="trow">${ic("trophy")}${prof.heroes[id].tro}</span></div>`).join("")}</div>`);
+    <div class="list">${HERO_IDS.slice().sort((a, b) => prof.heroes[b].tro - prof.heroes[a].tro).map((id) => `<div class="li"><span class="nm"><b>${HEROES[id].name}</b><small>Сила ${prof.heroes[id].lvl} · ранг ${rankOf(prof.heroes[id].tro)}${heroSky(id) ? " · SKY EMERALD " + ROMAN[heroSky(id)] : ""}</small></span><span class="trow">${ic("trophy")}${prof.heroes[id].tro}</span></div>`).join("")}</div>`);
   $("#pnameIn").addEventListener("input", (e) => { store.set("cc-name", e.target.value.trim().slice(0, 14)); $("#pName").textContent = myName(); });
 }
 function rulesHtml() {
@@ -2183,6 +2255,9 @@ function refreshLobby() {
   $("#rBar").style.width = `${clamp((t - a) / (b - a), 0, 1) * 100}%`; $("#rTxt").textContent = `${t}/${b}`;
   $("#cStar").textContent = prof.star.toLocaleString("ru-RU"); $("#cCoin").textContent = prof.coins.toLocaleString("ru-RU"); $("#cGem").textContent = prof.gems.toLocaleString("ru-RU");
   $("#hRank").textContent = rankOf(h.tro); $("#hTro").textContent = h.tro; $("#hPow").textContent = h.lvl;
+  const st = heroSky(chosen); $("#hSkyT").textContent = st ? ROMAN[st] : "0";
+  $("#hSky").className = "sky" + (st ? "" : " off") + (st === 3 ? " t3" : "");
+  $("#hSky").title = st ? `SKY EMERALD ${ROMAN[st]}` : `SKY EMERALD: ${SKY[0]} кубков на бойце`;
   $("#lHero").textContent = Hh.name; $("#lRole").textContent = Hh.role;
   setBadge("#nShop", prof.giftDay !== dayKey() ? 1 : 0);
   setBadge("#nHeroes", HERO_IDS.filter(canUp).length);
@@ -2201,6 +2276,7 @@ function refreshLobby() {
 function showLobby() {
   const wasPlaying = state !== "menu" || !demo;
   state = "menu"; showOnly("lobby"); refreshLobby();
+  if (prof.skyPending) { const sp = prof.skyPending; prof.skyPending = null; saveProf(); showSkyUp(sp); }
   if (wasPlaying) startMatch(null, true);
 }
 function play() {
@@ -2215,6 +2291,7 @@ function drawBig() {
   c.fillStyle = fg; ell(210, 440, 190, 40, c); c.fill();
   const sg = c.createRadialGradient(225, 442, 0, 225, 442, 110); sg.addColorStop(0, "rgba(10,4,30,.6)"); sg.addColorStop(1, "rgba(10,4,30,0)"); c.fillStyle = sg; ell(225, 442, 110, 20, c); c.fill();
   c.translate(210, 318 + Math.sin(now * 2) * 2);
+  const st = heroSky(chosen); if (st) skyAura(c, st, 134, true);
   drawPerson(c, chosen, 0.35 + Math.sin(now * .7) * .45, 134, 0, now, {});
 }
 // night city with a neon V3 sign: static layers are baked once per resize, the sky and blimp move
@@ -2313,6 +2390,7 @@ $("#bTeam").addEventListener("click", showTeam);
 $("#bSlot0").addEventListener("click", showTeam);
 $("#bSlot1").addEventListener("click", showTeam);
 $("#bClub").addEventListener("click", showClub);
+$("#hSky").addEventListener("click", showSky);
 $("#bQuests").addEventListener("click", showQuests);
 $("#bRoad").addEventListener("click", showRoad);
 $("#bEvent").addEventListener("click", showEvent);
