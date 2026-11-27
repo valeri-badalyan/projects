@@ -293,7 +293,8 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
     ["Учи слова","Owl Tutor","app","study",4.8,"15 млн",40,"2.12.0","21.11.2026",130,170,6,""],
     ["Копилка","Pocket Mint","app","finance",4.6,"7 млн",33,"1.7.4","20.11.2026",150,120,4,"new pick"],
     ["Монтаж Шорт","Clip Mill","app","photo",4.4,"18 млн",140,"7.0.1","22.11.2026",0,40,2,""],
-    ["Файловый лис","Fox Folder","app","tools",4.7,"40 млн",18,"4.4.0","19.11.2026",25,55,0,""]
+    ["Файловый лис","Fox Folder","app","tools",4.7,"40 млн",18,"4.4.0","19.11.2026",25,55,0,""],
+    ["Кристальный Клэш","V3","game","action",4.8,"1 тыс.",0,"1.0","27.11.2026",315,275,0,"new pick web","https://claude.ai/artifact/P9fbyn51L4yjrjbVeWGRiL","Командная арена 3 на 3. Собирайте кристаллы в центре шахты и удерживайте их до конца отсчёта. 8 бойцов: танк Искра, снайпер Ласка, подрывник Бум, медик Нина и другие, у каждого своя атака и супер. Три карты с разрушаемыми стенами и кустами для засад, путь трофеев, квесты и магазин. Играется прямо в браузере, на телефоне и компьютере."]
   ];
   const ITEMS = RAW.map((r, i) => ({ id: i, name: r[0], dev: r[1], kind: r[2], cat: r[3], rating: r[4], dl: r[5], size: r[6], ver: r[7], date: r[8], h: [r[9], r[10]], shape: r[11], flags: r[12].split(" "), url: r[13], desc: r[14] }));
   const dlNum = s => parseFloat(s) * (s.includes("млн") ? 1e6 : 1e3);
@@ -350,6 +351,7 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
   }
 
   const PROMOS = [
+    { id: 22, eyebrow: "Премьера · игра в браузере", title: "Кристальный Клэш", text: "Арена 3 на 3: 8 бойцов, три карты и битва за кристаллы. Без установки." },
     { id: 0, eyebrow: "Новое в каталоге", title: "Null's Brawl", text: "Приватный сервер Brawl Stars: все бойцы и скины открыты сразу." },
     { id: 1, eyebrow: "Игра недели", title: "Звёздный кочевник: сезон «Пепел»", text: "Новая планета, 40 заданий и кооператив до 4 игроков." },
     { id: 4, eyebrow: "Для спокойных вечеров", title: "Тихий сад", text: "Выращивайте сад под дождь и lo-fi. Без рекламы." },
@@ -372,8 +374,8 @@ dialog[open] { animation: up .35s cubic-bezier(.2,.8,.2,1); }
       <div class="stats"><div><b>${it.rating.toFixed(1)}</b><small>Рейтинг</small></div><div><b>${it.dl}</b><small>Загрузок</small></div><div><b>${fmtSize(it.size)}</b><small>Размер</small></div><div><b>${it.kind === "game" ? "12+" : "3+"}</b><small>Возраст</small></div></div>
       <div class="shots">${[0, 1, 2, 3].map(k => `<div class="shot" style="--g:${grad([it.h[0] + k * 14, it.h[1] - k * 10])}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(${10 + k * 6} ${20 + k * 8}) scale(.8)">${SHAPES[(it.shape + k) % SHAPES.length]}</g></svg></div>`).join("")}</div>
       <p class="desc">${it.desc ? esc(it.desc) : esc(it.name) + " от " + esc(it.dev) + ". " + (it.kind === "game" ? "Яркий геймплей, регулярные события и сохранение прогресса в облаке. Поддерживает геймпады и работает офлайн." : "Простой интерфейс, тёмная тема и синхронизация между устройствами. Без лишних разрешений.")}</p>
-      <dl class="specs"><dt>Версия</dt><dd>${it.ver}</dd><dt>Обновлено</dt><dd>${it.date}</dd><dt>Формат</dt><dd>${it.size > 500 ? "XAPK (APK + OBB)" : "APK"}</dd>${it.url ? `<dt>Источник</dt><dd>${esc(new URL(it.url).hostname)}</dd>` : `<dt>Android</dt><dd>${it.size > 500 ? "8.0+" : "6.0+"}</dd>`}<dt>Подпись</dt><dd>SHA-1 ${(it.id * 2654435761 >>> 0).toString(16).padStart(8, "0").toUpperCase()}…</dd></dl>
-      <div class="dl">${it.url ? `<a class="primary" href="${esc(it.url)}" target="_blank" rel="noopener">Скачать на ${esc(new URL(it.url).hostname)}</a>` : `<button class="primary" type="button" data-act="${pre ? "pre" : "dl"}">${pre ? "Предрегистрация" : "Скачать " + (it.size > 500 ? "XAPK" : "APK") + " · " + fmtSize(it.size)}</button>`}<button class="secondary" type="button" data-act="old">Старые версии</button></div>`;
+      <dl class="specs"><dt>Версия</dt><dd>${it.ver}</dd><dt>Обновлено</dt><dd>${it.date}</dd><dt>Формат</dt><dd>${it.flags.includes("web") ? "Браузерная игра (HTML5)" : it.size > 500 ? "XAPK (APK + OBB)" : "APK"}</dd>${it.url ? `<dt>Источник</dt><dd>${esc(new URL(it.url).hostname)}</dd>` : `<dt>Android</dt><dd>${it.size > 500 ? "8.0+" : "6.0+"}</dd>`}<dt>Подпись</dt><dd>SHA-1 ${(it.id * 2654435761 >>> 0).toString(16).padStart(8, "0").toUpperCase()}…</dd></dl>
+      <div class="dl">${it.url ? `<a class="primary" href="${esc(it.url)}" target="_blank" rel="noopener">${it.flags.includes("web") ? "Играть в браузере" : "Скачать на " + esc(new URL(it.url).hostname)}</a>` : `<button class="primary" type="button" data-act="${pre ? "pre" : "dl"}">${pre ? "Предрегистрация" : "Скачать " + (it.size > 500 ? "XAPK" : "APK") + " · " + fmtSize(it.size)}</button>`}<button class="secondary" type="button" data-act="old">Старые версии</button></div>`;
     $("sheetBody").dataset.id = it.id;
     $("sheet").showModal();
   }
