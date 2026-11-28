@@ -174,6 +174,7 @@ body:not(.coarse) .act.sec.touch-only { display: none; }
       <button role="tab" data-tab="job" type="button">Работа</button>
       <button role="tab" data-tab="shop" type="button">Автосалон</button>
       <button role="tab" data-tab="garage" type="button">Гараж</button>
+      <button role="tab" data-tab="biz" type="button">Бизнес</button>
       <button role="tab" data-tab="me" type="button">Профиль</button>
     </nav>
     <div class="phb" id="phB"></div>
@@ -245,6 +246,23 @@ function genMap() {
   for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) lamps.push({ x: k * 8 + 2.2, y: j * 8 + 2.2 }, { x: k * 8 + 7.8, y: j * 8 + 7.8 });
 }
 genMap();
+const BIZ = [
+  { id: "kiosk", name: "Киоск", block: "0,3", price: 500, rate: 40 },
+  { id: "coffee", name: "Кофейня", block: "1,0", price: 2000, rate: 100 },
+  { id: "wash", name: "Автомойка", block: "3,0", price: 5000, rate: 240 },
+  { id: "pizza", name: "Пиццерия", block: "0,2", price: 8000, rate: 380 },
+  { id: "hotel", name: "Отель", block: "4,1", price: 20000, rate: 900 },
+  { id: "club", name: "Ночной клуб", block: "1,4", price: 35000, rate: 1500 },
+  { id: "mall", name: "Торговый центр", block: "3,4", price: 60000, rate: 2500 },
+];
+for (const z of BIZ) {
+  const [bx, by] = z.block.split(",").map(Number);
+  const inBlock = buildings.filter(b => Math.floor(b.x / 8) === bx && Math.floor(b.y / 8) === by);
+  const b = inBlock.sort((a, c) => (c.y + c.h) - (a.y + a.h) || a.x - c.x)[0];
+  b.biz = z; z.b = b; z.door = { x: b.x + b.w / 2, y: by * 8 + 7.5 };
+}
+const bizMult = lvl => [1, 1.6, 2.4][lvl] || 1;
+const upCost = (z, lvl) => Math.round(z.price * (lvl === 0 ? .6 : 1.2));
 
 /* ============ Models, roles, save ============ */
 const MODELS = {
@@ -257,6 +275,7 @@ const MODELS = {
   taxi: { name: "Такси", max: 10.5, acc: 7.5, col: "#FFCF2E", len: 1.55, wid: .8, job: "taxi" },
   scooter: { name: "Скутер", max: 9, acc: 9, col: "#FF8A2A", len: .95, wid: .42, bike: true, job: "courier" },
   ambu: { name: "Скорая", max: 11.5, acc: 7.5, col: "#F4F4F4", len: 1.85, wid: .9, job: "medic" },
+  exec: { name: "Бизнес-класс", max: 12.5, acc: 8.5, col: "#22252E", len: 1.8, wid: .84, job: "business" },
   police: { name: "Патруль", max: 13.5, acc: 9.5, col: "#1D2B5A", len: 1.6, wid: .8, job: "police" },
   npc: { max: 6, acc: 4, len: 1.5, wid: .78 },
 };
@@ -267,11 +286,13 @@ const ROLES = {
   courier: { name: "Курьер", car: "scooter", text: "Забирайте посылки на складе и развозите по адресам на время.", pay: "до 160 $ за посылку" },
   medic: { name: "Медик", car: "ambu", text: "Приезжайте на вызов, оказывайте помощь и везите в больницу.", pay: "320 $" },
   police: { name: "Полицейский", car: "police", text: "Догоняйте нарушителей: три касания бампером, и он остановлен.", pay: "380 $" },
+  business: { name: "Бизнесмен", car: "exec", text: "Покупайте кофейню, отель, клуб и другие дела. Они приносят доход, а вы объезжаете их и забираете выручку.", pay: "доход от бизнесов" },
 };
 const OUTFITS = ["#FF4F9A", "#36C2FF", "#FFCF2E", "#3DDC84", "#8B3DFF", "#FF8A2A", "#F4F4F4", "#222"];
-const DEF = { name: "", color: 0, money: 500, role: "none", owned: ["kometa"], sel: "kometa", stats: { jobs: 0, earned: 0, km: 0 } };
+const DEF = { name: "", color: 0, money: 500, role: "none", owned: ["kometa"], sel: "kometa", stats: { jobs: 0, earned: 0, km: 0 }, biz: {} };
 let S = Object.assign({}, DEF, store.get("sunset-save", {}));
 S.stats = Object.assign({}, DEF.stats, S.stats || {});
+S.biz = S.biz || {};
 const save = () => store.set("sunset-save", S);
 
 /* ============ Entities ============ */
@@ -407,8 +428,11 @@ function newMission() {
   else if (r === "courier") { M = { type: "courier", stage: "depot", target: { x: doors.depot.x, y: doors.depot.y }, left: 0, timer: 0 }; }
   else if (r === "medic") { const p = farWalk(P, 8); M = { type: "medic", stage: "call", target: p, who: makeNpcLook(), treat: 0 }; }
   else if (r === "police") { const s = spawnNpc(true); if (!s) { nextMissionT = 1; return; } M = { type: "police", stage: "chase", sus: s }; toast("Нарушитель на дороге!", true); }
+  else if (r === "business") { const z = bestBiz(); M = z ? { type: "biz", stage: "collect", z, target: z.door } : null; if (!M) nextMissionT = 1; }
   else M = null;
 }
+function bestBiz() { let best = null; for (const z of BIZ) { const o = S.biz[z.id]; if (o && o.cash >= 50 && (!best || o.cash > S.biz[best.id].cash)) best = z; } return best; }
+function collect(z) { const o = S.biz[z.id]; if (!o || o.cash < 1) return; const amt = Math.floor(o.cash); o.cash -= amt; S.money += amt; S.stats.earned += amt; save(); toast(`+$${amt}`); cash(); setTimeout(() => toast(`Выручка: ${z.name}`, true), 900); }
 function makeNpcLook() { return { col: pick(OUTFITS), skin: pick(SKINS), hair: pick(["#2a1a12", "#111", "#d9b25a"]) }; }
 function endMission() { M = null; nextMissionT = 2.2; }
 function stopped(r) { const c = P.car; return c && Math.abs(c.spd) < 1.8 && dist(c, M.target) < r; }
@@ -428,6 +452,8 @@ function updateMission(dt) {
   } else if (M.type === "medic") {
     if (M.stage === "call") { if (inRoleCar() && stopped(2)) { M.treat += dt; if (M.treat > 2) { M.stage = "hosp"; M.target = { x: doors.hosp.x, y: doors.hosp.y }; toast("Пациент в машине, везите в больницу", true); beep([660, 880], .1, "sine"); } } else M.treat = Math.max(0, M.treat - dt); }
     else if (M.stage === "hosp" && inRoleCar() && stopped(2)) { pay(320, "Пациент спасён"); endMission(); }
+  } else if (M.type === "biz") {
+    if (dist(P.car || P, M.target) < 1.7 && (!P.car || Math.abs(P.car.spd) < 2.5)) { collect(M.z); endMission(); nextMissionT = .5; }
   } else if (M.type === "police") {
     const s = M.sus; M.target = s;
     if (M.stage === "chase" && s.hits >= 3) { M.stage = "done"; s.cruise = 0; s.arrested = 2.5; pay(380, "Нарушитель задержан"); }
@@ -436,6 +462,7 @@ function updateMission(dt) {
 }
 function missionText() {
   if (S.role === "none") return null;
+  if (S.role === "business" && !M) { const n = Object.keys(S.biz).length; return n ? ["Бизнесы работают", "Выручка копится. Купить новое дело можно в телефоне, вкладка «Бизнес»."] : ["Купите первый бизнес", "Откройте телефон, вкладка «Бизнес». Киоск стоит $500."]; }
   if (!M) return ["Ждите вызова", "Новое задание появится через пару секунд."];
   const needCar = (M.type === "taxi" || M.type === "medic" || M.type === "police") && !inRoleCar();
   if (needCar) return ["Сядьте в машину", `Ваша рабочая машина «${MODELS[ROLES[S.role].car].name}» отмечена на карте. Подойдите и нажмите «Сесть».`];
@@ -443,6 +470,7 @@ function missionText() {
   if (M.type === "taxi") return M.stage === "pick" ? ["Заберите пассажира", `Подъезжайте и остановитесь рядом · ${m}`] : ["Отвезите пассажира", `Остановитесь у отметки · ${m}`];
   if (M.type === "courier") return M.stage === "depot" ? ["Заберите посылки", `Склад · ${m}`] : [`Доставка · осталось ${M.left}`, `${Math.max(0, Math.ceil(M.timer))} с · ${m}`];
   if (M.type === "medic") return M.stage === "call" ? ["Срочный вызов", M.treat > 0 ? `Оказываем помощь… ${Math.round(M.treat / 2 * 100)}%` : `Остановитесь рядом с пострадавшим · ${m}`] : ["В больницу", `Остановитесь у входа · ${m}`];
+  if (M.type === "biz") return ["Заберите выручку", `${M.z.name}: $${Math.floor(S.biz[M.z.id].cash).toLocaleString("ru-RU")} · ${m}`];
   if (M.type === "police") return M.stage === "chase" ? ["Погоня", `Ударьте машину нарушителя бампером: ${M.sus.hits} из 3 · ${m}`] : ["Задержан", "Отличная работа."];
   return null;
 }
@@ -454,7 +482,7 @@ function missionTarget() {
 
 /* ============ Player actions ============ */
 function nearestCar() { let b = null, bd = 2; for (const c of cars) { const d = dist(c, P); if (d < bd) { bd = d; b = c; } } return b; }
-function nearestDoor() { for (const k in doors) if (dist(doors[k], P) < 1.3) return doors[k]; return null; }
+function nearestDoor() { for (const k in doors) if (dist(doors[k], P) < 1.3) return doors[k]; for (const z of BIZ) if (dist(z.door, P) < 1.3) return { id: "biz", z }; return null; }
 function action() {
   if (!playing || paused) return;
   if (P.car) {
@@ -466,7 +494,8 @@ function action() {
   const c = nearestCar(); if (c) { P.car = c; P.a = c.a; return; }
   const d = nearestDoor();
   if (d) {
-    if (d.id === "job") openPhone("job");
+    if (d.id === "biz") { const o = S.biz[d.z.id]; if (o) { if (o.cash >= 1) collect(d.z); else toast(`${d.z.name}: выручки пока нет`, true); if (M && M.type === "biz" && M.z === d.z) endMission(); } else openPhone("biz"); }
+    else if (d.id === "job") openPhone("job");
     else if (d.id === "cars") openPhone("shop");
     else if (d.id === "hosp") { if (S.money >= 0) toast("Больница: здесь вы восстанавливаетесь", true); }
     else if (d.id === "police") toast("Полиция: работа в телефоне, вкладка «Работа»", true);
@@ -642,7 +671,18 @@ function drawBuilding(b, night) {
   ctx.fillStyle = b.roof; ctx.fillRect(x, ry, w, h);
   ctx.strokeStyle = shade(b.roof, -.25); ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, ry + 1.5, w - 3, h - 3);
   ctx.fillStyle = shade(b.roof, .18); ctx.fillRect(x + 3, ry + 3, w - 6, 5);
-  if (!b.sp) {
+  if (b.biz) {
+    const z = b.biz, own = S.biz[z.id], label = z.name.toUpperCase(), sub = own ? `$${Math.floor(own.cash).toLocaleString("ru-RU")}` : `ПРОДАЁТСЯ · $${z.price.toLocaleString("ru-RU")}`;
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `${Math.min(15, w / (label.length * .6))}px "Russo One", sans-serif`;
+    const tw = Math.max(ctx.measureText(label).width, 60) + 18;
+    ctx.fillStyle = own ? "rgba(40,28,4,.92)" : "rgba(20,10,36,.88)"; rr(x + w / 2 - tw / 2, ry + h / 2 - 22, tw, 42, 8); ctx.fill();
+    if (own) { ctx.strokeStyle = "#FFCF2E"; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.fillStyle = own ? "#FFCF2E" : "#fff"; if (night > .25) { ctx.shadowColor = own ? "#FFCF2E" : "#FF4F9A"; ctx.shadowBlur = 12; }
+    ctx.fillText(label, x + w / 2, ry + h / 2 - 8);
+    ctx.shadowBlur = 0; ctx.font = '700 11px Rubik, sans-serif'; ctx.fillStyle = own ? "#3DDC84" : "#CDBDEA"; ctx.fillText(sub, x + w / 2, ry + h / 2 + 9);
+    ctx.restore();
+  } else if (!b.sp) {
     ctx.fillStyle = shade(b.roof, -.2); ctx.fillRect(x + w * .62, ry + h * .2, w * .22, h * .2);
     ctx.fillStyle = "#cfcfd8"; ctx.fillRect(x + w * .18, ry + h * .6, 12, 10);
   } else {
@@ -730,10 +770,11 @@ function render(time) {
   // lamps (poles)
   for (const l of lamps) { if (l.x < x0 - 1 || l.x > x1 + 1 || l.y < y0 - 1 || l.y > y1 + 1) continue; ctx.fillStyle = "#2A2533"; ctx.beginPath(); ctx.arc(l.x * TS, l.y * TS, 4, 0, TAU); ctx.fill(); }
   // doors
+  for (const z of BIZ) { const own = S.biz[z.id], d = z.door; ctx.fillStyle = own ? "rgba(61,220,132,.35)" : "rgba(255,79,154,.3)"; ctx.beginPath(); ctx.arc(d.x * TS, d.y * TS, 14, 0, TAU); ctx.fill(); ctx.strokeStyle = own ? "#3DDC84" : "#FF4F9A"; ctx.lineWidth = 2; ctx.stroke(); if (own && own.cash >= 50) { ctx.fillStyle = "#3DDC84"; ctx.font = "16px 'Russo One', sans-serif"; ctx.textAlign = "center"; ctx.fillText("$", d.x * TS, d.y * TS + 6); } }
   for (const k in doors) { const d = doors[k]; ctx.fillStyle = "rgba(255,207,46,.35)"; ctx.beginPath(); ctx.arc(d.x * TS, d.y * TS, 14, 0, TAU); ctx.fill(); ctx.strokeStyle = "#FFCF2E"; ctx.lineWidth = 2; ctx.stroke(); }
   // mission marker under entities
   const tgt = missionTarget();
-  if (tgt && M && M.type !== "police" && tgt !== roleCar()) drawMarker(tgt, time, M.type === "medic" ? "#FF4F5E" : M.type === "courier" ? "#FF8A2A" : "#FFCF2E");
+  if (tgt && M && M.type !== "police" && tgt !== roleCar()) drawMarker(tgt, time, M.type === "medic" ? "#FF4F5E" : M.type === "courier" ? "#FF8A2A" : M.type === "biz" ? "#3DDC84" : "#FFCF2E");
   const inView = o => o.x > x0 - 2 && o.x < x1 + 2 && o.y > y0 - 2 && o.y < y1 + 3;
   const list = [];
   for (const b of buildings) if (b.x + b.w > x0 - 1 && b.x < x1 + 1 && b.y < y1 + 3 && b.y + b.h > y0 - 1) list.push([b.y + b.h, 0, b]);
@@ -797,6 +838,7 @@ function drawMini(time) {
   mctx.clearRect(0, 0, w, h); mctx.drawImage(miniBase, 0, 0, w, MH * 6 * s);
   const k = 6 * s;
   for (const c of npcs) { mctx.fillStyle = c.suspect ? "#FF2E4D" : "rgba(255,255,255,.55)"; mctx.fillRect(c.x * k - 3, c.y * k - 3, 6, 6); }
+  for (const z of BIZ) if (S.biz[z.id]) { mctx.fillStyle = "#FFCF2E"; mctx.fillRect(z.b.x * k, z.b.y * k, z.b.w * k, z.b.h * k); }
   const rc = roleCar(); if (rc) { mctx.fillStyle = "#3DDC84"; mctx.fillRect(rc.x * k - 5, rc.y * k - 5, 10, 10); }
   const t = missionTarget();
   if (t && Math.floor(time * 3) % 2) { mctx.fillStyle = "#FFCF2E"; mctx.beginPath(); mctx.arc(t.x * k, t.y * k, 9, 0, TAU); mctx.fill(); }
@@ -834,6 +876,7 @@ function frame(now) {
     cam.y += (P.y + (P.car ? Math.sin(P.a) * sp * .25 : 0) - cam.y) * Math.min(1, dt * 5);
     cam.z += ((1 - Math.min(.28, sp / 50)) - cam.z) * Math.min(1, dt * 2);
     if (eng) { const on = P.car && !muted; eng.g.gain.value = on ? .035 : 0; eng.o.frequency.value = 45 + sp * 9; }
+    for (const z of BIZ) { const o = S.biz[z.id]; if (o) o.cash = Math.min(o.cash + z.rate * bizMult(o.lvl) * dt / 60, z.rate * bizMult(o.lvl) * 10); }
     saveT += dt; if (saveT > 10) { saveT = 0; save(); }
     hud(now);
   } else if (!playing) {
@@ -897,10 +940,21 @@ function renderPhone() {
   } else if (tab === "garage") {
     $("#phT").textContent = "Гараж";
     B.innerHTML = S.owned.map(k => { const m = MODELS[k]; return `<div class="li"><canvas data-th="${k}" width="128" height="80"></canvas><div class="t"><b>${m.name}</b><small>${m.type}${S.sel === k ? " · выбрана" : ""}</small></div><button class="gb y" type="button" data-call="${k}">Вызвать</button></div>`; }).join("") + '<p class="note">Машина приедет на ближайшую дорогу.</p>';
+  } else if (tab === "biz") {
+    $("#phT").textContent = "Бизнес";
+    const isBoss = S.role === "business", income = BIZ.reduce((s, z) => s + (S.biz[z.id] ? z.rate * bizMult(S.biz[z.id].lvl) : 0), 0);
+    B.innerHTML = (isBoss ? `<p class="note">Доход: $${income.toLocaleString("ru-RU")} в минуту. Выручка копится до 10 минут, потом бизнес ждёт вас.</p>` : `<div class="li"><div class="t"><b>Нужна профессия «Бизнесмен»</b><small>Купить или улучшить дело может только бизнесмен.</small></div><button class="gb y" type="button" data-setrole="business">Стать</button></div>`) +
+      BIZ.map(z => { const o = S.biz[z.id]; const lvl = o ? o.lvl : 0;
+        const info = o ? `Уровень ${lvl + 1} · $${Math.round(z.rate * bizMult(lvl)).toLocaleString("ru-RU")}/мин · в кассе $${Math.floor(o.cash).toLocaleString("ru-RU")}` : `$${z.rate.toLocaleString("ru-RU")}/мин`;
+        let btn;
+        if (!o) btn = `<button class="gb p" type="button" data-bizbuy="${z.id}" ${!isBoss || S.money < z.price ? "disabled" : ""}>$${z.price.toLocaleString("ru-RU")}</button>`;
+        else if (lvl < 2) { const c = upCost(z, lvl); btn = `<button class="gb y" type="button" data-bizup="${z.id}" ${!isBoss || S.money < c ? "disabled" : ""}>Улучшить · $${c.toLocaleString("ru-RU")}</button>`; }
+        else btn = '<button class="gb" disabled type="button">Макс.</button>';
+        return `<div class="li"><div class="t"><b>${z.name}</b><small>${info}</small></div>${btn}</div>`; }).join("");
   } else {
     $("#phT").textContent = "Профиль";
     B.innerHTML = `<div class="li"><div class="t"><b>${S.name}</b><small>${ROLES[S.role].name}</small></div></div>
-      <div class="stat"><span>Деньги</span><b>$${S.money.toLocaleString("ru-RU")}</b><span>Выполнено заданий</span><b>${S.stats.jobs}</b><span>Заработано всего</span><b>$${S.stats.earned.toLocaleString("ru-RU")}</b><span>Проехано</span><b>${S.stats.km} км</b><span>Машин в гараже</span><b>${S.owned.length} из ${SHOP.length}</b></div>
+      <div class="stat"><span>Деньги</span><b>$${S.money.toLocaleString("ru-RU")}</b><span>Выполнено заданий</span><b>${S.stats.jobs}</b><span>Заработано всего</span><b>$${S.stats.earned.toLocaleString("ru-RU")}</b><span>Проехано</span><b>${S.stats.km} км</b><span>Машин в гараже</span><b>${S.owned.length} из ${SHOP.length}</b><span>Бизнесов</span><b>${Object.keys(S.biz).length} из ${BIZ.length}</b></div>
       <button class="ghost" type="button" id="bReset">Начать заново</button>`;
   }
   B.querySelectorAll("canvas[data-th]").forEach(c => { const g = c.getContext("2d"); g.clearRect(0, 0, 128, 80); const m = MODELS[c.dataset.th]; g.save(); g.translate(64, 40); const L = m.len * 48, Wd = m.wid * 48, s = Math.min(1, 110 / L); g.scale(s, s); const gr = g.createLinearGradient(0, -Wd / 2, 0, Wd / 2); gr.addColorStop(0, shade(m.col, .25)); gr.addColorStop(.5, m.col); gr.addColorStop(1, shade(m.col, -.35)); g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(-L / 2 + 3, -Wd / 2 + 4, L, Wd); g.fillStyle = gr; g.beginPath(); g.roundRect ? g.roundRect(-L / 2, -Wd / 2, L, Wd, 9) : g.rect(-L / 2, -Wd / 2, L, Wd); g.fill(); if (!m.bike) { g.fillStyle = "rgba(20,25,40,.85)"; g.fillRect(L * .08, -Wd * .38, L * .2, Wd * .76); g.fillRect(-L * .38, -Wd * .34, L * .14, Wd * .68); } else { g.fillStyle = "#111"; g.beginPath(); g.arc(-2, 0, 7, 0, TAU); g.fill(); } if (m.sport) { g.fillStyle = "#fff"; g.fillRect(-L / 2, -3, L, 2.5); g.fillRect(-L / 2, 1, L, 2.5); } g.restore(); });
@@ -908,6 +962,8 @@ function renderPhone() {
 let resetArm = false;
 $("#phB").addEventListener("click", e => {
   const t = e.target;
+  const bb = t.closest("[data-bizbuy]"); if (bb) { const z = BIZ.find(q => q.id === bb.dataset.bizbuy); if (S.money >= z.price && S.role === "business") { S.money -= z.price; S.biz[z.id] = { lvl: 0, cash: 0 }; save(); cash(); toast(`Куплено: ${z.name}`, true); renderPhone(); } return; }
+  const bu = t.closest("[data-bizup]"); if (bu) { const z = BIZ.find(q => q.id === bu.dataset.bizup), o = S.biz[z.id], c = upCost(z, o.lvl); if (S.money >= c && o.lvl < 2) { S.money -= c; o.lvl++; save(); cash(); toast(`${z.name}: уровень ${o.lvl + 1}`, true); renderPhone(); } return; }
   const r = t.closest("[data-setrole]"); if (r) { setRole(r.dataset.setrole); closePhone(); return; }
   const b = t.closest("[data-buy]"); if (b) { const k = b.dataset.buy, m = MODELS[k]; if (S.money >= m.price) { S.money -= m.price; S.owned.push(k); S.sel = k; save(); cash(); toast(`Куплено: ${m.name}`, true); renderPhone(); } return; }
   const c = t.closest("[data-call]"); if (c) { if (P.car && P.car.kind === "own") { toast("Сначала выйдите из машины", true); return; } S.sel = c.dataset.call; save(); spawnCar(S.sel, "own"); closePhone(); toast(`«${MODELS[S.sel].name}» ждёт на дороге`, true); return; }
