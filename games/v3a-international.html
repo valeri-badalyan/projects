@@ -761,7 +761,7 @@ const CITIES = [
   { id: "tyo", name: "Токио", country: "Япония", flag: "🇯🇵", lat: 35.68, lon: 139.69, seed: 12501, roofs: PAL.asia, tall: 1.55, rain: 0.6, walk: "#a3a3a8", water: "#2f5a78", taxi: "#2b6b3f", slogan: "Неоновые улицы, дрифт и самые вежливые таксисты." },
   { id: "osa", name: "Осака", country: "Япония", flag: "🇯🇵", lat: 34.69, lon: 135.5, seed: 12502, roofs: PAL.asia, tall: 1.25, rain: 0.55, walk: "#a8a6a8", water: "#2f5f7a", taxi: "#2b6b3f", slogan: "Кухня Японии, огни Дотонбори и каналы." },
   { id: "sha", name: "Шанхай", country: "Китай", flag: "🇨🇳", lat: 31.23, lon: 121.47, seed: 12601, roofs: PAL.asia, tall: 1.7, rain: 0.55, walk: "#a8a59f", water: "#3a5a5a", taxi: "#3d8bff", slogan: "Набережная Вайтань и лес небоскрёбов над рекой." },
-  { id: "nve", name: "Нова-Э", country: "Республика V3", flag: "🌾", lat: 43.9, lon: 35.6, seed: 12901, roofs: ["#7a3a2a", "#3f6a4a", "#4a5a7a", "#8a5a3a", "#6a2a2a", "#5a6a3a"], tall: 0.25, rain: 0.8, walk: "#a89a78", grass: "#6f9a4a", water: "#3f6a8a", taxi: "#e8e3d6", slogan: "Деревня с 1890 года: тишина, поля, маленький храм и магазинчик у дороги.",
+  { id: "nve", name: "Нова-Э", country: "Республика V3", flag: "🌾", lat: 43.9, lon: 35.6, seed: 12901, roofs: ["#7a3a2a", "#3f6a4a", "#4a5a7a", "#8a5a3a", "#6a2a2a", "#5a6a3a"], tall: 0.25, rain: 0.8, walk: "#a89a78", grass: "#6f9a4a", water: "#3f6a8a", taxi: "#e8e3d6", slogan: "Деревня с 1890 года: тишина, поля, магазинчик у дороги и магазин сквишей BUTTER.",
     village: true, style: "village", sea: [], land: "#7a9a4a", bus: "#e8b923", lms: [], food: ["Парное молоко с пирожком", "МП"], traffic: ["compact", "van", "compact", "sedan"] },
   { id: "tms", name: "Тумосиз", country: "Цифровая республика", flag: "💾", lat: 1.3, lon: 103.8, seed: 13001, roofs: ["#0c1828", "#10202e", "#081420", "#142438", "#0a1a30"], tall: 1.45, rain: 0.2, walk: "#132235", grass: "#0f2e2e", water: "#0a4a6a", taxi: "#3dd8ff", slogan: "Цифровой город: с неба падает код, над улицами летают компьютеры, а жители — материнские платы.",
     digital: true, glowDay: true, via: "pc", style: "digital", lang: "en", river: "Поток данных", sea: [], land: "#0a1828", bus: "#3dd8ff", stadium: "Арена Байтов", ring: { col: "#0c1828", glow: "#3dd8ff" }, food: ["Байт-бургер с чипсетами", "BB"], lms: ["server", "cpu", "datacloud"], back: ["codefall", "flypcs"], tree: "pixel", sky: ["#14305a", "#2a1a5a", "#02060f"], traffic: ["sport", "sport", "compact", "ters", "sedan", "taxi", "van"] },
@@ -1636,20 +1636,32 @@ const LMS = {
       for (let x = 20; x <= 236; x += 12) B.box("#8a6a40", x, 200, 2, 2, 16); for (const y of [5, 10, 14]) B.box("#a8804a", 128, 200, 220, 1.4, 1.4, y);
       for (const x of [40, 60, 210, 228]) { B.box("#4a8a2a", x, 180, 1.4, 1.4, 24); B.cyl("#6a3a1a", x, 180, 3, 3, 1.4, 24, 12).rotation.x = Math.PI / 2 - 0.3; for (let k = 0; k < 8; k++) B.sph("#ffd23d", x + Math.cos(k * 0.8) * 4.5, 180 + 0.6, 1.8, 24.6 + Math.sin(k * 0.8) * 4.5); }
     } },
-  vtemple: { name: "Храм Нова-Э", info: "маленький храм, построен в 1890 году вместе с деревней", fill: GRASS_T(), solid: [[1, 1, 2, 2]], mm: "#f2efe6", base: "#7a8a5a", h: 150,
-    ground(g, b) { g.fillStyle = "#b8a888"; g.fillRect(b.x + 116, b.y + 192, 24, 64); g.strokeStyle = "#5a4a3a"; g.lineWidth = 3; g.strokeRect(b.x + 16, b.y + 16, 224, 224); },
-    d2(Q) { Q.box(128, 140, 64, 90, 46, "#3f7a5a", "#f2efe6"); Q.box(128, 92, 34, 34, 70, "#3f7a5a", "#f2efe6"); Q.cyl(128, 140, 10, 76, GOLD, "#f2efe6", 46); Q.cyl(128, 92, 6, 108, GOLD, "#f2efe6", 70); },
+  vbutter: { name: "Магазин сквишей BUTTER", info: "мягкие игрушки-антистрессы: сквиши, поп-иты и слаймы", fill: GRASS_T(), solid: [[1, 1, 2, 2]], mm: "#ffe08a", base: "#e8c860",
+    gen(o) { places.butter = { x: o.ix * T + 128, y: o.iy * T + 214 }; places.butterSq = { x: o.ix * T + 128, y: o.iy * T + 200 }; },
+    ground(g, b) { g.fillStyle = "#f4e2b0"; g.fillRect(b.x + 104, b.y + 190, 48, 50); g.fillStyle = "#ffc8dd"; for (let i = 0; i < 10; i++) { g.beginPath(); g.arc(b.x + 30 + i * 22, b.y + 236, 5, 0, TAU); g.fill(); } },
+    d2(Q) { Q.box(128, 128, 120, 116, 40, "#ffe08a", "#e8c860"); Q.box(128, 128, 126, 122, 46, "#fff4d0", "#e8c860", 40); Q.box(128, 128, 60, 30, 70, "#f2c27a", "#c89a50", 46); },
     d3(B) {
-      const W = B.M("#f2efe6"), G = "#3f7a5a", gold = B.M(GOLD, { glow: "#ffcc55" }), win = B.M("#3a4a5a", { glow: "#ffd89a" });
-      B.box(W, 128, 140, 60, 86, 44);
-      for (const z of [116, 140, 164]) for (const x of [97.6, 158.4]) { B.box(win, x, z, 1.2, 8, 16, 16); B.sph(win, x, z, 4, 32, 0.15, 1, 1); }
-      B.box(win, 128, 77.4, 6, 1, 10, 50); B.gable(G, 128, 140, 64, 90, 22, 44, false);
-      B.cyl("#f2efe6", 128, 150, 11, 11, 14, 54, 12); B.onion(gold, 128, 150, 9, 68, gold);
-      B.box(W, 128, 92, 30, 30, 70); B.box(B.M("#2a2620"), 128, 92, 31, 18, 12, 52); B.sph(B.M("#c8a040"), 128, 92, 4, 56, 1, 1.2, 1);
-      B.pyr(G, 128, 92, 32, 32, 30, 70); B.onion(gold, 128, 92, 5, 98, gold);
-      B.box(B.M("#5a3a24"), 128, 76.8, 12, 1, 22, 0);
-      B.plane(B.M("#ffffff", { map: B.X.txt("1890", "#3a3020", "#e8dcc0", 256, 96, 70) }), 128, 76.6, 16, 6, 26, 0);
-      for (let i = 0; i < 6; i++) B.cone("#2f5a2f", 40 + (i % 3) * 88, 40 + Math.floor(i / 3) * 176, 12, 40, 0, 8);
+      const walls = B.M("#ffe8a0", { map: B.X.win("deco"), glow: "#ffd89a", emap: B.X.lit() }), cream = B.M("#fff4d0");
+      B.box(walls, 128, 128, 120, 116, 40, 0, 0, 64); B.box(cream, 128, 128, 126, 122, 4, 40);
+      // striped awning over a big shop window
+      const aw = B.X.ct("butterAwn", 64, 32, (c) => { for (let x = 0; x < 64; x += 16) { c.fillStyle = (x / 16) % 2 ? "#ffffff" : "#ffb8d0"; c.fillRect(x, 0, 16, 32); } });
+      const roof = new B.THREE.Mesh(new B.THREE.PlaneGeometry(110, 26), B.M("#ffffff", { map: aw, ds: true })); roof.rotation.x = -Math.PI / 2 + 0.45; roof.position.set(128, 30, 196); B.g.add(roof);
+      B.box(B.M("#cfeaf8", { glow: "#fff0d0" }), 106, 186.6, 50, 1, 20, 6); B.box("#e8c860", 106, 186.8, 52, 1.2, 2, 5);
+      B.box(B.M("#ff9ac0"), 160, 186.6, 18, 1.2, 26, 0); B.box("#c9a14a", 166, 187.4, 1.2, 1, 1.2, 12);
+      // squishies in the shop window
+      B.sph("#f2c89a", 92, 182, 6, 10, 1, 0.6, 1); B.sph("#ff8fab", 92, 182, 5.5, 12, 1, 0.35, 1);
+      B.sph("#fff8fb", 108, 182, 6, 12); B.sph("#ffafcc", 122, 182, 4.5, 10, 1, 1.1, 1);
+      // the big BUTTER sign and a giant squishy toast with butter on the roof
+      B.plane(B.M("#ffffff", { map: B.X.txt("BUTTER", "#ff6fa8", "#fff4d0", 512, 128, 92) }), 128, 189, 90, 18, 40, 0);
+      const toast = new B.THREE.Group(); toast.position.set(128, 44, 128); B.g.add(toast);
+      const crust = new B.THREE.Mesh(B.K.BOX, B.M("#c8864a")); crust.scale.set(56, 12, 50); crust.position.y = 6; toast.add(crust);
+      const bread = new B.THREE.Mesh(B.K.BOX, B.M("#f6d8a0")); bread.scale.set(50, 12.4, 44); bread.position.y = 6; toast.add(bread);
+      for (const z of [-15, 15]) { const top = new B.THREE.Mesh(B.K.SPH, B.M("#f6d8a0")); top.scale.set(28, 10, 10); top.position.set(0, 12, z * 0.6); toast.add(top); }
+      const butter = new B.THREE.Mesh(B.K.BOX, B.M("#ffe066", { glow: "#ffd23d" })); butter.scale.set(18, 5, 14); butter.position.y = 15; toast.add(butter);
+      for (const x of [-8, 8]) { const eye = new B.THREE.Mesh(B.K.SPH, B.M("#3a2a2a")); eye.scale.setScalar(2.2); eye.position.set(x, 7, 22.4); toast.add(eye); }
+      const smile = B.torus("#3a2a2a", 0, 0, 3, 0.6, 0, 0, 0, Math.PI, 10); toast.add(smile); smile.position.set(0, 3, 22.6); smile.rotation.z = Math.PI;
+      B.anim((t) => { const s = squashOf(places.butterSq); toast.scale.set(1 + s * 0.4, 1 - s + Math.sin(t * 1.5) * 0.03, 1 + s * 0.4); });
+      for (let i = 0; i < 4; i++) B.sph(["#ffc8dd", "#bde0fe", "#c8f7c5", "#fff1a8"][i], i < 2 ? 40 : 216, i % 2 ? 60 : 196, 9, 9, 1, 0.8, 1);
     } },
   server: { name: "Главный Сервер", info: "здесь хранится весь Тумосиз — 9 000 000 терабайт", fill: PLAZA_T(), solid: [[1, 1, 2, 2]], mm: "#3dd8ff", h: 520, nofog: true,
     ground(g, b) { g.strokeStyle = "rgba(61,216,255,.6)"; g.lineWidth = 3; for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8; g.beginPath(); g.moveTo(b.x + 128 + Math.cos(a) * 70, b.y + 128 + Math.sin(a) * 70); g.lineTo(b.x + 128 + Math.cos(a) * 125, b.y + 128 + Math.sin(a) * 125); g.stroke(); } },
@@ -2690,7 +2702,7 @@ function updSquish() {
   for (const q of places.sq || []) if (Math.hypot(P.x - q.x, P.y - q.y) < (q.r || 90) && now - (q.t || -9) > 1.3) { q.t = now; squishSound(q.k || 1); }
 }
 // how squashed a toy is right now: 0 = round, up to ~0.35 = squeezed, with a springy wobble back
-function squashOf(q) { const d = now - (q && q.t != null ? q.t : -99); return d > 2 ? 0 : 0.35 * Math.exp(-d * 3.2) * Math.cos(d * 13); }
+function squashOf(q) { if (!q) return 0; const d = now - (q && q.t != null ? q.t : -99); return d > 2 ? 0 : 0.35 * Math.exp(-d * 3.2) * Math.cos(d * 13); }
 /* ===== Sadograd: grow your own garden ===== */
 const GSEEDS = [
   { id: "carrot", name: "Морковь", e: "🥕", price: 10, grow: 30, sell: 28, col: "#ff8a2a", leaf: "#4aa83a" },
@@ -3477,7 +3489,7 @@ if (CITY.shuffle) for (const half of [[0, 1, 2], [3, 4, 5]]) {
 }
 placeLandmarks();
 // the village: a bus station, a little temple, a small shop — everything else is fields and wooden houses
-if (CITY.village) { for (const k in SPECIAL) delete SPECIAL[k]; Object.assign(SPECIAL, { "2,2": "plaza", "3,2": "lm:vtemple", "2,1": "vshop", "1,2": "lm:vhut" }); }
+if (CITY.village) { for (const k in SPECIAL) delete SPECIAL[k]; Object.assign(SPECIAL, { "2,2": "plaza", "3,2": "lm:vbutter", "2,1": "vshop", "1,2": "lm:vhut" }); }
 for (let by = 0; by < 6; by++) for (let bx = 0; bx < 6; bx++) {
   const x0 = bx * 8 + 2, y0 = by * 8 + 2, ix = x0 + 1, iy = y0 + 1;
   const kind = SPECIAL[bx + "," + by] || "city";
@@ -4154,12 +4166,18 @@ Object.assign(ITEMS, {
   pc_cpu: { name: "Процессор V3 i9", col: "#c0c4cc", g: "CPU", heal: 100 }, pc_gpu: { name: "Видеокарта RTX-V", col: "#5fff8a", g: "GPU", boost: 30 },
   pc_mb: { name: "Материнская плата", col: "#1f6b3a", g: "MB", heal: 100, boost: 20 },
 });
+const BUTTER_TOYS = [
+  ["sq_toast", "Сквиш-тост с маслом", "🍞", 12, 1.1], ["sq_bun", "Булочка BUTTER", "🧈", 30, 1], ["sq_donut", "Сквиш-пончик", "🍩", 15, 1.2],
+  ["sq_cat", "Сквиш-котик", "🐱", 25, 0.9], ["sq_straw", "Сквиш-клубника", "🍓", 10, 1.4], ["sq_popit", "Поп-ит", "🟣", 8, 1.6], ["sq_slime", "Слайм в баночке", "🟢", 6, 0.7],
+];
+for (const [id, name, g, , k] of BUTTER_TOYS) ITEMS[id] = { name, col: "#ffc8dd", g, heal: 10, toy: true, k };
 Object.assign(ITEMS, { df_choc: { name: "Шоколад Duty Free", col: "#8a5a3a", g: "DF", heal: 25 }, df_coffee: { name: "Кофе в дорогу", col: "#6a4a2a", g: "☕", boost: 25 }, df_sand: { name: "Сэндвич из терминала", col: "#e8c95d", g: "СВ", heal: 40 } });
 const inv = () => save.inv || (save.inv = {});
 function invAdd(id, n = 1) { inv()[id] = (inv()[id] || 0) + n; }
 function itemInfo(it) { return [it.heal ? (it.heal >= 100 ? "полное здоровье" : "+" + it.heal + " здоровья") : "", it.boost ? "быстрый бег " + it.boost + " с" : ""].filter(Boolean).join(", "); }
 function useItem(id) {
   const it = ITEMS[id]; if (!it || !inv()[id]) return;
+  if (it.toy) { player.hp = Math.min(100, player.hp + (it.heal || 0)); squishSound(it.k || 1); toast("🧸 Сжал «" + it.name + "»: пфф… стресс ушёл · здоровье " + Math.round(player.hp), 2); writeSave(); renderInv(); updHud(); return; }
   if (--inv()[id] <= 0) delete inv()[id];
   if (it.heal) player.hp = Math.min(100, player.hp + it.heal);
   if (it.boost) player.boost = Math.max(player.boost || 0, it.boost);
@@ -4191,7 +4209,7 @@ function renderInv() {
       const it = ITEMS[id], card = invEl("div", "inv-item");
       const ic = invEl("span", "inv-ic", it.g); ic.style.setProperty("--ic", it.col);
       const nm = invEl("span", "inv-name", it.name + " ×" + inv()[id]); nm.appendChild(invEl("small", null, itemInfo(it)));
-      const b = invEl("button", null, id === "medkit" ? "Использовать" : it.boost && !it.heal ? "Выпить" : "Съесть"); b.type = "button"; b.id = "use-" + id; b.addEventListener("click", () => useItem(id));
+      const b = invEl("button", null, it.toy ? "Сжать" : id === "medkit" ? "Использовать" : it.boost && !it.heal ? "Выпить" : "Съесть"); b.type = "button"; b.id = "use-" + id; b.addEventListener("click", () => useItem(id));
       card.append(ic, nm, b); grid.appendChild(card);
     }
     box.appendChild(grid);
@@ -5517,6 +5535,9 @@ function buy(sh, it) {
 for (const sh of SHOPS) if (sh.items) sh.bonus = SHOP_BONUS;
 if (CITY.village) for (let i = SHOPS.length - 1; i >= 0; i--) if (!["air", "food", "home"].includes(SHOPS[i].id)) SHOPS.splice(i, 1);
 if (places.liftDoor) SHOPS.push({ id: "lift", col: "#ffd23d", hex: 0xffd23d, label: "⇧", at: () => places.liftDoor, open: () => openLift() });
+if (places.butter) SHOPS.push({ id: "butter", who: "Магазин сквишей BUTTER · Нова-Э", title: "Сквиши BUTTER", col: "#ff9ac0", hex: 0xff9ac0, label: "B", at: () => places.butter, bonus: 0,
+  note: "Мягкие игрушки-антистрессы. Сквиши не кончаются: сжимай их из сумки сколько хочешь — каждый раз +10 здоровья и мягкое «пфф».",
+  items: BUTTER_TOYS.map(([id, name, g, price]) => ({ id, name: g + " " + name, info: "сжимай сколько хочешь", price, bag: true, act: () => invAdd(id) })) });
 if (places.popit) SHOPS.push({ id: "popit", col: "#c8a8f0", hex: 0xc8a8f0, label: "●", at: () => places.popit, open: () => openPopit() });
 if (places.plot) SHOPS.push({ id: "plot", col: "#8a5a2a", hex: 0x8a5a2a, label: "🌱", at: () => places.plot, open: () => openGarden() });
 if (places.marketStall) SHOPS.push({ id: "market", col: "#ffd23d", hex: 0xffd23d, label: "$", at: () => places.marketStall, open: () => sellHarvest() });
@@ -6693,6 +6714,7 @@ function update(dt) {
   if (money < 0) settleCard();
   if (CITY.zone && started) updZone(dt);
   if (CITY.squish && started) updSquish();
+  if (places.butterSq && started) { const P = player.inCar || player, q = places.butterSq; if (Math.hypot(P.x - q.x, P.y - q.y) < 110 && now - (q.t || -9) > 1.3) { q.t = now; squishSound(1.2); } }
   if (CITY.id === "tac" && started && !tacInit && !player.dead) { tacInit = true; tacStart(); }
   if (CITY.id === "tac" && started && !player.dead && !indoor) { player.ammo.pistol = Math.max(player.ammo.pistol, 30); player.ammo.smg = Math.max(player.ammo.smg, 60); } // the war never runs out of ammo
   if (RD) updRound(dt);
