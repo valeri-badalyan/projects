@@ -1,0 +1,925 @@
+<title>Sunset City</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+/* Layout: full-screen top-down city canvas; HUD floats over it (money and role top-left, minimap top-right, joystick and action buttons at the bottom); start screen and phone are overlays. Single sunset look by choice. */
+:root {
+  --ink: #140A24;
+  --panel: rgba(22, 11, 40, .88);
+  --line: rgba(255, 255, 255, .16);
+  --fg: #FFFFFF;
+  --muted: #CDBDEA;
+  --sun: #FFCF2E;
+  --pink: #FF4F9A;
+  --violet: #8B3DFF;
+  --green: #3DDC84;
+  --display: "Russo One", "Arial Black", Impact, sans-serif;
+  --body: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; background: var(--ink); color: var(--fg); overflow: hidden; font-family: var(--body); -webkit-user-select: none; user-select: none; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* HUD */
+.hud { position: fixed; z-index: 3; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.tl { top: max(10px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.pill { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px; font-weight: 700; backdrop-filter: blur(6px); }
+.money { font-family: var(--display); font-size: 22px; color: var(--green); font-variant-numeric: tabular-nums; }
+.role { font-size: 13px; color: var(--muted); }
+.role b { color: var(--sun); }
+.clock { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tr { top: max(10px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+#mini { width: 150px; height: 132px; border-radius: 14px; border: 2px solid var(--line); background: #0c0618; display: block; }
+.tr-row { display: flex; gap: 8px; }
+.ib { width: 46px; height: 46px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); display: grid; place-items: center; font-family: var(--display); font-size: 13px; }
+.ib svg { width: 22px; height: 22px; }
+.mission { top: max(10px, env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); max-width: min(440px, calc(100% - 360px)); background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--sun); border-radius: 12px; padding: 8px 14px; font-size: 14px; line-height: 1.35; }
+.mission b { display: block; font-family: var(--display); font-weight: 400; color: var(--sun); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.speedo { bottom: max(16px, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); text-align: center; font-family: var(--display); line-height: 1; text-shadow: 0 2px 0 #000; }
+.speedo span { font-size: 40px; font-variant-numeric: tabular-nums; }
+.speedo small { display: block; font-family: var(--body); font-size: 12px; color: var(--muted); margin-top: 2px; }
+.br { bottom: max(18px, env(safe-area-inset-bottom, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: auto auto; gap: 12px; align-items: end; }
+.act { width: 84px; height: 84px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); background: radial-gradient(circle at 40% 35%, #FF7BB5, var(--pink)); font-family: var(--display); font-size: 14px; box-shadow: 0 6px 0 rgba(0,0,0,.4); text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+.act.sec { width: 64px; height: 64px; background: radial-gradient(circle at 40% 35%, #4b3a8a, #2a1f55); font-size: 12px; }
+.act:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+.hint { bottom: max(14px, env(safe-area-inset-bottom, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); font-size: 12px; color: var(--muted); background: var(--panel); border-radius: 10px; padding: 8px 12px; line-height: 1.5; max-width: 300px; }
+.hint kbd { font-family: var(--body); font-weight: 700; color: var(--fg); background: rgba(255,255,255,.12); padding: 0 5px; border-radius: 4px; }
+.joy { position: fixed; z-index: 2; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(20,10,36,.35); pointer-events: none; }
+.joy i { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.8); }
+.toast { position: fixed; z-index: 6; left: 50%; top: 32%; transform: translate(-50%, 0) scale(.9); font-family: var(--display); font-size: 34px; color: var(--green); text-shadow: 0 3px 0 #000, 0 0 20px rgba(0,0,0,.5); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; text-align: center; max-width: calc(100% - 32px); }
+.toast.small { font-size: 20px; color: var(--fg); }
+.toast.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.coarse .hint { display: none; }
+body:not(.coarse) .act.sec.touch-only { display: none; }
+
+/* Overlays */
+.ov { position: fixed; inset: 0; z-index: 8; overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding-block: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.start { background: linear-gradient(180deg, rgba(40,10,70,.55), rgba(20,8,40,.92) 60%); }
+.card { width: min(760px, 100%); margin: auto; display: flex; flex-direction: column; gap: 16px; }
+.logo { text-align: center; font-family: var(--display); line-height: .9; }
+.logo h1 { margin: 0; font-weight: 400; font-size: clamp(48px, 11vw, 96px); background: linear-gradient(180deg, #FFE36B, #FF8A3D 55%, #FF4F9A); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 4px 0 #3A0E4A); }
+.logo p { margin: 8px 0 0; color: var(--muted); font-family: var(--body); font-size: 16px; }
+.banner { align-self: center; background: var(--sun); color: #1A0A00; font-family: var(--display); font-size: clamp(20px, 4vw, 30px); padding: 8px 26px; transform: skewX(-10deg); box-shadow: 0 5px 0 #A06A00; }
+.banner span { display: inline-block; transform: skewX(10deg); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.panel h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 18px; letter-spacing: .02em; }
+.field { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.field input { flex: 1; min-width: 180px; height: 48px; border-radius: 12px; border: 1px solid var(--line); background: #0d0619; color: var(--fg); font: 500 17px var(--body); padding: 0 14px; }
+.sw { display: flex; gap: 8px; flex-wrap: wrap; }
+.sw button { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; background: var(--c); }
+.sw button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--violet); }
+.roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.rc { text-align: left; background: #1d1036; border: 2px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rc b { font-family: var(--display); font-weight: 400; font-size: 17px; }
+.rc small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.rc em { font-style: normal; color: var(--green); font-weight: 700; font-size: 13px; }
+.rc[aria-pressed="true"] { border-color: var(--sun); background: #2a1748; }
+.big { align-self: center; font-family: var(--display); font-size: 26px; padding: 14px 54px; border-radius: 16px; border: 0; background: linear-gradient(180deg, #FFE36B, #FFB01F); color: #2A1300; box-shadow: 0 6px 0 #A86A00; }
+.big:active { transform: translateY(3px); box-shadow: 0 3px 0 #A86A00; }
+.row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; color: var(--muted); }
+.note { color: var(--muted); font-size: 13px; text-align: center; margin: 0; }
+
+.phone { background: rgba(10, 4, 22, .6); align-items: center; }
+.ph { width: min(420px, 100%); max-height: 100%; display: flex; flex-direction: column; background: linear-gradient(180deg, #2a1550, #160b2c); border: 3px solid #000; border-radius: 34px; box-shadow: 0 0 0 2px #3b2a66, 0 20px 50px rgba(0,0,0,.6); overflow: hidden; margin: auto; }
+.ph header { display: flex; align-items: center; gap: 10px; padding: 16px 18px 10px; }
+.ph header h2 { flex: 1; margin: 0; font-family: var(--display); font-weight: 400; font-size: 20px; }
+.x { width: 40px; height: 40px; border-radius: 12px; border: 0; background: rgba(255,255,255,.12); font-size: 20px; }
+.tabs { display: flex; gap: 6px; padding: 0 14px 10px; overflow-x: auto; scrollbar-width: none; }
+.tabs button { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 7px 14px; font-weight: 500; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--sun); color: #1A0A00; border-color: var(--sun); }
+.phb { padding: 4px 14px 18px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.li { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.li .t { flex: 1; min-width: 0; }
+.li .t b { display: block; font-family: var(--display); font-weight: 400; font-size: 16px; }
+.li .t small { color: var(--muted); font-size: 12.5px; line-height: 1.35; display: block; }
+.li canvas { width: 64px; height: 40px; flex: none; }
+.gb { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; background: var(--green); color: #062812; white-space: nowrap; }
+.gb.y { background: var(--sun); color: #1A0A00; }
+.gb.p { background: var(--pink); color: #fff; }
+.gb[disabled] { background: rgba(255,255,255,.12); color: var(--muted); cursor: default; }
+.stat { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; }
+.stat span { color: var(--muted); }
+.stat b { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .mission { top: auto; bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 100px); max-width: calc(100% - 32px); font-size: 13px; }
+  #mini { width: 112px; height: 98px; }
+  .money { font-size: 19px; }
+  .act { width: 74px; height: 74px; }
+  .act.sec { width: 56px; height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+
+<canvas id="cv"></canvas>
+
+<div class="hud tl" id="hudTL" hidden>
+  <div class="pill money" id="hMoney">$0</div>
+  <div class="pill role">Роль: <b id="hRole">—</b></div>
+  <div class="pill clock" id="hClock">18:00</div>
+</div>
+<div class="hud mission" id="hMission" hidden><b id="hMT">Задание</b><span id="hMX"></span></div>
+<div class="hud tr" id="hudTR" hidden>
+  <canvas id="mini" width="300" height="264" aria-label="Мини-карта"></canvas>
+  <div class="tr-row">
+    <button class="ib" id="bSound" type="button" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="sndWave" d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg></button>
+    <button class="ib" id="bPhone" type="button" aria-label="Телефон" title="Телефон (Tab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg></button>
+  </div>
+</div>
+<div class="hud speedo" id="hSpeed" hidden><span id="hKmh">0</span><small>км/ч</small></div>
+<div class="hud br" id="hudBR" hidden>
+  <button class="act sec touch-only" id="bHorn" type="button">Сигнал</button>
+  <button class="act sec touch-only" id="bBrake" type="button">Тормоз</button>
+  <span></span>
+  <button class="act" id="bAct" type="button">Сесть</button>
+</div>
+<div class="hud hint" id="hHint" hidden><kbd>WASD</kbd> движение · <kbd>E</kbd> сесть / выйти / войти · <kbd>Пробел</kbd> тормоз · <kbd>H</kbd> сигнал · <kbd>Tab</kbd> телефон</div>
+<div class="joy" id="joy" hidden><i id="joyK"></i></div>
+<div class="toast" id="toast"></div>
+
+<div class="ov start" id="start">
+  <div class="card">
+    <div class="logo"><h1>SUNSET CITY</h1><p>Открытый город у океана: машины, работа и своя история</p></div>
+    <div class="banner"><span>ВЫБЕРИ СВОЮ РОЛЬ!</span></div>
+    <div class="panel" id="contBox" hidden>
+      <h2 id="contT">С возвращением!</h2>
+      <div class="row"><button class="big" id="bCont" type="button">Продолжить</button><button class="ghost" id="bNew" type="button">Новый персонаж</button></div>
+    </div>
+    <div id="newBox" style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel">
+        <h2>Персонаж</h2>
+        <div class="field"><input id="nm" maxlength="16" placeholder="Имя персонажа" autocomplete="off" aria-label="Имя персонажа"><div class="sw" id="sw"></div></div>
+      </div>
+      <div class="panel">
+        <h2>Работа</h2>
+        <div class="roles" id="roles"></div>
+      </div>
+      <button class="big" id="bPlay" type="button">Играть</button>
+    </div>
+    <p class="note">Одиночная игра. Прогресс сохраняется в этом браузере.</p>
+  </div>
+</div>
+
+<div class="ov phone" id="phone" hidden>
+  <div class="ph" role="dialog" aria-modal="true" aria-labelledby="phT">
+    <header><h2 id="phT">Телефон</h2><button class="x" id="phX" type="button" aria-label="Закрыть">✕</button></header>
+    <nav class="tabs" role="tablist" id="phTabs">
+      <button role="tab" data-tab="job" type="button">Работа</button>
+      <button role="tab" data-tab="shop" type="button">Автосалон</button>
+      <button role="tab" data-tab="garage" type="button">Гараж</button>
+      <button role="tab" data-tab="me" type="button">Профиль</button>
+    </nav>
+    <div class="phb" id="phB"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const cv = $("#cv"), ctx = cv.getContext("2d");
+const lightCv = document.createElement("canvas"), lctx = lightCv.getContext("2d");
+const mini = $("#mini"), mctx = mini.getContext("2d");
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const coarse = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+if (coarse) document.body.classList.add("coarse");
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+};
+
+/* ============ World ============ */
+const TS = 48, MW = 48, MH = 42;
+const GRASS = 0, ROAD = 1, WALK = 2, BUILD = 3, SAND = 4, WATER = 5, PARK = 6;
+const map = new Uint8Array(MW * MH);
+const tileAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? WATER : map[(y | 0) * MW + (x | 0)];
+const solid = (x, y) => { const t = tileAt(x, y); return t === BUILD || t === WATER; };
+let seed = 20261128; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const SPECIAL = {
+  "2,2": { id: "job", name: "ЦЕНТР ЗАНЯТОСТИ", roof: "#FFCF2E", wall: "#B8860B" },
+  "3,1": { id: "cars", name: "АВТОСАЛОН", roof: "#FF4F9A", wall: "#A3245E" },
+  "1,3": { id: "hosp", name: "БОЛЬНИЦА", roof: "#F2F2F2", wall: "#A9A9B8" },
+  "3,3": { id: "police", name: "ПОЛИЦИЯ", roof: "#3B6CFF", wall: "#1F3B99" },
+  "0,4": { id: "depot", name: "СКЛАД", roof: "#C98A3C", wall: "#7E5320" },
+};
+const PARKS = new Set(["0,1", "4,4", "2,0", "4,2"]);
+const ROOFS = ["#7D5BA6", "#4F6D8F", "#A8576B", "#5D8A7A", "#B0835A", "#6A6F86", "#8F4F7D", "#3F7F8F", "#C0646C", "#5A7FB0"];
+const buildings = [], trees = [], doors = {}, lamps = [], walkTiles = [];
+function genMap() {
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    let t;
+    if (x >= 44) t = WATER;
+    else if (x >= 42) t = SAND;
+    else if (x % 8 < 2 || y % 8 < 2) t = ROAD;
+    else {
+      const m = x % 8, n = y % 8;
+      if (m === 2 || m === 7 || n === 2 || n === 7) t = WALK;
+      else t = PARKS.has(Math.floor(x / 8) + "," + Math.floor(y / 8)) ? PARK : BUILD;
+    }
+    map[y * MW + x] = t;
+    if (t === WALK) walkTiles.push({ x: x + .5, y: y + .5 });
+  }
+  const mk = (x, y, w, h, ht, roof, sp) => buildings.push({ x: x + .08, y: y + .08, w: w - .16, h: h - .16, ht, roof, sp, win: Math.floor(rnd() * 1e6) });
+  for (let by = 0; by < 5; by++) for (let bx = 0; bx < 5; bx++) {
+    const k = bx + "," + by, x0 = bx * 8 + 3, y0 = by * 8 + 3;
+    if (PARKS.has(k)) { for (let i = 0; i < 7; i++) trees.push({ x: x0 + .5 + rnd() * 3, y: y0 + .5 + rnd() * 3, s: .7 + rnd() * .5, kind: rnd() < .5 ? "palm" : "tree" }); continue; }
+    const sp = SPECIAL[k];
+    if (sp) { mk(x0, y0, 4, 4, 1.1, sp.roof, sp); doors[sp.id] = { x: bx * 8 + 5, y: by * 8 + 7.5, name: sp.name, id: sp.id }; continue; }
+    const r = rnd(), col = () => ROOFS[Math.floor(rnd() * ROOFS.length)];
+    if (r < .3) mk(x0, y0, 4, 4, .9 + rnd() * 1.6, col());
+    else if (r < .65) { mk(x0, y0, 4, 2, .5 + rnd() * .9, col()); mk(x0, y0 + 2, 4, 2, .5 + rnd() * 1.2, col()); }
+    else { mk(x0, y0, 2, 2, .4 + rnd() * .8, col()); mk(x0 + 2, y0, 2, 2, .4 + rnd() * .8, col()); mk(x0, y0 + 2, 2, 2, .4 + rnd() * .9, col()); mk(x0 + 2, y0 + 2, 2, 2, .4 + rnd() * .9, col()); }
+  }
+  for (let y = 1; y < MH; y += 2) trees.push({ x: 42.6 + (y % 4 === 1 ? 0 : .9), y: y + .2, s: 1 + rnd() * .3, kind: "palm" });
+  for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) lamps.push({ x: k * 8 + 2.2, y: j * 8 + 2.2 }, { x: k * 8 + 7.8, y: j * 8 + 7.8 });
+}
+genMap();
+
+/* ============ Models, roles, save ============ */
+const MODELS = {
+  kometa: { name: "Комета", type: "Седан", price: 0, max: 9, acc: 6, col: "#E94F4F", len: 1.55, wid: .8 },
+  briz: { name: "Бриз", type: "Хэтчбек", price: 3000, max: 10, acc: 7.5, col: "#36C2FF", len: 1.35, wid: .78 },
+  molniya: { name: "Молния", type: "Мотоцикл", price: 6000, max: 13, acc: 11, col: "#FFCF2E", len: 1.0, wid: .42, bike: true },
+  grizli: { name: "Гризли", type: "Внедорожник", price: 12000, max: 10.5, acc: 6.5, col: "#5C8A3E", len: 1.7, wid: .92 },
+  tornado: { name: "Торнадо", type: "Спорткар", price: 25000, max: 15, acc: 11, col: "#FF4F9A", len: 1.6, wid: .8, sport: true },
+  lux: { name: "Люкс", type: "Лимузин", price: 45000, max: 12.5, acc: 7.5, col: "#1B1B22", len: 2.25, wid: .86 },
+  taxi: { name: "Такси", max: 10.5, acc: 7.5, col: "#FFCF2E", len: 1.55, wid: .8, job: "taxi" },
+  scooter: { name: "Скутер", max: 9, acc: 9, col: "#FF8A2A", len: .95, wid: .42, bike: true, job: "courier" },
+  ambu: { name: "Скорая", max: 11.5, acc: 7.5, col: "#F4F4F4", len: 1.85, wid: .9, job: "medic" },
+  police: { name: "Патруль", max: 13.5, acc: 9.5, col: "#1D2B5A", len: 1.6, wid: .8, job: "police" },
+  npc: { max: 6, acc: 4, len: 1.5, wid: .78 },
+};
+const SHOP = ["kometa", "briz", "molniya", "grizli", "tornado", "lux"];
+const ROLES = {
+  none: { name: "Житель", text: "Свободно катайтесь по городу. Работу можно выбрать в телефоне.", pay: "" },
+  taxi: { name: "Таксист", car: "taxi", text: "Подвозите жителей. Чем дальше поездка, тем выше оплата.", pay: "120–450 $" },
+  courier: { name: "Курьер", car: "scooter", text: "Забирайте посылки на складе и развозите по адресам на время.", pay: "до 160 $ за посылку" },
+  medic: { name: "Медик", car: "ambu", text: "Приезжайте на вызов, оказывайте помощь и везите в больницу.", pay: "320 $" },
+  police: { name: "Полицейский", car: "police", text: "Догоняйте нарушителей: три касания бампером, и он остановлен.", pay: "380 $" },
+};
+const OUTFITS = ["#FF4F9A", "#36C2FF", "#FFCF2E", "#3DDC84", "#8B3DFF", "#FF8A2A", "#F4F4F4", "#222"];
+const DEF = { name: "", color: 0, money: 500, role: "none", owned: ["kometa"], sel: "kometa", stats: { jobs: 0, earned: 0, km: 0 } };
+let S = Object.assign({}, DEF, store.get("sunset-save", {}));
+S.stats = Object.assign({}, DEF.stats, S.stats || {});
+const save = () => store.set("sunset-save", S);
+
+/* ============ Entities ============ */
+const D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const LANE = [1.5, .5, .5, 1.5];
+const P = { x: 21, y: 24.4, a: Math.PI / 2, car: null, walk: 0, kmAcc: 0 };
+const cars = [];      // cars the player can use
+const npcs = [];      // traffic
+const peds = [];
+const NPC_COLS = ["#E9E2D0", "#4A4F5A", "#B23A3A", "#2F6FB5", "#D9D9D9", "#3B7A57", "#C77B30", "#6B4FA0", "#111", "#8FA3B8"];
+const SKINS = ["#F1C7A5", "#D9A37C", "#A86F4C", "#7A4B2E", "#E8B896"];
+function laneSpot(dir, road, block) { // a point in the middle of a block on a lane
+  const a = block * 8 + 4 + (Math.random() - .5) * 2.5;
+  return dir % 2 === 0 ? { x: a, y: road * 8 + LANE[dir] } : { x: road * 8 + LANE[dir], y: a };
+}
+function spawnNpc(suspect) {
+  for (let tries = 0; tries < 30; tries++) {
+    const dir = Math.floor(Math.random() * 4), road = Math.floor(Math.random() * 6), block = Math.floor(Math.random() * 5);
+    const p = laneSpot(dir, road, block);
+    if (Math.hypot(p.x - P.x, p.y - P.y) < (suspect ? 12 : 7)) continue;
+    if (npcs.some(n => Math.hypot(n.x - p.x, n.y - p.y) < 2.2)) continue;
+    const c = { x: p.x, y: p.y, dir, a: Math.atan2(D[dir][1], D[dir][0]), spd: 0, cruise: suspect ? 8.5 : 4 + Math.random() * 2, col: suspect ? "#C0392B" : pick(NPC_COLS), len: suspect ? 1.6 : 1.35 + Math.random() * .4, wid: .78, inInt: false, turn: null, wait: 0, ignore: 0, stuck: 0, suspect: !!suspect, hits: 0, hitCd: 0 };
+    npcs.push(c); return c;
+  }
+  return null;
+}
+for (let i = 0; i < 18; i++) spawnNpc(false);
+function spawnPed() {
+  const t = pick(walkTiles);
+  if (Math.hypot(t.x - P.x, t.y - P.y) < 3) return;
+  peds.push({ x: t.x, y: t.y, dir: Math.floor(Math.random() * 4), a: 0, spd: .8 + Math.random() * .5, col: pick(OUTFITS.concat(NPC_COLS)), skin: pick(SKINS), hair: pick(["#2a1a12", "#5a3a22", "#d9b25a", "#111", "#8a3a1a"]), t: Math.random() * 10, push: 0, px: 0, py: 0 });
+}
+for (let i = 0; i < 34; i++) spawnPed();
+
+function nearestLane(x, y) {
+  let best = null, bd = 1e9;
+  for (let j = 0; j < 6; j++) for (const dir of [0, 2]) {
+    const ly = j * 8 + LANE[dir], lx = clamp(x, 2.5, 39.5);
+    const d = Math.hypot(lx - x, ly - y); if (d < bd && !(lx % 8 < 2.5 && lx % 8 > -.5 && false)) { bd = d; best = { x: lx, y: ly, a: Math.atan2(0, D[dir][0]) }; }
+  }
+  for (let k = 0; k < 6; k++) for (const dir of [1, 3]) {
+    const lx = k * 8 + LANE[dir], ly = clamp(y, 2.5, 39.5);
+    const d = Math.hypot(lx - x, ly - y); if (d < bd) { bd = d; best = { x: lx, y: ly, a: Math.atan2(D[dir][1], 0) }; }
+  }
+  return best;
+}
+function spawnCar(model, kind) {
+  for (let i = cars.length - 1; i >= 0; i--) if (cars[i].kind === kind && cars[i] !== P.car) cars.splice(i, 1);
+  const p0 = nearestLane(P.x, P.y), fx = Math.cos(p0.a), fy = Math.sin(p0.a);
+  let p = p0;
+  for (const o of [0, 2.4, -2.4, 4.8, -4.8]) { const q = { x: p0.x + fx * o, y: p0.y + fy * o, a: p0.a }; if (!cars.some(c => Math.hypot(c.x - q.x, c.y - q.y) < 2.2) && tileAt(q.x, q.y) === ROAD) { p = q; break; } }
+  for (const n of npcs) if (Math.hypot(n.x - p.x, n.y - p.y) < 2.2) { n.x += D[n.dir][0] * 3; n.y += D[n.dir][1] * 3; }
+  const c = { x: p.x, y: p.y, a: p.a, spd: 0, model, kind, shake: 0 };
+  cars.push(c); return c;
+}
+
+/* ============ Input ============ */
+const keys = {};
+let joy = { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 };
+let brakeHeld = false, playing = false, paused = false;
+addEventListener("keydown", e => {
+  if (!playing) return;
+  if (e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "tab"].includes(k)) e.preventDefault();
+  if (k === "tab") { paused ? closePhone() : openPhone("job"); return; }
+  if (paused) { if (k === "escape") closePhone(); return; }
+  if (!keys[k] && (k === "e" || k === "f" || k === "enter")) action();
+  if (!keys[k] && k === "h") horn();
+  keys[k] = true; audioInit();
+});
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+const joyEl = $("#joy"), joyK = $("#joyK");
+cv.addEventListener("pointerdown", e => {
+  audioInit();
+  if (!playing || paused || joy.on) return;
+  if (e.pointerType === "mouse") return;
+  if (e.clientX > innerWidth * .55) return;
+  joy = { on: true, id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 };
+  joyEl.hidden = false; joyEl.style.left = e.clientX + "px"; joyEl.style.top = e.clientY + "px"; joyK.style.transform = "";
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove", e => {
+  if (!joy.on || e.pointerId !== joy.id) return;
+  let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const m = Math.hypot(dx, dy), R = 52;
+  if (m > R) { dx *= R / m; dy *= R / m; }
+  joy.x = dx / R; joy.y = dy / R; joyK.style.transform = `translate(${dx}px,${dy}px)`;
+});
+const joyEnd = e => { if (e.pointerId === joy.id) { joy = { on: false }; joyEl.hidden = true; } };
+cv.addEventListener("pointerup", joyEnd); cv.addEventListener("pointercancel", joyEnd);
+const hold = (el, on) => { el.addEventListener("pointerdown", e => { e.preventDefault(); on(true); }); ["pointerup", "pointerleave", "pointercancel"].forEach(t => el.addEventListener(t, () => on(false))); };
+hold($("#bBrake"), v => brakeHeld = v);
+$("#bHorn").addEventListener("pointerdown", e => { e.preventDefault(); horn(); });
+$("#bAct").addEventListener("click", () => action());
+$("#bPhone").addEventListener("click", () => openPhone("job"));
+
+/* ============ Audio ============ */
+let AC = null, eng = null, muted = store.get("sunset-mute", false);
+function audioInit() {
+  if (AC || muted) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+    o.type = "sawtooth"; f.type = "lowpass"; f.frequency.value = 500; g.gain.value = 0;
+    o.connect(f); f.connect(g); g.connect(AC.destination); o.start();
+    eng = { o, g };
+  } catch (_) { AC = null; }
+}
+function beep(freqs, dur, type = "square", vol = .06) {
+  if (!AC || muted) return;
+  const t = AC.currentTime;
+  freqs.forEach((fq, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = fq; g.gain.setValueAtTime(vol, t + i * dur * .6); g.gain.exponentialRampToValueAtTime(.0001, t + i * dur * .6 + dur); o.connect(g); g.connect(AC.destination); o.start(t + i * dur * .6); o.stop(t + i * dur * .6 + dur + .05); });
+}
+function horn() { if (!P.car) return; beep([392, 494], .32, "square", .05); for (const p of peds) if (dist(p, P.car) < 4) { p.dir = (p.dir + 2) % 4; } }
+const cash = () => beep([880, 1175, 1568], .14, "sine", .08);
+function setMute(v) { muted = v; store.set("sunset-mute", v); $("#sndWave").style.display = v ? "none" : ""; if (v && eng) eng.g.gain.value = 0; if (!v) audioInit(); }
+$("#bSound").addEventListener("click", () => setMute(!muted)); setMute(muted);
+
+/* ============ UI helpers ============ */
+let toastT;
+function toast(msg, small) { const t = $("#toast"); t.textContent = msg; t.classList.toggle("small", !!small); t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), small ? 2200 : 1500); }
+function pay(amount, why) { S.money += amount; S.stats.jobs++; S.stats.earned += amount; save(); toast(`+$${amount}`); cash(); if (why) setTimeout(() => toast(why, true), 900); }
+
+/* ============ Missions ============ */
+let M = null, nextMissionT = 1.5;
+function farWalk(from, minD) { for (let i = 0; i < 60; i++) { const t = pick(walkTiles); if (Math.hypot(t.x - from.x, t.y - from.y) > minD) return { x: t.x, y: t.y }; } return pick(walkTiles); }
+function roleCar() { return cars.find(c => c.kind === "job"); }
+function inRoleCar() { return P.car && P.car.kind === "job"; }
+function newMission() {
+  const r = S.role;
+  if (r === "taxi") { const p = farWalk(P, 6); M = { type: "taxi", stage: "pick", target: p, who: makeNpcLook() }; }
+  else if (r === "courier") { M = { type: "courier", stage: "depot", target: { x: doors.depot.x, y: doors.depot.y }, left: 0, timer: 0 }; }
+  else if (r === "medic") { const p = farWalk(P, 8); M = { type: "medic", stage: "call", target: p, who: makeNpcLook(), treat: 0 }; }
+  else if (r === "police") { const s = spawnNpc(true); if (!s) { nextMissionT = 1; return; } M = { type: "police", stage: "chase", sus: s }; toast("Нарушитель на дороге!", true); }
+  else M = null;
+}
+function makeNpcLook() { return { col: pick(OUTFITS), skin: pick(SKINS), hair: pick(["#2a1a12", "#111", "#d9b25a"]) }; }
+function endMission() { M = null; nextMissionT = 2.2; }
+function stopped(r) { const c = P.car; return c && Math.abs(c.spd) < 1.8 && dist(c, M.target) < r; }
+function updateMission(dt) {
+  if (!M) { if (S.role !== "none") { nextMissionT -= dt; if (nextMissionT <= 0) newMission(); } return; }
+  const near = (r) => dist(P.car || P, M.target) < r;
+  if (M.type === "taxi") {
+    if (!inRoleCar()) return;
+    if (M.stage === "pick" && stopped(1.9)) { M.stage = "drop"; M.from = { ...M.target }; M.target = farWalk(M.target, 14); M.t0 = performance.now(); beep([660], .1, "sine"); toast("Пассажир в машине", true); }
+    else if (M.stage === "drop" && stopped(1.9)) { const d = dist(M.from, M.target), secs = (performance.now() - M.t0) / 1000; const amt = Math.round(100 + d * 11 + Math.max(0, 40 - secs) * 2); pay(Math.min(amt, 450), secs < 30 ? "Быстрая поездка! Чаевые" : ""); endMission(); }
+  } else if (M.type === "courier") {
+    if (M.stage === "depot" && near(1.6)) { M.stage = "drop"; M.left = 3; M.target = farWalk(P, 10); M.timer = 60; toast("3 посылки получены", true); beep([660], .1, "sine"); }
+    else if (M.stage === "drop") {
+      M.timer -= dt;
+      if (near(1.6)) { const amt = M.timer > 0 ? 90 + Math.round(M.timer) : 50; pay(amt, M.timer > 0 ? "Вовремя!" : "С опозданием"); M.left--; if (M.left <= 0) { endMission(); return; } M.target = farWalk(P, 10); M.timer = 60; nextMissionT = 0; }
+    }
+  } else if (M.type === "medic") {
+    if (M.stage === "call") { if (inRoleCar() && stopped(2)) { M.treat += dt; if (M.treat > 2) { M.stage = "hosp"; M.target = { x: doors.hosp.x, y: doors.hosp.y }; toast("Пациент в машине, везите в больницу", true); beep([660, 880], .1, "sine"); } } else M.treat = Math.max(0, M.treat - dt); }
+    else if (M.stage === "hosp" && inRoleCar() && stopped(2)) { pay(320, "Пациент спасён"); endMission(); }
+  } else if (M.type === "police") {
+    const s = M.sus; M.target = s;
+    if (M.stage === "chase" && s.hits >= 3) { M.stage = "done"; s.cruise = 0; s.arrested = 2.5; pay(380, "Нарушитель задержан"); }
+    if (M.stage === "done") { s.arrested -= dt; if (s.arrested <= 0) { npcs.splice(npcs.indexOf(s), 1); endMission(); } }
+  }
+}
+function missionText() {
+  if (S.role === "none") return null;
+  if (!M) return ["Ждите вызова", "Новое задание появится через пару секунд."];
+  const needCar = (M.type === "taxi" || M.type === "medic" || M.type === "police") && !inRoleCar();
+  if (needCar) return ["Сядьте в машину", `Ваша рабочая машина «${MODELS[ROLES[S.role].car].name}» отмечена на карте. Подойдите и нажмите «Сесть».`];
+  const m = Math.round(dist(P.car || P, M.target) * 10) + " м";
+  if (M.type === "taxi") return M.stage === "pick" ? ["Заберите пассажира", `Подъезжайте и остановитесь рядом · ${m}`] : ["Отвезите пассажира", `Остановитесь у отметки · ${m}`];
+  if (M.type === "courier") return M.stage === "depot" ? ["Заберите посылки", `Склад · ${m}`] : [`Доставка · осталось ${M.left}`, `${Math.max(0, Math.ceil(M.timer))} с · ${m}`];
+  if (M.type === "medic") return M.stage === "call" ? ["Срочный вызов", M.treat > 0 ? `Оказываем помощь… ${Math.round(M.treat / 2 * 100)}%` : `Остановитесь рядом с пострадавшим · ${m}`] : ["В больницу", `Остановитесь у входа · ${m}`];
+  if (M.type === "police") return M.stage === "chase" ? ["Погоня", `Ударьте машину нарушителя бампером: ${M.sus.hits} из 3 · ${m}`] : ["Задержан", "Отличная работа."];
+  return null;
+}
+function missionTarget() {
+  if (!M) return null;
+  if ((M.type === "taxi" || M.type === "medic" || M.type === "police") && !inRoleCar()) return roleCar() || null;
+  return M.target;
+}
+
+/* ============ Player actions ============ */
+function nearestCar() { let b = null, bd = 2; for (const c of cars) { const d = dist(c, P); if (d < bd) { bd = d; b = c; } } return b; }
+function nearestDoor() { for (const k in doors) if (dist(doors[k], P) < 1.3) return doors[k]; return null; }
+function action() {
+  if (!playing || paused) return;
+  if (P.car) {
+    const c = P.car; if (Math.abs(c.spd) > 3) { toast("Сначала притормозите", true); return; }
+    const m = MODELS[c.model], nx = -Math.sin(c.a), ny = Math.cos(c.a);
+    for (const s of [-1, 1, -1.6, 1.6]) { const x = c.x + nx * s * (m.wid * .5 + .45), y = c.y + ny * s * (m.wid * .5 + .45); if (!solid(x, y)) { P.x = x; P.y = y; break; } }
+    c.spd = 0; P.car = null; return;
+  }
+  const c = nearestCar(); if (c) { P.car = c; P.a = c.a; return; }
+  const d = nearestDoor();
+  if (d) {
+    if (d.id === "job") openPhone("job");
+    else if (d.id === "cars") openPhone("shop");
+    else if (d.id === "hosp") { if (S.money >= 0) toast("Больница: здесь вы восстанавливаетесь", true); }
+    else if (d.id === "police") toast("Полиция: работа в телефоне, вкладка «Работа»", true);
+    else if (d.id === "depot") toast(S.role === "courier" ? "Склад: посылки выдаются по заданию" : "Склад: нужен курьер", true);
+  }
+}
+
+/* ============ Physics ============ */
+function carBlocked(c, m) {
+  const fx = Math.cos(c.a), fy = Math.sin(c.a), nx = -fy, ny = fx, hl = m.len * .44, hw = m.wid * .42;
+  for (const [a, b] of [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [0, hw], [0, -hw]]) if (solid(c.x + fx * a + nx * b, c.y + fy * a + ny * b)) return true;
+  return false;
+}
+function driveCar(c, dt) {
+  const m = MODELS[c.model];
+  let thr = 0, steer = 0, brake = brakeHeld || keys[" "];
+  const kx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), ky = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+  if (joy.on && Math.hypot(joy.x, joy.y) > .2) {
+    const mag = Math.min(1, Math.hypot(joy.x, joy.y)), ta = Math.atan2(joy.y, joy.x), d = angDiff(c.a, ta);
+    if (Math.abs(d) < 2.1 || c.spd > 2) { thr = mag; steer = clamp(d * 2.2, -1, 1); }
+    else { thr = -mag * .7; steer = clamp(-angDiff(c.a + Math.PI, ta) * 2.2, -1, 1); }
+  } else { thr = -ky; steer = kx; }
+  if (brake) { c.spd -= Math.sign(c.spd) * Math.min(Math.abs(c.spd), 22 * dt); thr = 0; }
+  if (thr > 0) c.spd += (c.spd < 0 ? 14 : m.acc) * thr * dt;
+  else if (thr < 0) c.spd += (c.spd > 0 ? -14 : -m.acc * .6) * -thr * dt;
+  else c.spd *= Math.pow(.35, dt);
+  c.spd = clamp(c.spd, -m.max * .4, m.max);
+  const turn = (m.bike ? 3.2 : 2.6) * steer * clamp(c.spd / 3.5, -1, 1) * (1 - Math.min(.45, Math.abs(c.spd) / 40));
+  c.a += turn * dt;
+  const ox = c.x, oy = c.y;
+  c.x += Math.cos(c.a) * c.spd * dt; c.y += Math.sin(c.a) * c.spd * dt;
+  if (carBlocked(c, m)) {
+    c.x = ox; c.y = oy;
+    if (Math.abs(c.spd) > 4) { c.shake = .25; beep([90], .12, "sawtooth", .07); }
+    c.spd *= -.25;
+    if (carBlocked(c, m)) { c.x -= Math.cos(c.a) * .05; c.y -= Math.sin(c.a) * .05; }
+  }
+  // traffic collisions
+  for (const n of npcs) {
+    const d = Math.hypot(n.x - c.x, n.y - c.y), min = (m.len + n.len) * .36;
+    if (d < min && d > 0) {
+      const ux = (c.x - n.x) / d, uy = (c.y - n.y) / d, push = (min - d) * .6;
+      c.x += ux * push; c.y += uy * push;
+      if (carBlocked(c, m)) { c.x -= ux * push; c.y -= uy * push; }
+      const rel = Math.abs(c.spd - (Math.cos(c.a) * D[n.dir][0] + Math.sin(c.a) * D[n.dir][1]) * n.spd);
+      if (rel > 2.5) { c.shake = .2; if (n.hitCd <= 0) { beep([120], .1, "sawtooth", .06); n.hitCd = .8; if (n.suspect && M && M.type === "police" && M.sus === n && inRoleCar()) { n.hits++; toast(`Удар ${n.hits} из 3`, true); } } }
+      c.spd *= .55; n.spd *= .3; n.wait = Math.max(n.wait, 1.2);
+    }
+  }
+  for (const p of peds) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d < .7 && Math.abs(c.spd) > 1) { const a = Math.atan2(p.y - c.y, p.x - c.x); p.push = .5; p.px = Math.cos(a) * 5; p.py = Math.sin(a) * 5; } }
+  if (c.shake > 0) c.shake -= dt;
+  P.x = c.x; P.y = c.y; P.a = c.a;
+  P.kmAcc += Math.abs(c.spd) * dt * 10;
+  if (P.kmAcc > 1000) { S.stats.km += Math.floor(P.kmAcc / 1000); P.kmAcc %= 1000; }
+}
+function walk(dt) {
+  let ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), iy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+  if (joy.on) { ix = joy.x; iy = joy.y; }
+  const m = Math.hypot(ix, iy);
+  if (m > .15) {
+    const sp = 3.6 * Math.min(1, m) / Math.max(1, m);
+    const nx = P.x + ix * sp * dt, ny = P.y + iy * sp * dt, r = .28;
+    const ok = (x, y) => !solid(x - r, y - r) && !solid(x + r, y - r) && !solid(x - r, y + r) && !solid(x + r, y + r);
+    if (ok(nx, P.y)) P.x = nx; if (ok(P.x, ny)) P.y = ny;
+    P.a = Math.atan2(iy, ix); P.walk += dt * 9;
+  }
+}
+function npcStep(c, dt) {
+  if (c.hitCd > 0) c.hitCd -= dt;
+  const [dx, dy] = D[c.dir];
+  let block = false;
+  if (c.wait > 0) { c.wait -= dt; block = true; }
+  const ax = c.x + dx * (c.len * .5 + .8), ay = c.y + dy * (c.len * .5 + .8);
+  if (!block && !c.suspect) { const pp = P.car || P; if (Math.hypot(pp.x - ax, pp.y - ay) < 1.1) block = true; }
+  if (!block && c.ignore <= 0) for (const o of npcs) if (o !== c && Math.hypot(o.x - ax, o.y - ay) < .95) { block = true; break; }
+  if (!block && !c.suspect) for (const p of peds) if (Math.hypot(p.x - ax, p.y - ay) < .7) { block = true; break; }
+  if (c.arrested !== undefined) block = true;
+  const target = block ? 0 : c.cruise;
+  c.spd += clamp(target - c.spd, -14 * dt, (c.suspect ? 7 : 3.5) * dt);
+  if (block && c.spd < .1) { c.stuck += dt; if (c.stuck > 2.5) { c.ignore = 1.2; c.stuck = 0; c.wait = 0; } } else c.stuck = 0;
+  if (c.ignore > 0) c.ignore -= dt;
+  const horiz = c.dir % 2 === 0, sign = (c.dir === 0 || c.dir === 1) ? 1 : -1;
+  const prev = horiz ? c.x : c.y; const cur = prev + sign * c.spd * dt;
+  if (horiz) c.x = cur; else c.y = cur;
+  const inInt = cur >= 0 && cur < 42 && (cur % 8) < 2;
+  if (inInt && !c.inInt) {
+    const ix = Math.floor(c.x / 8), iy = Math.floor(c.y / 8);
+    const ok = nd => nd === 0 ? ix < 5 : nd === 2 ? ix > 0 : nd === 1 ? iy < 5 : iy > 0;
+    const opts = [];
+    for (let nd = 0; nd < 4; nd++) { if (nd === (c.dir + 2) % 4 || !ok(nd)) continue; opts.push(nd, ...(nd === c.dir ? [nd] : [])); }
+    const nd = opts.length ? pick(opts) : (c.dir + 2) % 4;
+    c.turn = nd === c.dir ? null : { dir: nd, at: Math.floor(cur / 8) * 8 + LANE[nd] };
+  }
+  c.inInt = inInt;
+  if (c.turn) { const at = c.turn.at; if ((sign > 0 && prev < at && cur >= at) || (sign < 0 && prev > at && cur <= at) || (sign > 0 ? cur > at + 1 : cur < at - 1)) { if (horiz) c.x = at; else c.y = at; c.dir = c.turn.dir; c.turn = null; } }
+  if (c.x < -2 || c.x > 44 || c.y < -2 || c.y > 44) { c.dir = (c.dir + 2) % 4; c.x = clamp(c.x, 0.5, 41.5); c.y = clamp(c.y, .5, 41.5); }
+  const ta = Math.atan2(D[c.dir][1], D[c.dir][0]); c.a += angDiff(c.a, ta) * Math.min(1, dt * 7);
+}
+function pedStep(p, dt) {
+  p.t += dt;
+  if (p.push > 0) { p.push -= dt; const nx = p.x + p.px * dt, ny = p.y + p.py * dt; if (!solid(nx, ny)) { p.x = nx; p.y = ny; } return; }
+  const [dx, dy] = D[p.dir];
+  const nx = p.x + dx * p.spd * dt, ny = p.y + dy * p.spd * dt;
+  const ahead = tileAt(nx + dx * .45, ny + dy * .45);
+  if (ahead !== WALK && ahead !== PARK) {
+    const opts = [0, 1, 2, 3].filter(d => { const t = tileAt(p.x + D[d][0] * .9, p.y + D[d][1] * .9); return t === WALK || t === PARK; });
+    p.dir = opts.length ? pick(opts) : (p.dir + 2) % 4;
+    p.x = Math.floor(p.x) + .5; p.y = Math.floor(p.y) + .5;
+  } else { p.x = nx; p.y = ny; if (Math.random() < dt * .08) p.dir = pick([0, 1, 2, 3]); }
+  p.a = Math.atan2(D[p.dir][1], D[p.dir][0]);
+}
+
+/* ============ Camera, time ============ */
+const cam = { x: P.x, y: P.y, z: 1 };
+let dayT = .7; const DAY = 420;
+function darkness() { const c = Math.cos(dayT * TAU); return clamp(.15 + c * .75, 0, .72); }
+function warmth() { return Math.max(0, 1 - Math.abs(dayT - .74) / .08) + Math.max(0, 1 - Math.abs(dayT - .26) / .06) * .6; }
+
+/* ============ Drawing ============ */
+let W = 0, H = 0, DPR = 1;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; lightCv.width = W; lightCv.height = H; }
+addEventListener("resize", resize); resize();
+const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
+function shade(hex, p) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; const t = p < 0 ? 0 : 255, a = Math.abs(p); return `rgb(${Math.round(r + (t - r) * a)},${Math.round(g + (t - g) * a)},${Math.round(b + (t - b) * a)})`; }
+
+function drawTiles(x0, y0, x1, y1, time) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const t = tileAt(x, y), px = x * TS, py = y * TS;
+    if (t === ROAD) {
+      ctx.fillStyle = "#3A3442"; ctx.fillRect(px, py, TS + 1, TS + 1);
+      const vr = x % 8 < 2, hr = y % 8 < 2;
+      if (vr && !hr) {
+        if (x % 8 === 0) { ctx.fillStyle = "#E8D9A8"; ctx.fillRect(px + TS - 2, py + 6, 4, TS * .5); }
+        if (y % 8 === 2 || y % 8 === 7) { ctx.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 4; i++) ctx.fillRect(px + 4 + i * 11, py + 8, 6, TS - 16); }
+      } else if (hr && !vr) {
+        if (y % 8 === 0) { ctx.fillStyle = "#E8D9A8"; ctx.fillRect(px + 6, py + TS - 2, TS * .5, 4); }
+        if (x % 8 === 2 || x % 8 === 7) { ctx.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 4; i++) ctx.fillRect(px + 8, py + 4 + i * 11, TS - 16, 6); }
+      } else { ctx.fillStyle = "rgba(255,255,255,.03)"; ctx.fillRect(px, py, TS, TS); }
+    } else if (t === WALK) {
+      ctx.fillStyle = "#D8C3A0"; ctx.fillRect(px, py, TS + 1, TS + 1);
+      ctx.strokeStyle = "rgba(120,90,60,.18)"; ctx.lineWidth = 1; ctx.strokeRect(px + .5, py + .5, TS / 2, TS / 2); ctx.strokeRect(px + TS / 2 + .5, py + TS / 2 + .5, TS / 2, TS / 2);
+      ctx.fillStyle = "#9C8A72";
+      if (tileAt(x - 1, y) === ROAD) ctx.fillRect(px, py, 4, TS); if (tileAt(x + 1, y) === ROAD) ctx.fillRect(px + TS - 4, py, 4, TS);
+      if (tileAt(x, y - 1) === ROAD) ctx.fillRect(px, py, TS, 4); if (tileAt(x, y + 1) === ROAD) ctx.fillRect(px, py + TS - 4, TS, 4);
+    } else if (t === PARK || t === GRASS) {
+      ctx.fillStyle = (x + y) % 2 ? "#5FAE5A" : "#58A653"; ctx.fillRect(px, py, TS + 1, TS + 1);
+    } else if (t === SAND) {
+      ctx.fillStyle = "#F1D39A"; ctx.fillRect(px, py, TS + 1, TS + 1);
+      ctx.fillStyle = "rgba(180,140,80,.25)"; for (let i = 0; i < 5; i++) ctx.fillRect(px + ((x * 13 + y * 7 + i * 17) % 44), py + ((x * 5 + y * 11 + i * 23) % 44), 2, 2);
+    } else if (t === WATER) {
+      const deep = x > 45; ctx.fillStyle = deep ? "#1F8FB0" : "#2EC4D6"; ctx.fillRect(px, py, TS + 1, TS + 1);
+      ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2; ctx.beginPath();
+      const o = Math.sin(time * 1.4 + y * .9 + x) * 6; ctx.moveTo(px + 6 + o, py + 16); ctx.quadraticCurveTo(px + 18 + o, py + 10, px + 30 + o, py + 16); ctx.stroke();
+      if (x === 44) { ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(px, py, 4 + Math.sin(time * 2 + y) * 3, TS); }
+    } else { ctx.fillStyle = "#2B2238"; ctx.fillRect(px, py, TS + 1, TS + 1); }
+  }
+}
+function drawBuilding(b, night) {
+  const x = b.x * TS, y = b.y * TS, w = b.w * TS, h = b.h * TS, hp = b.ht * TS * .55;
+  ctx.fillStyle = "rgba(20,10,40,.35)"; ctx.fillRect(x + 6, y + 8, w, h);
+  const wall = b.sp ? b.sp.wall : shade(b.roof, -.35);
+  ctx.fillStyle = wall; ctx.fillRect(x, y + h - hp, w, hp);
+  // windows on the front wall
+  const rows = Math.max(1, Math.floor(hp / 16)), cols = Math.max(2, Math.floor(w / 16));
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const lit = night > .25 && ((b.win >> ((r * cols + c) % 20)) & 1);
+    ctx.fillStyle = lit ? "#FFD97A" : "rgba(20,15,40,.55)";
+    ctx.fillRect(x + 5 + c * (w - 10) / cols, y + h - hp + 5 + r * 16, (w - 10) / cols - 5, 8);
+  }
+  if (b.sp) { ctx.fillStyle = "#1A1026"; ctx.fillRect(x + w / 2 - 10, y + h - 20, 20, 20); }
+  // roof
+  const ry = y - hp;
+  ctx.fillStyle = b.roof; ctx.fillRect(x, ry, w, h);
+  ctx.strokeStyle = shade(b.roof, -.25); ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, ry + 1.5, w - 3, h - 3);
+  ctx.fillStyle = shade(b.roof, .18); ctx.fillRect(x + 3, ry + 3, w - 6, 5);
+  if (!b.sp) {
+    ctx.fillStyle = shade(b.roof, -.2); ctx.fillRect(x + w * .62, ry + h * .2, w * .22, h * .2);
+    ctx.fillStyle = "#cfcfd8"; ctx.fillRect(x + w * .18, ry + h * .6, 12, 10);
+  } else {
+    ctx.save(); ctx.font = `${Math.min(18, w / (b.sp.name.length * .62))}px "Russo One", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const tw = ctx.measureText(b.sp.name).width + 18;
+    ctx.fillStyle = "rgba(20,10,36,.88)"; rr(x + w / 2 - tw / 2, ry + h / 2 - 15, tw, 30, 8); ctx.fill();
+    ctx.fillStyle = night > .25 ? "#FFE36B" : "#fff"; if (night > .25) { ctx.shadowColor = "#FF4F9A"; ctx.shadowBlur = 12; }
+    ctx.fillText(b.sp.name, x + w / 2, ry + h / 2 + 1); ctx.restore();
+  }
+}
+function drawTree(t) {
+  const x = t.x * TS, y = t.y * TS, s = t.s * TS;
+  ctx.fillStyle = "rgba(20,30,20,.3)"; ctx.beginPath(); ctx.ellipse(x + 10, y + 8, s * .45, s * .25, 0, 0, TAU); ctx.fill();
+  if (t.kind === "palm") {
+    ctx.strokeStyle = "#8A5A2B"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x - 6, y - s * .4, x + 2, y - s * .7); ctx.stroke();
+    const cx = x + 2, cy = y - s * .7;
+    for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + t.s; ctx.fillStyle = i % 2 ? "#2E8B57" : "#3DA068"; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * s * .25, cy + Math.sin(a) * s * .18, s * .28, s * .08, a, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = "#6B4A1F"; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, TAU); ctx.fill();
+  } else {
+    ctx.fillStyle = "#2F7D45"; ctx.beginPath(); ctx.arc(x, y - s * .3, s * .38, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#3E9A55"; ctx.beginPath(); ctx.arc(x - s * .08, y - s * .38, s * .25, 0, TAU); ctx.fill();
+  }
+}
+function drawPed(p, look, walkT, label) {
+  const x = p.x * TS, y = p.y * TS, a = p.a;
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(3, 4, 10, 7, 0, 0, TAU); ctx.fill();
+  ctx.rotate(a);
+  const sw = Math.sin(walkT) * 5;
+  ctx.fillStyle = shade(look.col, -.3); ctx.beginPath(); ctx.ellipse(sw * .6, -7, 4, 3.5, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(-sw * .6, 7, 4, 3.5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = look.col; rr(-6, -10, 12, 20, 6); ctx.fill();
+  ctx.fillStyle = look.skin; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = look.hair; ctx.beginPath(); ctx.arc(-1.5, 0, 6, Math.PI * .5, Math.PI * 1.5); ctx.fill();
+  ctx.restore();
+  if (label) { ctx.font = '600 12px Rubik, sans-serif'; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.strokeText(label, x, y - 18); ctx.fillStyle = "#fff"; ctx.fillText(label, x, y - 18); }
+}
+function drawCar(c, m, col, time, night) {
+  const L = m.len * TS, Wd = m.wid * TS;
+  ctx.save(); ctx.translate(c.x * TS, c.y * TS);
+  if (c.shake > 0) ctx.translate((Math.random() - .5) * 4, (Math.random() - .5) * 4);
+  ctx.rotate(c.a);
+  ctx.fillStyle = "rgba(0,0,0,.3)"; rr(-L / 2 + 4, -Wd / 2 + 5, L, Wd, 8); ctx.fill();
+  if (m.bike) {
+    ctx.fillStyle = "#151515"; rr(-L / 2, -4, L, 8, 4); ctx.fill();
+    ctx.fillStyle = col; rr(-L * .3, -Wd / 2, L * .6, Wd, 6); ctx.fill();
+    ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(-2, 0, 7, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(-3, 0, 5.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#FFF6C0"; ctx.fillRect(L / 2 - 3, -2, 3, 4);
+    ctx.restore(); return;
+  }
+  const g = ctx.createLinearGradient(0, -Wd / 2, 0, Wd / 2); g.addColorStop(0, shade(col, .25)); g.addColorStop(.5, col); g.addColorStop(1, shade(col, -.35));
+  ctx.fillStyle = g; rr(-L / 2, -Wd / 2, L, Wd, 9); ctx.fill();
+  ctx.fillStyle = "rgba(20,25,40,.85)"; rr(L * .08, -Wd * .38, L * .2, Wd * .76, 4); ctx.fill();
+  rr(-L * .38, -Wd * .34, L * .14, Wd * .68, 4); ctx.fill();
+  ctx.fillStyle = shade(col, .12); rr(-L * .23, -Wd * .36, L * .3, Wd * .72, 5); ctx.fill();
+  ctx.fillStyle = "#FFF6C0"; ctx.fillRect(L / 2 - 4, -Wd / 2 + 3, 4, 7); ctx.fillRect(L / 2 - 4, Wd / 2 - 10, 4, 7);
+  ctx.fillStyle = "#E0303A"; ctx.fillRect(-L / 2, -Wd / 2 + 3, 3, 7); ctx.fillRect(-L / 2, Wd / 2 - 10, 3, 7);
+  if (m.sport) { ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(-L / 2, -3, L, 2.5); ctx.fillRect(-L / 2, 1, L, 2.5); }
+  if (m.job === "taxi") { ctx.fillStyle = "#111"; rr(-L * .14, -7, 16, 14, 3); ctx.fill(); ctx.fillStyle = "#FFCF2E"; ctx.font = "bold 7px Rubik"; ctx.save(); ctx.rotate(Math.PI / 2); ctx.textAlign = "center"; ctx.fillText("TAXI", 0, L * .14 - 4); ctx.restore(); ctx.fillStyle = "#111"; for (let i = 0; i < 6; i++) ctx.fillRect(-L / 2 + 6 + i * 10, Wd / 2 - 4, 5, 3); }
+  if (m.job === "police") { const on = Math.floor(time * 6) % 2; ctx.fillStyle = "#fff"; ctx.fillRect(-L * .2, -Wd / 2, L * .4, 4); ctx.fillRect(-L * .2, Wd / 2 - 4, L * .4, 4); ctx.fillStyle = on ? "#FF2E4D" : "#7a1020"; ctx.fillRect(-L * .14, -Wd * .36, 8, Wd * .34); ctx.fillStyle = on ? "#2E5BFF" : "#10207a"; ctx.fillRect(-L * .14, 0, 8, Wd * .36); }
+  if (m.job === "medic") { ctx.fillStyle = "#E0303A"; ctx.fillRect(-L * .22, -3, 22, 6); ctx.fillRect(-L * .22 + 8, -11, 6, 22); ctx.fillStyle = "#E0303A"; ctx.fillRect(-L / 2, -Wd / 2, L, 3); }
+  if (c.suspect) { ctx.strokeStyle = "#FF2E4D"; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); rr(-L / 2 - 5, -Wd / 2 - 5, L + 10, Wd + 10, 12); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.restore();
+}
+function drawMarker(t, time, col) {
+  const x = t.x * TS, y = t.y * TS, p = (Math.sin(time * 5) + 1) / 2;
+  ctx.save();
+  ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(x, y, 18 + p * 10, 0, TAU); ctx.stroke();
+  ctx.globalAlpha = .25; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 26, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y - 30 - p * 6); ctx.lineTo(x - 9, y - 46 - p * 6); ctx.lineTo(x + 9, y - 46 - p * 6); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+let lastHud = 0;
+function render(time) {
+  const night = darkness();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = "#1F8FB0"; ctx.fillRect(0, 0, W, H);
+  const z = cam.z * (W < 700 ? .78 : 1);
+  ctx.save();
+  ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cam.x * TS, -cam.y * TS);
+  const vw = W / z / TS / 2 + 2, vh = H / z / TS / 2 + 3;
+  const x0 = Math.max(0, Math.floor(cam.x - vw)), x1 = Math.min(MW - 1, Math.ceil(cam.x + vw)), y0 = Math.max(0, Math.floor(cam.y - vh)), y1 = Math.min(MH - 1, Math.ceil(cam.y + vh));
+  drawTiles(x0, y0, x1, y1, time);
+  // lamps (poles)
+  for (const l of lamps) { if (l.x < x0 - 1 || l.x > x1 + 1 || l.y < y0 - 1 || l.y > y1 + 1) continue; ctx.fillStyle = "#2A2533"; ctx.beginPath(); ctx.arc(l.x * TS, l.y * TS, 4, 0, TAU); ctx.fill(); }
+  // doors
+  for (const k in doors) { const d = doors[k]; ctx.fillStyle = "rgba(255,207,46,.35)"; ctx.beginPath(); ctx.arc(d.x * TS, d.y * TS, 14, 0, TAU); ctx.fill(); ctx.strokeStyle = "#FFCF2E"; ctx.lineWidth = 2; ctx.stroke(); }
+  // mission marker under entities
+  const tgt = missionTarget();
+  if (tgt && M && M.type !== "police" && tgt !== roleCar()) drawMarker(tgt, time, M.type === "medic" ? "#FF4F5E" : M.type === "courier" ? "#FF8A2A" : "#FFCF2E");
+  const inView = o => o.x > x0 - 2 && o.x < x1 + 2 && o.y > y0 - 2 && o.y < y1 + 3;
+  const list = [];
+  for (const b of buildings) if (b.x + b.w > x0 - 1 && b.x < x1 + 1 && b.y < y1 + 3 && b.y + b.h > y0 - 1) list.push([b.y + b.h, 0, b]);
+  for (const t of trees) if (inView(t)) list.push([t.y, 1, t]);
+  for (const p of peds) if (inView(p)) list.push([p.y, 2, p]);
+  for (const c of npcs) if (inView(c)) list.push([c.y, 3, c]);
+  for (const c of cars) if (inView(c)) list.push([c.y, 4, c]);
+  if (M && M.who && (M.stage === "pick" || M.stage === "call")) list.push([M.target.y, 5, M]);
+  if (!P.car) list.push([P.y, 6, P]);
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [, k, o] of list) {
+    if (k === 0) drawBuilding(o, night);
+    else if (k === 1) drawTree(o);
+    else if (k === 2) drawPed(o, o, o.t * 8 * o.spd);
+    else if (k === 3) drawCar(o, { len: o.len, wid: o.wid }, o.col, time, night);
+    else if (k === 4) drawCar(o, MODELS[o.model], MODELS[o.model].col, time, night);
+    else if (k === 5) { const lying = o.type === "medic"; ctx.save(); if (lying) { ctx.translate(o.target.x * TS, o.target.y * TS); ctx.rotate(Math.PI / 2); ctx.translate(-o.target.x * TS, -o.target.y * TS); } drawPed({ x: o.target.x, y: o.target.y, a: Math.PI / 2 }, o.who, lying ? 0 : time * 3); ctx.restore(); }
+    else if (k === 6) drawPed(P, { col: OUTFITS[S.color], skin: "#E8B896", hair: "#2a1a12" }, P.walk, S.name);
+  }
+  // role car beacon
+  const rc = roleCar();
+  if (rc && !P.car && M) { ctx.strokeStyle = "rgba(61,220,132,.9)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(rc.x * TS, rc.y * TS, 40 + Math.sin(time * 5) * 5, 0, TAU); ctx.stroke(); }
+  if (P.car && S.name) { ctx.font = '600 12px Rubik, sans-serif'; ctx.textAlign = "center"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.strokeText(S.name, P.x * TS, P.y * TS - 34); ctx.fillStyle = "#fff"; ctx.fillText(S.name, P.x * TS, P.y * TS - 34); }
+  ctx.restore();
+
+  // sunset tint and night light
+  const wm = warmth();
+  if (wm > 0) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = `rgba(255,${Math.round(170 + 40 * (1 - wm))},${Math.round(140 + 60 * (1 - wm))},${.55 * wm})`; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over"; }
+  if (night > .03) {
+    lctx.globalCompositeOperation = "source-over"; lctx.clearRect(0, 0, W, H);
+    lctx.fillStyle = `rgba(14,8,44,${night})`; lctx.fillRect(0, 0, W, H);
+    lctx.globalCompositeOperation = "destination-out";
+    const sx = x => (x - cam.x) * TS * z + W / 2, sy = y => (y - cam.y) * TS * z + H / 2;
+    const glow = (x, y, r, a) => { const g = lctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, "rgba(0,0,0,0)"); lctx.fillStyle = g; lctx.beginPath(); lctx.arc(x, y, r, 0, TAU); lctx.fill(); };
+    for (const l of lamps) { const x = sx(l.x), y = sy(l.y); if (x > -200 && x < W + 200 && y > -200 && y < H + 200) glow(x, y, 120 * z, .85); }
+    const beam = c => { const x = sx(c.x), y = sy(c.y); if (x < -300 || x > W + 300 || y < -300 || y > H + 300) return; const a = c.a, len = 170 * z; const g = lctx.createRadialGradient(x, y, 10, x, y, len); g.addColorStop(0, "rgba(0,0,0,.9)"); g.addColorStop(1, "rgba(0,0,0,0)"); lctx.fillStyle = g; lctx.beginPath(); lctx.moveTo(x, y); lctx.arc(x, y, len, a - .38, a + .38); lctx.closePath(); lctx.fill(); };
+    npcs.forEach(beam); cars.forEach(beam);
+    glow(sx(P.x), sy(P.y), 70 * z, .6);
+    for (const k in doors) glow(sx(doors[k].x), sy(doors[k].y), 80 * z, .7);
+    ctx.drawImage(lightCv, 0, 0, W, H);
+  }
+  // arrow to target
+  if (tgt) {
+    const from = P.car || P, dx = tgt.x - from.x, dy = tgt.y - from.y, d = Math.hypot(dx, dy);
+    if (d > 2.2) {
+      const a = Math.atan2(dy, dx), r = 64 * z + 20, x = W / 2 + (from.x - cam.x) * TS * z + Math.cos(a) * r, y = H / 2 + (from.y - cam.y) * TS * z + Math.sin(a) * r;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = inRoleCar() || !M || M.type === "courier" ? "#FFCF2E" : "#3DDC84"; ctx.strokeStyle = "#140A24"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -12); ctx.lineTo(-4, 0); ctx.lineTo(-10, 12); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+    }
+  }
+  drawMini(time);
+}
+
+const miniBase = document.createElement("canvas"); miniBase.width = MW * 6; miniBase.height = MH * 6;
+(() => { const m = miniBase.getContext("2d"); const C = { [ROAD]: "#4A4458", [WALK]: "#A08E78", [BUILD]: "#6B4F8F", [SAND]: "#E2C58C", [WATER]: "#1F8FB0", [PARK]: "#4E9A4A", [GRASS]: "#4E9A4A" };
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { m.fillStyle = C[map[y * MW + x]]; m.fillRect(x * 6, y * 6, 6, 6); }
+  for (const b of buildings) if (b.sp) { m.fillStyle = b.sp.roof; m.fillRect(b.x * 6, b.y * 6, b.w * 6, b.h * 6); } })();
+function drawMini(time) {
+  if ($("#hudTR").hidden) return;
+  const w = mini.width, h = mini.height, s = w / (MW * 6);
+  mctx.clearRect(0, 0, w, h); mctx.drawImage(miniBase, 0, 0, w, MH * 6 * s);
+  const k = 6 * s;
+  for (const c of npcs) { mctx.fillStyle = c.suspect ? "#FF2E4D" : "rgba(255,255,255,.55)"; mctx.fillRect(c.x * k - 3, c.y * k - 3, 6, 6); }
+  const rc = roleCar(); if (rc) { mctx.fillStyle = "#3DDC84"; mctx.fillRect(rc.x * k - 5, rc.y * k - 5, 10, 10); }
+  const t = missionTarget();
+  if (t && Math.floor(time * 3) % 2) { mctx.fillStyle = "#FFCF2E"; mctx.beginPath(); mctx.arc(t.x * k, t.y * k, 9, 0, TAU); mctx.fill(); }
+  const pp = P.car || P; mctx.save(); mctx.translate(pp.x * k, pp.y * k); mctx.rotate(P.a); mctx.fillStyle = "#fff"; mctx.strokeStyle = "#140A24"; mctx.lineWidth = 3; mctx.beginPath(); mctx.moveTo(12, 0); mctx.lineTo(-8, -8); mctx.lineTo(-8, 8); mctx.closePath(); mctx.stroke(); mctx.fill(); mctx.restore();
+}
+
+/* ============ HUD ============ */
+function hud(now) {
+  if (now - lastHud < 120) return; lastHud = now;
+  $("#hMoney").textContent = "$" + S.money.toLocaleString("ru-RU");
+  $("#hRole").textContent = ROLES[S.role].name;
+  const hrs = (dayT * 24 + 24) % 24; $("#hClock").textContent = String(Math.floor(hrs)).padStart(2, "0") + ":" + String(Math.floor(hrs % 1 * 60)).padStart(2, "0");
+  const mt = missionText(); $("#hMission").hidden = !mt; if (mt) { $("#hMT").textContent = mt[0]; $("#hMX").textContent = mt[1]; }
+  $("#hSpeed").hidden = !P.car; if (P.car) $("#hKmh").textContent = Math.round(Math.abs(P.car.spd) * 12);
+  const b = $("#bAct");
+  let label = "", show = true;
+  if (P.car) label = "Выйти"; else if (nearestCar()) label = "Сесть"; else if (nearestDoor()) label = "Войти"; else show = false;
+  b.textContent = label; b.style.visibility = show ? "visible" : "hidden";
+  $("#bBrake").style.visibility = $("#bHorn").style.visibility = P.car ? "visible" : "hidden";
+}
+
+/* ============ Loop ============ */
+let last = performance.now(), saveT = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const time = now / 1000;
+  if (playing && !paused) {
+    dayT = (dayT + dt / DAY) % 1;
+    if (P.car) driveCar(P.car, dt); else walk(dt);
+    for (const c of npcs) npcStep(c, dt);
+    for (const p of peds) pedStep(p, dt);
+    updateMission(dt);
+    const sp = P.car ? Math.abs(P.car.spd) : 0;
+    cam.x += (P.x + (P.car ? Math.cos(P.a) * sp * .25 : 0) - cam.x) * Math.min(1, dt * 5);
+    cam.y += (P.y + (P.car ? Math.sin(P.a) * sp * .25 : 0) - cam.y) * Math.min(1, dt * 5);
+    cam.z += ((1 - Math.min(.28, sp / 50)) - cam.z) * Math.min(1, dt * 2);
+    if (eng) { const on = P.car && !muted; eng.g.gain.value = on ? .035 : 0; eng.o.frequency.value = 45 + sp * 9; }
+    saveT += dt; if (saveT > 10) { saveT = 0; save(); }
+    hud(now);
+  } else if (!playing) {
+    dayT = .72; for (const c of npcs) npcStep(c, dt); for (const p of peds) pedStep(p, dt);
+    cam.x = 21 + Math.sin(time * .07) * 9; cam.y = 20 + Math.cos(time * .05) * 8; cam.z = .9;
+  }
+  render(time);
+  requestAnimationFrame(frame);
+}
+
+/* ============ Start screen ============ */
+let pickColor = S.color, pickRole = S.role === "none" ? "taxi" : S.role;
+function drawStart() {
+  $("#sw").innerHTML = OUTFITS.map((c, i) => `<button type="button" style="--c:${c}" data-col="${i}" aria-label="Цвет одежды ${i + 1}" aria-pressed="${i === pickColor}"></button>`).join("");
+  $("#roles").innerHTML = Object.entries(ROLES).map(([k, r]) => `<button class="rc" type="button" data-role="${k}" aria-pressed="${k === pickRole}"><b>${r.name}</b><small>${r.text}</small>${r.pay ? `<em>${r.pay}</em>` : ""}</button>`).join("");
+}
+$("#start").addEventListener("click", e => {
+  const c = e.target.closest("[data-col]"); if (c) { pickColor = +c.dataset.col; drawStart(); return; }
+  const r = e.target.closest("[data-role]"); if (r) { pickRole = r.dataset.role; drawStart(); }
+});
+if (S.name) { $("#contBox").hidden = false; $("#newBox").style.display = "none"; $("#contT").textContent = `С возвращением, ${S.name}!`; }
+$("#bNew").addEventListener("click", () => { $("#contBox").hidden = true; $("#newBox").style.display = "flex"; $("#nm").value = ""; });
+$("#bCont").addEventListener("click", () => begin());
+$("#bPlay").addEventListener("click", () => {
+  const n = $("#nm").value.trim();
+  if (!n) { $("#nm").focus(); $("#nm").placeholder = "Введите имя, чтобы начать"; return; }
+  if (S.name && n !== S.name) S = JSON.parse(JSON.stringify(DEF));
+  S.name = n; S.color = pickColor; save(); begin(pickRole);
+});
+drawStart();
+function setRole(r) {
+  if (P.car && P.car.kind === "job") { P.car.spd = 0; P.car = null; P.y += .9; if (solid(P.x, P.y)) P.y -= 1.8; }
+  S.role = r; M = null; nextMissionT = 1.5;
+  for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].suspect) npcs.splice(i, 1);
+  if (ROLES[r].car) { const c = spawnCar(ROLES[r].car, "job"); toast(`Рабочая машина «${MODELS[c.model].name}» рядом`, true); }
+  else for (let i = cars.length - 1; i >= 0; i--) if (cars[i].kind === "job" && cars[i] !== P.car) cars.splice(i, 1);
+  save();
+}
+function begin(role) {
+  audioInit();
+  $("#start").hidden = true; playing = true;
+  ["#hudTL", "#hudTR", "#hudBR"].forEach(s => $(s).hidden = false);
+  if (!coarse) $("#hHint").hidden = false;
+  P.x = doors.job.x; P.y = doors.job.y + .4; cam.x = P.x; cam.y = P.y; dayT = .7;
+  spawnCar(S.sel, "own");
+  setRole(role || S.role);
+  setTimeout(() => { if (!coarse) $("#hHint").hidden = true; }, 15000);
+}
+
+/* ============ Phone ============ */
+let tab = "job";
+function renderPhone() {
+  document.querySelectorAll("#phTabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  const B = $("#phB");
+  if (tab === "job") {
+    $("#phT").textContent = "Работа";
+    B.innerHTML = Object.entries(ROLES).map(([k, r]) => `<div class="li"><div class="t"><b>${r.name}</b><small>${r.text}${r.pay ? " · " + r.pay : ""}</small></div>${S.role === k ? '<button class="gb" disabled type="button">Сейчас</button>' : `<button class="gb y" type="button" data-setrole="${k}">${k === "none" ? "Уволиться" : "Начать"}</button>`}</div>`).join("");
+  } else if (tab === "shop") {
+    $("#phT").textContent = "Автосалон";
+    B.innerHTML = SHOP.map(k => { const m = MODELS[k], own = S.owned.includes(k); return `<div class="li"><canvas data-th="${k}" width="128" height="80"></canvas><div class="t"><b>${m.name}</b><small>${m.type} · до ${Math.round(m.max * 12)} км/ч</small></div>${own ? '<button class="gb" disabled type="button">Куплено</button>' : `<button class="gb p" type="button" data-buy="${k}" ${S.money < m.price ? "disabled" : ""}>$${m.price.toLocaleString("ru-RU")}</button>`}</div>`; }).join("");
+  } else if (tab === "garage") {
+    $("#phT").textContent = "Гараж";
+    B.innerHTML = S.owned.map(k => { const m = MODELS[k]; return `<div class="li"><canvas data-th="${k}" width="128" height="80"></canvas><div class="t"><b>${m.name}</b><small>${m.type}${S.sel === k ? " · выбрана" : ""}</small></div><button class="gb y" type="button" data-call="${k}">Вызвать</button></div>`; }).join("") + '<p class="note">Машина приедет на ближайшую дорогу.</p>';
+  } else {
+    $("#phT").textContent = "Профиль";
+    B.innerHTML = `<div class="li"><div class="t"><b>${S.name}</b><small>${ROLES[S.role].name}</small></div></div>
+      <div class="stat"><span>Деньги</span><b>$${S.money.toLocaleString("ru-RU")}</b><span>Выполнено заданий</span><b>${S.stats.jobs}</b><span>Заработано всего</span><b>$${S.stats.earned.toLocaleString("ru-RU")}</b><span>Проехано</span><b>${S.stats.km} км</b><span>Машин в гараже</span><b>${S.owned.length} из ${SHOP.length}</b></div>
+      <button class="ghost" type="button" id="bReset">Начать заново</button>`;
+  }
+  B.querySelectorAll("canvas[data-th]").forEach(c => { const g = c.getContext("2d"); g.clearRect(0, 0, 128, 80); const m = MODELS[c.dataset.th]; g.save(); g.translate(64, 40); const L = m.len * 48, Wd = m.wid * 48, s = Math.min(1, 110 / L); g.scale(s, s); const gr = g.createLinearGradient(0, -Wd / 2, 0, Wd / 2); gr.addColorStop(0, shade(m.col, .25)); gr.addColorStop(.5, m.col); gr.addColorStop(1, shade(m.col, -.35)); g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(-L / 2 + 3, -Wd / 2 + 4, L, Wd); g.fillStyle = gr; g.beginPath(); g.roundRect ? g.roundRect(-L / 2, -Wd / 2, L, Wd, 9) : g.rect(-L / 2, -Wd / 2, L, Wd); g.fill(); if (!m.bike) { g.fillStyle = "rgba(20,25,40,.85)"; g.fillRect(L * .08, -Wd * .38, L * .2, Wd * .76); g.fillRect(-L * .38, -Wd * .34, L * .14, Wd * .68); } else { g.fillStyle = "#111"; g.beginPath(); g.arc(-2, 0, 7, 0, TAU); g.fill(); } if (m.sport) { g.fillStyle = "#fff"; g.fillRect(-L / 2, -3, L, 2.5); g.fillRect(-L / 2, 1, L, 2.5); } g.restore(); });
+}
+let resetArm = false;
+$("#phB").addEventListener("click", e => {
+  const t = e.target;
+  const r = t.closest("[data-setrole]"); if (r) { setRole(r.dataset.setrole); closePhone(); return; }
+  const b = t.closest("[data-buy]"); if (b) { const k = b.dataset.buy, m = MODELS[k]; if (S.money >= m.price) { S.money -= m.price; S.owned.push(k); S.sel = k; save(); cash(); toast(`Куплено: ${m.name}`, true); renderPhone(); } return; }
+  const c = t.closest("[data-call]"); if (c) { if (P.car && P.car.kind === "own") { toast("Сначала выйдите из машины", true); return; } S.sel = c.dataset.call; save(); spawnCar(S.sel, "own"); closePhone(); toast(`«${MODELS[S.sel].name}» ждёт на дороге`, true); return; }
+  if (t.id === "bReset") { if (!resetArm) { resetArm = true; t.textContent = "Точно? Весь прогресс удалится. Нажмите ещё раз"; return; } store.set("sunset-save", {}); location.reload(); }
+});
+$("#phTabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; resetArm = false; renderPhone(); } });
+function openPhone(t) { if (!playing) return; tab = t || tab; paused = true; for (const k in keys) keys[k] = false; brakeHeld = false; $("#phone").hidden = false; renderPhone(); if (eng) eng.g.gain.value = 0; }
+function closePhone() { paused = false; $("#phone").hidden = true; }
+$("#phX").addEventListener("click", closePhone);
+$("#phone").addEventListener("click", e => { if (e.target.id === "phone") closePhone(); });
+
+if (location.hash === "#scdebug") window.__sc = { P, cars, npcs, get M() { return M; }, get S() { return S; }, action };
+requestAnimationFrame(frame);
+})();
+</script>
