@@ -945,8 +945,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     };
     const CAT = [
       { id: "yt_q0xd", t: "Видео с YouTube", ch: "yt", sc: "logo", logo: "YouTube", yt: "https://youtu.be/Q0XdF2_3J0g", dur: 0, views: 0, ago: 0.5, likes: 0, cat: "show", d: "Это видео с YouTube. Нажми «Смотреть на YouTube» — оно откроется в новой вкладке." },
-      { id: "v3orig", t: "V3 Original — заставка", ch: "v3", sc: "logo", logo: "V3 ORIGINAL", src: "media/v3-original", dur: 10, views: 312000000, ago: 30, likes: 18400000, cat: "games", d: "Официальная заставка V3 Original. Её можно увидеть при входе в MORGER." },
-      { id: "doctr", t: "Doccer — официальный трейлер ⚽", ch: "v3", sc: "logo", logo: "DOCCER", src: "media/doccer-trailer", dur: 45, views: 540000000, ago: 200, likes: 31000000, cat: "sport", d: "Футбол «как по телевизору»: Месси, Роналду, Ямаль и Я со 113 OVR. Играй в Doccer в меню приставки!" },
+      { id: "v3orig", t: "V3 Original — заставка", ch: "v3", sc: "logo", logo: "V3 ORIGINAL", src: "media/v3-original", dur: 10, views: 312000000, ago: 30, likes: 1000000, cat: "games", d: "Официальная заставка V3 Original. Её можно увидеть при входе в MORGER." },
+      { id: "doctr", t: "Doccer — официальный трейлер ⚽", ch: "v3", sc: "logo", logo: "DOCCER", src: "media/doccer-trailer", dur: 45, views: 540000000, ago: 200, likes: 1000000, cat: "sport", d: "Футбол «как по телевизору»: Месси, Роналду, Ямаль и Я со 113 OVR. Играй в Doccer в меню приставки!" },
       { id: "sat60", t: "Полёт к кольцам Сатурна за 60 секунд", ch: "cosmo", sc: "space", dur: 60, views: 2140000, ago: 340, likes: 88000, cat: "space", d: "Летим на ракете мимо звёзд к планете с кольцами.", cap: [[1, "Старт! Ракета покидает орбиту"], [12, "Впереди — газовый гигант"], [26, "Кольца состоят изо льда и камней"], [40, "Их ширина — почти 300 000 км"], [52, "Подписывайся на КосмоЛаб 🚀"]] },
       { id: "catball", t: "Кот против мячика: кто победит? 😹", ch: "kot", sc: "cat", dur: 40, views: 5600000, ago: 90, likes: 410000, cat: "animals", d: "Наш кот Барсик и его заклятый враг — красный мячик.", cap: [[2, "Барсик замечает мяч…"], [10, "Охота началась!"], [22, "Мяч опять убежал 😂"], [33, "Счёт: Мячик 1 — Барсик 0"]] },
       { id: "night", t: "Ночная гонка: три машины, одна трасса", ch: "race", sc: "race", dur: 50, views: 870000, ago: 26, likes: 41000, cat: "auto", d: "Красная, голубая и жёлтая — кто придёт первым?", cap: [[1, "Старт ночной гонки!"], [14, "Голубая идёт на обгон"], [30, "Красная отвечает!"], [44, "Кто победил? Пиши в комментариях"]] },
@@ -993,8 +993,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     const save = () => store.set("v3tube", S);
     const myName = () => (S.my.n || "V3 Games").slice(0, 24);
     const TAUV = 25 * 60 * 1000;   // a new video reaches ~63% of its views in 25 minutes
-    const mineViews = (v) => Math.floor(v.pot * (1 - Math.exp(-(Date.now() - v.at) / TAUV))) + (S.seen[v.id] || 0);
-    const totalMine = () => S.mine.reduce((a, v) => a + mineViews(v), 0);
+    const V3LIKES = 1000000;   // every V3 Games video gathers about 1 million likes
+    const grow = (v) => 1 - Math.exp(-(Date.now() - v.at) / TAUV);
+    const baseViews = (v) => Math.floor(v.pot * grow(v)) + (S.seen[v.id] || 0);
+    const mineLikes = (v) => Math.floor((V3LIKES * (0.97 + (hashS(v.id) % 61) / 1000)) * grow(v));
+    const mineViews = (v) => Math.max(baseViews(v), Math.floor(mineLikes(v) / 0.07) + (S.seen[v.id] || 0));
+    const totalMine = () => S.mine.reduce((a, v) => a + baseViews(v), 0);
     const mySubs = () => CH.v3.subs + Math.floor(totalMine() / 18) + (S.liveFans || 0);   // V3 Games is the viewer's own channel
     const earnable = () => Math.max(0, Math.floor(totalMine() / 50) - S.cashed);
     function asVideo(m) { const gif = isGif(m.d); return { id: m.id, t: m.t, ch: "me", sc: m.sc, gif, gifMute: gif && /без\s+звук/iu.test(m.d || ""), dur: gif ? Math.min(m.dur, GIFMAX) : m.dur, short: m.short, cat: m.file ? "all" : SCCAT[m.sc === "combo" ? firstScene(m.clips) : m.sc] || "all", d: m.d || "", mine: m, file: m.file, thumb: m.thumb, logo: m.t, clips: m.clips, mus: m.mus }; }
@@ -1002,8 +1006,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     const byId = (id) => allVids().find((v) => v.id === id);
     const chOf = (v) => (v.ch === "me" || (CH[v.ch] && CH[v.ch].own)) ? { n: myName(), col: S.my.col, subs: mySubs(), me: true } : CH[v.ch];
     const viewsOf = (v) => v.mine ? mineViews(v.mine) : v.views + (S.seen[v.id] || 0);
-    const supOf = (v) => (v.mine ? Math.floor(mineViews(v.mine) / 150) : Math.floor((v.likes || 0) * 0.004)) + (S.sup[v.id] ? 1 : 0);   // superlikes, each worth 10 likes
-    const likesOf = (v) => (v.mine ? Math.floor(mineViews(v.mine) * 0.07) : v.likes) + (S.likes[v.id] === 1 ? 1 : 0) + (S.sup[v.id] ? 10 : 0);
+    const supOf = (v) => (v.mine ? Math.floor(mineLikes(v.mine) * 0.004) : Math.floor((v.likes || 0) * 0.004)) + (S.sup[v.id] ? 1 : 0);   // superlikes, each worth 10 likes
+    const likesOf = (v) => (v.mine ? mineLikes(v.mine) : v.likes) + (S.likes[v.id] === 1 ? 1 : 0) + (S.sup[v.id] ? 10 : 0);
     const dislikesOf = (v) => (v.mine ? Math.floor(mineViews(v.mine) * 0.004) : v.dis != null ? v.dis : Math.floor(v.likes * 0.02)) + (S.likes[v.id] === -1 ? 1 : 0);
     const subsOf = (ch, id) => ch.me ? ch.subs : ch.subs + (S.subs[id] ? 1 : 0);
     const agoOf = (v) => v.mine ? ago((Date.now() - v.mine.at) / 3600000) : ago(v.ago);
@@ -1355,7 +1359,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
       stats(); renderMine(); renderClips(); galState();
     }
     function stats() {
-      const tv = totalMine();
+      const tv = S.mine.reduce((a, v) => a + mineViews(v), 0);
       $("#vtMyStats").textContent = `${subsTxt(mySubs())} · ${S.mine.length} ${plural(S.mine.length, ["видео", "видео", "видео"])} · ${viewsTxt(tv)}`;
       $("#vtEarn").textContent = earnable(); $("#vtCash").disabled = !earnable();
       $("#vtSubsChip").textContent = fmtN(mySubs());
