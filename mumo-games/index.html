@@ -1,0 +1,592 @@
+<title>Mumo Games</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Mumo Games Web — бесплатные браузерные игры V3: играйте сразу на телефоне и компьютере, без установки.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,800;1,900&display=swap">
+<style>
+/* Layout: header with nav pills; three columns — sidebar menu, main feed (hero carousel + cover shelves), right rail (join, top players, Discord). Single dark-violet look by choice. */
+:root {
+  --bg: #0E0A1C;
+  --panel: #18122C;
+  --panel-2: #211939;
+  --line: #2D2350;
+  --fg: #FFFFFF;
+  --muted: #A69CCB;
+  --accent: #8A3BFF;
+  --accent-2: #B865FF;
+  --accent-glow: rgba(138, 59, 255, .45);
+  --gold: #FFC531;
+  --discord: #6F77FF;
+  --font: "Rubik", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--font); font-size: 15px; line-height: 1.45; overflow-x: hidden; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 10px; }
+svg.i { width: 22px; height: 22px; flex: none; }
+
+/* Header */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: rgba(14, 10, 28, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: center; gap: 20px; padding-block: 12px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.logo { display: flex; align-items: center; gap: 10px; flex: none; }
+.logo svg { width: 64px; height: 44px; }
+.logo-t { display: flex; flex-direction: column; line-height: .95; font-weight: 700; }
+.logo-t b { font-size: 24px; letter-spacing: -.01em; }
+.logo-t span { font-size: 20px; color: var(--accent-2); }
+.nav { display: flex; gap: 6px; flex: 1; justify-content: center; min-width: 0; }
+.pill { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 14px; font-weight: 500; color: #E4DEFA; white-space: nowrap; transition: background .2s; }
+.pill:hover { background: var(--panel-2); }
+.pill[aria-current="page"] { background: var(--accent); color: #fff; box-shadow: 0 6px 24px var(--accent-glow); }
+.search { position: relative; width: 270px; flex: none; }
+.search input { width: 100%; height: 54px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: inherit; padding: 0 16px 0 52px; }
+.search input::placeholder { color: var(--muted); }
+.search input:focus { outline: none; border-color: var(--accent); }
+.search svg { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: #D8D0F5; }
+.avatar { width: 56px; height: 56px; flex: none; border-radius: 50%; border: 3px solid var(--accent); display: grid; place-items: center; background: var(--panel); font-weight: 700; font-size: 22px; }
+.avatar svg { width: 30px; height: 30px; }
+
+/* Shell */
+.shell { display: grid; grid-template-columns: 220px minmax(0, 1fr) 250px; gap: 22px; padding-block: 24px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1680px; margin: 0 auto; }
+.side { display: flex; flex-direction: column; gap: 4px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 100px); align-self: start; }
+.side-btn { display: flex; align-items: center; gap: 16px; padding: 15px 16px; border-radius: 14px; font-weight: 500; color: #E4DEFA; text-align: left; width: 100%; }
+.side-btn:hover { background: var(--panel); }
+.side-btn[aria-current="page"] { background: var(--accent); color: #fff; box-shadow: 0 6px 24px var(--accent-glow); font-weight: 600; }
+.side-btn .chev { margin-left: auto; opacity: .7; width: 18px; height: 18px; }
+.side hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; width: 100%; }
+.side-btn.reg { background: var(--accent); color: #fff; font-weight: 600; }
+.side-btn.reg:hover { background: var(--accent-2); }
+
+main { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
+
+/* Hero carousel */
+.hero { position: relative; border-radius: 22px; overflow: hidden; border: 1px solid #3A2C6A; aspect-ratio: 1152 / 335; min-height: 260px; max-width: 100%; background: #140C2E; }
+.slide { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 0 0 clamp(24px, 11%, 136px); opacity: 0; transition: opacity .6s; pointer-events: none; }
+.slide.on { opacity: 1; pointer-events: auto; }
+.slide canvas, .slide .bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.slide-t { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 14px; max-width: 52%; }
+.slide-t h2 { margin: 0; font-style: italic; font-weight: 900; line-height: .92; letter-spacing: -.02em; font-size: clamp(34px, 5.4vw, 82px); text-shadow: 0 6px 30px rgba(0,0,0,.45); }
+.slide-t h2 em { display: block; font-style: italic; color: var(--accent-2); background: linear-gradient(90deg, #C77DFF, #9B4DFF); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.slide-t p { margin: 0; font-style: italic; font-weight: 800; font-size: clamp(15px, 1.7vw, 24px); }
+.cta { display: inline-flex; align-items: center; gap: 14px; align-self: flex-start; background: var(--accent); color: #fff; font-weight: 700; font-size: clamp(15px, 1.3vw, 19px); padding: 15px 34px 15px 26px; border-radius: 14px; box-shadow: 0 8px 28px var(--accent-glow); transition: transform .2s, background .2s; }
+.cta:hover { transform: translateY(-2px); background: var(--accent-2); }
+.cta svg { width: 20px; height: 20px; }
+.arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 56px; height: 56px; border-radius: 50%; background: rgba(10, 6, 22, .75); border: 1px solid #3A2C6A; display: grid; place-items: center; }
+.arrow:hover { background: var(--accent); }
+.arrow.l { left: 16px; } .arrow.r { right: 16px; }
+.dots { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; z-index: 3; }
+.dots button { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.4); }
+.dots button[aria-current="true"] { background: #fff; }
+
+/* Sections and cover cards */
+.sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.sec-head h2 { margin: 0; font-size: 26px; font-weight: 600; text-wrap: balance; }
+.sec-head .ico-h { width: 30px; height: 30px; }
+.sec-head .all { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--accent-2); font-weight: 500; white-space: nowrap; }
+.sec-head .all svg { width: 20px; height: 20px; }
+.row { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 4 * 18px) / 5); gap: 18px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+.row::-webkit-scrollbar { display: none; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 22px 18px; }
+.card { position: relative; scroll-snap-align: start; min-width: 0; }
+.card-b { display: flex; flex-direction: column; gap: 12px; text-align: left; width: 100%; }
+.cover { position: relative; aspect-ratio: 1 / .88; border-radius: 14px; overflow: hidden; background: var(--g); box-shadow: 0 0 0 1px rgba(255,255,255,.08); transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; max-width: 100%; }
+.card:hover .cover { transform: translateY(-5px); box-shadow: 0 0 0 2px var(--accent-2), 0 14px 30px var(--accent-glow); }
+.cover::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 70% 30%, rgba(255,255,255,.35), transparent 45%), repeating-conic-gradient(from 0deg at 70% 40%, rgba(255,255,255,.07) 0 8deg, transparent 8deg 20deg); }
+.cover svg { position: absolute; right: -8%; top: 2%; width: 72%; height: 72%; filter: drop-shadow(0 8px 10px rgba(0,0,0,.3)); }
+.cover .tt { position: absolute; left: 8%; right: 6%; bottom: 8%; font-weight: 900; font-style: italic; text-transform: uppercase; line-height: .9; font-size: clamp(18px, 2vw, 30px); color: #fff; letter-spacing: -.01em; text-shadow: 0 3px 0 #1a0a35, 2px 0 0 #1a0a35, -2px 0 0 #1a0a35, 0 -2px 0 #1a0a35, 0 6px 14px rgba(0,0,0,.4); }
+.cover .tt.long { font-size: clamp(14px, 1.35vw, 21px); }
+.sheet .cover .tt.long { font-size: clamp(22px, 5vw, 32px); }
+.cover .tt em { display: block; font-style: italic; color: var(--gold); }
+.card .name { font-weight: 500; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fav { position: absolute; top: 8px; right: 8px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; background: rgba(10, 6, 22, .6); display: grid; place-items: center; opacity: 0; transition: opacity .2s; }
+.card:hover .fav, .fav[aria-pressed="true"], .fav:focus-visible { opacity: 1; }
+.fav svg { width: 18px; height: 18px; }
+.fav[aria-pressed="true"] { color: var(--gold); }
+.badge-new { position: absolute; top: 8px; left: 8px; z-index: 2; background: var(--gold); color: #2A1700; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; border-radius: 6px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { padding: 10px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-weight: 500; }
+.chip small { color: var(--muted); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.empty { color: var(--muted); padding: 24px; border: 1px dashed var(--line); border-radius: 16px; text-align: center; }
+
+/* Right rail */
+.rail { display: flex; flex-direction: column; gap: 22px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 100px); align-self: start; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.join { background: linear-gradient(170deg, #4A1FA8, #2A1468 60%, #1C1046); border-color: #5530B8; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.join svg { width: 46px; height: 46px; }
+.join h3 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.join p { margin: 0; color: #D6CBF7; font-size: 15px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--accent); color: #fff; font-weight: 600; padding: 13px 22px; border-radius: 12px; width: 100%; }
+.btn:hover { background: var(--accent-2); }
+.box h3.t { margin: 0 0 14px; display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
+.box h3.t svg { width: 28px; height: 28px; }
+.players { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.players li { display: flex; align-items: center; gap: 12px; }
+.medal { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #fff; flex: none; }
+.m1 { background: radial-gradient(circle at 35% 30%, #FFE27A, #E7A500); }
+.m2 { background: radial-gradient(circle at 35% 30%, #E6E9F2, #9AA1B4); }
+.m3 { background: radial-gradient(circle at 35% 30%, #FFB07A, #D9661E); }
+.mx { background: var(--panel-2); color: var(--muted); }
+.pav { width: 44px; height: 44px; border-radius: 10px; flex: none; display: grid; place-items: center; font-weight: 700; border: 2px solid rgba(255,255,255,.15); }
+.players b { display: block; font-weight: 500; font-size: 15px; }
+.players span.p { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.players span.p svg { width: 14px; height: 14px; color: var(--accent-2); }
+.players li.me b { color: var(--gold); }
+.discord { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 14px; }
+.discord svg.dl { width: 62px; height: 48px; color: var(--discord); }
+.discord b { display: block; font-size: 19px; font-weight: 600; }
+.discord small { color: var(--muted); }
+.discord .btn { grid-column: 1 / -1; background: var(--panel-2); color: var(--muted); cursor: default; }
+
+/* Pages */
+.page[hidden] { display: none; }
+.ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.ach div { display: flex; gap: 14px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.ach div.got { border-color: var(--gold); background: linear-gradient(160deg, #3A2A0E, var(--panel)); }
+.ach svg { width: 42px; height: 42px; flex: none; color: var(--muted); }
+.ach .got svg { color: var(--gold); }
+.ach b { display: block; }
+.ach small { color: var(--muted); }
+.bar { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; background: var(--accent-2); }
+
+/* Dialogs */
+dialog { border: 1px solid var(--line); padding: 0; background: var(--panel); color: var(--fg); width: min(560px, calc(100% - 24px)); max-height: 90vh; border-radius: 22px; overflow: auto; }
+dialog::backdrop { background: rgba(6, 3, 16, .7); backdrop-filter: blur(4px); }
+dialog[open] { animation: up .3s cubic-bezier(.2,.8,.2,1); }
+@keyframes up { from { transform: translateY(24px); opacity: .4; } }
+.sheet { padding: 20px; display: grid; gap: 16px; }
+.sheet .cover { aspect-ratio: 16 / 8; }
+.sheet .cover .tt { font-size: clamp(26px, 6vw, 40px); }
+.sh-head { display: flex; align-items: flex-start; gap: 12px; }
+.sh-head h3 { margin: 0; font-size: 24px; font-weight: 700; }
+.sh-head p { margin: 2px 0 0; color: var(--muted); }
+.x { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; background: var(--panel-2); font-size: 20px; flex: none; }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 14px; }
+.facts div { padding: 10px 4px; text-align: center; border-right: 1px solid var(--line); min-width: 0; }
+.facts div:last-child { border-right: 0; }
+.facts b { display: block; font-size: 15px; }
+.facts small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.sheet p.desc { margin: 0; color: #E4DEFA; }
+.acts { display: flex; gap: 10px; }
+.acts .btn { flex: 1; font-size: 17px; padding: 15px; }
+.acts .btn.ghost { flex: none; width: auto; background: var(--panel-2); }
+.acts .btn.ghost[aria-pressed="true"] { color: var(--gold); }
+.form { display: grid; gap: 12px; }
+.form label { display: grid; gap: 6px; font-weight: 500; }
+.form input { height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; padding: 0 14px; }
+.form input:focus { outline: none; border-color: var(--accent); }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+
+/* Responsive */
+@media (max-width: 1280px) {
+  .shell { grid-template-columns: 200px minmax(0, 1fr); }
+  .rail { grid-column: 2; position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .pill { padding: 12px 14px; }
+  .search { width: 220px; }
+}
+@media (max-width: 1080px) { .nav .pill span { display: none; } .row { grid-auto-columns: calc((100% - 3 * 18px) / 4); } }
+@media (max-width: 860px) {
+  .top-in { gap: 12px; flex-wrap: wrap; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .nav { display: none; }
+  .search { order: 3; width: 100%; }
+  .search input { height: 46px; }
+  .avatar { margin-left: auto; width: 46px; height: 46px; }
+  .logo svg { width: 50px; height: 34px; }
+  .logo-t b { font-size: 20px; } .logo-t span { font-size: 16px; }
+  .shell { grid-template-columns: minmax(0, 1fr); padding-top: 12px; }
+  .side { position: static; flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 8px; }
+  .side::-webkit-scrollbar { display: none; }
+  .side-btn { width: auto; flex: none; padding: 10px 14px; gap: 8px; background: var(--panel); }
+  .side-btn svg.i { width: 18px; height: 18px; }
+  .side-btn .chev, .side hr { display: none; }
+  .rail { grid-column: 1; }
+  .hero { aspect-ratio: auto; height: 300px; }
+  .slide { padding-left: 24px; }
+  .slide-t { max-width: 70%; }
+  .arrow { width: 40px; height: 40px; top: auto; bottom: 10px; transform: none; }
+  .row { grid-auto-columns: 40%; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .sec-head h2 { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3z"/></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><path fill="currentColor" d="M7 6h10a5 5 0 0 1 4.9 4l1 5.5a3 3 0 0 1-5.3 2.4L15.5 16h-7l-2.1 1.9a3 3 0 0 1-5.3-2.4l1-5.5A5 5 0 0 1 7 6zm0 3v1.5H5.5v2H7V14h2v-1.5h1.5v-2H9V9zm9 0.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zm-2 2.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path fill="currentColor" d="M7 3h10v2h4v3a5 5 0 0 1-4.3 4.9A5 5 0 0 1 13 16v2h3v3H8v-3h3v-2a5 5 0 0 1-3.7-3.1A5 5 0 0 1 3 8V5h4zm10 4v3.8A3 3 0 0 0 19 8V7zM5 7v1a3 3 0 0 0 2 2.8V7z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2.5 2.9 6.2 6.8.7-5.1 4.6 1.5 6.7L12 17.3l-6.1 3.4 1.5-6.7-5.1-4.6 6.8-.7z"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path fill="currentColor" d="M4 13h4v8H4zm6-9h4v17h-4zm6 6h4v11h-4z"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2s5 4.5 5 10a3.5 3.5 0 0 0 2-3s2 2.5 2 6a9 9 0 0 1-18 0c0-5 4-7 4-11 0 0 2 1 2 4 0-3 3-6 3-6z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M14 2 4 14h7l-1 8 10-12h-7z"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path fill="currentColor" d="m3 7 5 4 4-7 4 7 5-4-2 12H5zm2 13h14v2H5z"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M3 12h11m-4-4 4 4-4 4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm-8 9c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></symbol>
+  <symbol id="i-useradd" viewBox="0 0 24 24"><path fill="currentColor" d="M10 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm-8 9c0-4.4 3.6-7 8-7 1.4 0 2.7.3 3.8.8A6 6 0 0 0 14 21zm16-7h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 3.5v17l14-8.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m20 20-4.5-4.5"/></g></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2s5 4.5 5 10a3.5 3.5 0 0 0 2-3s2 2.5 2 6a9 9 0 0 1-18 0c0-5 4-7 4-11 0 0 2 1 2 4 0-3 3-6 3-6z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#home" aria-label="Mumo Games Web — главная">
+      <svg viewBox="0 0 64 44" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C77DFF"/><stop offset="1" stop-color="#6A1FE0"/></linearGradient></defs><path fill="url(#lg)" d="M0 44 14 0h12l6 18L44 0h12l8 44H52l-4-22-11 18h-8l-5-18-8 22z"/></svg>
+      <span class="logo-t"><b>Mumo</b><span>Games Web</span></span>
+    </a>
+    <nav class="nav" aria-label="Главное меню">
+      <a class="pill" href="#home" data-view="home"><svg class="i"><use href="#i-home"/></svg><span>Главная</span></a>
+      <a class="pill" href="#games" data-view="games"><svg class="i"><use href="#i-pad"/></svg><span>Игры</span></a>
+      <a class="pill" href="#rating" data-view="rating"><svg class="i"><use href="#i-cup"/></svg><span>Рейтинг</span></a>
+      <a class="pill" href="#favorites" data-view="favorites"><svg class="i"><use href="#i-star"/></svg><span>Избранное</span></a>
+      <a class="pill" href="#achievements" data-view="achievements"><svg class="i"><use href="#i-bars"/></svg><span>Достижения</span></a>
+    </nav>
+    <label class="search">
+      <svg class="i"><use href="#i-search"/></svg>
+      <input id="q" type="search" placeholder="Поиск игр..." autocomplete="off" aria-label="Поиск игр">
+    </label>
+    <button class="avatar" id="avatar" type="button" aria-label="Профиль"><svg><use href="#i-user"/></svg></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" aria-label="Разделы">
+    <a class="side-btn" href="#home" data-view="home"><svg class="i"><use href="#i-home"/></svg>Главная</a>
+    <a class="side-btn" href="#categories" data-view="categories"><svg class="i"><use href="#i-pad"/></svg>Категории<svg class="i chev"><use href="#i-chev"/></svg></a>
+    <a class="side-btn" href="#popular" data-view="popular"><svg class="i"><use href="#i-fire"/></svg>Популярные</a>
+    <a class="side-btn" href="#new" data-view="new"><svg class="i"><use href="#i-star"/></svg>Новинки</a>
+    <a class="side-btn" href="#soon" data-view="soon"><svg class="i"><use href="#i-bolt"/></svg>Скоро выйдут</a>
+    <a class="side-btn" href="#top" data-view="top"><svg class="i"><use href="#i-crown"/></svg>Топ игр</a>
+    <hr>
+    <span id="authBox" style="display:contents">
+      <button class="side-btn" type="button" data-auth="login"><svg class="i"><use href="#i-in"/></svg>Войти</button>
+      <button class="side-btn reg" type="button" data-auth="register"><svg class="i"><use href="#i-useradd"/></svg>Регистрация</button>
+    </span>
+  </nav>
+
+  <main id="main">
+    <section class="hero" aria-roledescription="карусель" aria-label="Главное">
+      <div class="slide on" data-slide="0">
+        <canvas class="bg" id="heroBg" aria-hidden="true"></canvas>
+        <div class="slide-t">
+          <h2>Mumo<em>Games Web</em></h2>
+          <p>Играй. Наслаждайся. Побеждай!</p>
+          <a class="cta" href="#popular" data-view="popular"><svg><use href="#i-play"/></svg>Играть сейчас</a>
+        </div>
+      </div>
+      <div class="slide" data-slide="1"><div class="bg" id="s1"></div><div class="slide-t"><h2>Кристальный<em>Клэш</em></h2><p>Арена 3 на 3: 8 бойцов, три карты и битва за кристаллы.</p><button class="cta" type="button" data-open="0"><svg><use href="#i-play"/></svg>Играть</button></div></div>
+      <div class="slide" data-slide="2"><div class="bg" id="s2"></div><div class="slide-t"><h2>Doccer<em>Футбол</em></h2><p>Лига чемпионов, Премьер-лига и Чемпионат мира.</p><button class="cta" type="button" data-open="3"><svg><use href="#i-play"/></svg>Играть</button></div></div>
+      <button class="arrow l" type="button" data-step="-1" aria-label="Предыдущий слайд"><svg class="i"><use href="#i-left"/></svg></button>
+      <button class="arrow r" type="button" data-step="1" aria-label="Следующий слайд"><svg class="i"><use href="#i-chev"/></svg></button>
+      <div class="dots" id="dots"><button type="button" aria-label="Слайд 1" aria-current="true"></button><button type="button" aria-label="Слайд 2"></button><button type="button" aria-label="Слайд 3"></button></div>
+    </section>
+
+    <div id="view"><p class="empty">Включите JavaScript, чтобы увидеть каталог.</p></div>
+  </main>
+
+  <aside class="rail" aria-label="Сообщество">
+    <div class="box join" id="joinBox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#F0A000"/></linearGradient></defs><path fill="url(#cg)" d="m3 7 5 4 4-7 4 7 5-4-2 12H5zm2 13h14v2H5z"/></svg>
+      <h3 id="joinT">Присоединяйся к Mumo Games Web!</h3>
+      <p id="joinP">Создай аккаунт и открывай новые возможности!</p>
+      <button class="btn" type="button" data-auth="register" id="joinBtn">Зарегистрироваться</button>
+    </div>
+    <div class="box">
+      <h3 class="t"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cup" style="color:var(--gold)"/></svg>Топ игроков</h3>
+      <ol class="players" id="players"></ol>
+    </div>
+    <div class="box discord">
+      <svg class="dl" viewBox="0 0 71 55" aria-hidden="true"><path fill="currentColor" d="M60.1 4.9A58.5 58.5 0 0 0 45.6.4a40 40 0 0 0-1.8 3.7 54 54 0 0 0-16.2 0A38 38 0 0 0 25.7.4 58.4 58.4 0 0 0 11.2 4.9C2 18.6-.5 32 .7 45.2a58.9 58.9 0 0 0 18 9.1 43 43 0 0 0 3.8-6.2 38 38 0 0 1-6-2.9l1.5-1.1a42 42 0 0 0 35.9 0l1.5 1.1a38 38 0 0 1-6 2.9 43 43 0 0 0 3.8 6.2 58.7 58.7 0 0 0 18-9.1c1.5-15.3-2.5-28.6-10.6-40.3zM23.7 37.1c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.3 6.4 7.2c0 4-2.8 7.2-6.4 7.2zm23.6 0c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.3 6.4 7.2c0 4-2.8 7.2-6.4 7.2z"/></svg>
+      <div><b>Наш Discord</b><small>Общайся с нами!</small></div>
+      <span class="btn" aria-disabled="true">Скоро откроется</span>
+    </div>
+  </aside>
+</div>
+
+<dialog id="sheet" aria-labelledby="sh-title"><div class="sheet" id="sheetBody"></div></dialog>
+<dialog id="auth" aria-labelledby="au-title">
+  <form class="sheet form" id="authForm" method="dialog">
+    <div class="sh-head"><h3 id="au-title">Регистрация</h3><button class="x" type="button" data-close aria-label="Закрыть">×</button></div>
+    <label for="nick">Имя игрока<input id="nick" name="nick" maxlength="20" required placeholder="Например, Valeriy"></label>
+    <button class="btn" type="submit" id="authSubmit">Создать аккаунт</button>
+    <p class="note">Профиль, избранное и достижения сохраняются в этом браузере.</p>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const V3 = "https://claude.ai/artifact/Y2tbWL525tX88PofC6v8N2";
+  const CATS = {
+    game: [["action","Экшен"],["sport","Спорт"],["puzzle","Головоломки"],["sim","Симуляторы"],["travel","Путешествия"],["strategy","Стратегии"],["creative","Творчество"]],
+    app: [["video","Видео"],["ai","ИИ"]]
+  };
+  const RAW = [
+    ["Кристальный Клэш","game","action","https://claude.ai/artifact/P9fbyn51L4yjrjbVeWGRiL",315,275,0,"new pick big","Арена 3 на 3","Командная арена 3 на 3: собирайте кристаллы в центре шахты и удерживайте их до конца отсчёта. 8 бойцов со своими атаками и суперами, три карты с разрушаемыми стенами и кустами, путь трофеев, квесты и магазин."],
+    ["V3 Craft","game","creative","#craft",110,40,5,"pick big","Песочница из блоков","3D-песочница из блоков: мир 160×160, 40 видов блоков, день и ночь, мобы, крафт и печь, режимы «Выживание» и «Творчество». Мультиплеер по ссылке: друзья сразу попадают в ваш мир."],
+    ["Call of V3","game","action","#cod",30,0,7,"pick big","3D-шутер","Шутер от первого лица: защищайте пустынную базу от волн боевых роботов. Автомат, дробовик и снайперка, выстрелы в голову, радар и рекорд. На телефоне джойстик, на компьютере WASD и мышь."],
+    ["Doccer","game","sport","#doccer",130,90,2,"new pick big","Футбол как по ТВ","Футбол с телевизионной камерой: сборные и клубы, Лига чемпионов, Премьер-лига и Чемпионат мира. Пас, удар, финт, отбор и подкат, три уровня сложности и трейлер."],
+    ["MORGER","game","action","#morger",270,330,3,"new pick big","Сюжетный раннер","Лесоруб Морджер бежит от монстров Графа Мрака к Башне Рассвета. 5 глав с озвученными диалогами, добрые и злые выборы, три концовки, 3D-режим с динамическим светом."],
+    ["My Mine","game","strategy","#mine",45,15,4,"big","Стратегия против ИИ","Стратегия с видом сверху: крестьяне добывают золото и дерево, вы строите казармы и порт, нанимаете лучников и эсминцы. Разрушьте все здания соперника. Вид 3D или 2D."],
+    ["VR Аттракцион","game","sim","#vr",190,250,2,"big","Американские горки","Американские горки в 3D: куда направляете телефон, туда смотрит персонаж. Есть режим VR-очков."],
+    ["Just Dubai!","game","travel","#dubai",40,10,4,"big","Поездка по Дубаю","Путешествие на такси: Бурдж Халифа, Dubai Mall с фонтанным шоу, магазины Deira City Center и отель на Marina Beach. Штамп в паспорте за каждое место."],
+    ["Just Yerevan","game","travel","#yerevan",20,350,4,"","Поездка по Еревану","Каскад с видом на Арарат, поющие фонтаны на Площади Республики, Вернисаж, лавашная с тониром и отель с армянским завтраком."],
+    ["Just Moscow","game","travel","#moscow",0,220,4,"","Поездка по Москве","Красная площадь с курантами, метро с картой «Тройка», ГУМ, каток в Парке Горького, Москва-Сити и отель с видом на Кремль."],
+    ["Mortal Kombat","game","action","#mk",0,280,7,"","Файтинг","Файтинг против бота: 7 бойцов со своими суперприёмами, блок и парирование, до двух побед в раундах."],
+    ["Ghost of Leyendas","game","action","#ghost",280,200,3,"","Призрак в сомбреро","Призрак в сомбреро сражается с тварями из легенд. Новый рекорд приносит монеты."],
+    ["Соник Даш","game","action","#sonic",215,240,6,"","Бег и драка","Соник убегает от Наклза и иногда дерётся с ним: бег, прыжок, присед, удар и блок."],
+    ["Zombie Apokalipsis","game","action","#zombie",100,150,1,"","Зомби в больнице","Заброшенная больница: стреляйте туда, куда нажимаете. Каждый зомби даёт +5 очков."],
+    ["Geometry Lite","game","action","#geo",50,320,5,"quick","Ритм-платформер","Кубик бежит под бит, нажимайте, чтобы прыгать. Батуты, кольца, режим корабля и 3 уровня."],
+    ["Soccer Star","game","sport","#soccerstar",140,200,2,"new","Карьера футболиста","Карьера от первого клуба до Зала славы: тренировки, матчи, трансферы, трофеи и Золотой мяч."],
+    ["Business Empire","game","sim","#biz",150,110,6,"","От лимонада до триллиона","Бизнес-симулятор: 11 бизнесов от лимонадной лавки до космоса, менеджеры и улучшения. Цель: $1 трлн."],
+    ["Computer Tycoon","game","sim","#comp",200,260,1,"","Собери компьютер","Соберите ноутбук или игровой ПК из деталей и 14 функций, проведите тест и выпустите его на рынок."],
+    ["Cash Simulator","game","sim","#cash",35,20,6,"","Ларёк в 1896 году","Торгуйте бубликами и чаем в ларьке под доходным домом, расширяйтесь и обставляйте квартиру до звания купца 1-й гильдии."],
+    ["Жизнь сладка!","game","sim","#ussr",355,25,3,"","Школьник, 1986 год","Симулятор жизни советского школьника: хрущёвка, школа, гастроном, автомат с газировкой, двор и кинотеатр «Родина»."],
+    ["Microscop","game","sim","#microscop",160,190,2,"new","Лаборатория","Микроскоп с увеличением до ×400, живой микромир, красители, чашки Петри с растущими колониями и атлас из 19 открытий."],
+    ["Готовить","game","sim","#cook",20,45,6,"","Кухня и заказы","18 ингредиентов, сковорода, кастрюля, фритюрница и блендер. Больше 40 рецептов и клиенты с заказами."],
+    ["Производство газировки","game","sim","#soda",10,340,1,"quick","Цех V3 Cola","Соберите V3 Cola: вода, сахар, ароматизаторы, углекислый газ, бутылка, крышка и этикетка."],
+    ["Почини Монитор","game","puzzle","#fix",210,180,1,"quick","Собери монитор","Соберите монитор из деталей на верстаке на время: нужная деталь и её место подсвечиваются."],
+    ["Block Blast","game","puzzle","#blast",260,200,5,"quick","Фигуры 8×8","Перетаскивайте фигуры на поле 8×8. Полная строка или столбец разлетается и даёт очки."],
+    ["2048","game","puzzle","#g2048",40,60,5,"quick","Классика","Свайпы или стрелки, отмена хода, прогресс сохраняется."],
+    ["Змейка","game","puzzle","#snake",120,160,7,"quick","Классика","Свайпы, стрелки или джойстик. Скорость растёт с каждым яблоком."],
+    ["Крестики-нолики","game","puzzle","#ttt",230,280,7,"quick","Против бота или вдвоём","Лёгкий или непобедимый бот, игра вдвоём и счёт побед."],
+    ["Ссылка","game","puzzle","#links",190,230,0,"quick","Гонка курсоров","Кто первым нажмёт все 10 ссылок на странице, тот победил. Боты-соперники и рекламные окна-ловушки."],
+    ["Переодень личность","game","creative","#dress",300,340,3,"","Гардероб и рисование","Одевайте мультяшных героев: шапки, очки, одежда и обувь с выбором цвета, рисование кистью на одежде."],
+    ["Своё Меню","game","creative","#menu",30,60,6,"","Меню для кафе","Напишите название блюда, и оно появится на тарелке. Гости заказывают из вашего меню и ставят звёзды."],
+    ["Что в ТЦ?","game","creative","#tc",330,30,4,"","Свой торговый центр","Напишите название магазина, и он откроется в ТЦ с вывеской и товарами. ТЦ сам достраивает этажи."],
+    ["Enthernet","game","creative","#enth",190,150,1,"","Конструктор сайтов","Соберите сайт из 13 блоков, придумайте домен .ent и опубликуйте его в игровом интернете."],
+    ["Voice Rec","game","creative","#voicerec",280,320,7,"new","Озвучь мем","Озвучивайте мемы своим голосом и получайте оценку за слова, эмоции и тайминг. Нужен микрофон."],
+    ["Sunset City","game","sim","https://claude.ai/artifact/Wy8BmRDMCqyGrkffXBRGts",25,330,4,"new pick big","Открытый город RP","Открытый город у океана: ездите на машинах, выбирайте роль таксиста, курьера, медика, полицейского или бизнесмена со своими кофейней, отелем и клубом, зарабатывайте и покупайте новые авто в автосалоне. Смена дня и ночи, трафик и жители, мини-карта и телефон с гаражом."],
+    ["Null's Brawl","game","action","https://nullbrawl.org/",45,350,7,"ext","Приватный сервер","Приватный сервер Brawl Stars: все бойцы и скины открыты сразу. Неофициальная модификация, не связана с Supercell. Открывается на официальном сайте проекта."],
+    ["V3Tube","app","video","https://claude.ai/artifact/Vj2QxZi48zdpXNc5G9pmqi",350,20,2,"","Видео V3","Видеохостинг V3."],
+    ["V3AI","app","ai","https://claude.ai/artifact/CvwZSjdqo3KGJgRokAxrQJ",260,290,5,"","ИИ от V3","ИИ-помощник V3."]
+  ];
+  const ITEMS = RAW.map((r, i) => ({ id: i, name: r[0], kind: r[1], cat: r[2], link: r[3].startsWith("#") ? V3 + r[3] : r[3], h: [r[4], r[5]], shape: r[6], flags: r[7].split(" "), short: r[8], desc: r[9] }));
+  ITEMS.forEach(it => { it.host = it.link.includes("nullbrawl") ? "nullbrawl.org" : it.link.startsWith(V3 + "#") ? "V3 Games" : "claude.ai"; it.dev = it.host === "nullbrawl.org" ? "Null's Team" : "V3"; });
+  const CAT_LABEL = Object.fromEntries([...CATS.game, ...CATS.app]);
+  const POPULAR = ["Sunset City", "Кристальный Клэш", "V3 Craft", "Doccer", "Call of V3", "MORGER", "Mortal Kombat", "Just Dubai!", "My Mine", "Null's Brawl", "Geometry Lite"].map(n => ITEMS.find(it => it.name === n)).filter(Boolean);
+  const TOP = ["Sunset City", "V3 Craft", "Кристальный Клэш", "Doccer", "Call of V3", "MORGER", "My Mine", "Just Dubai!", "Business Empire", "Mortal Kombat", "VR Аттракцион"].map(n => ITEMS.find(it => it.name === n)).filter(Boolean);
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+  };
+  let favs = new Set(store.get("mumo-favs", []));
+  let played = new Set(store.get("mumo-played", []));
+  let nick = store.get("mumo-nick", "");
+  let query = "", catFilter = null;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const grad = h => `linear-gradient(150deg, hsl(${h[0]} 88% 60%), hsl(${(h[0] + h[1]) / 2} 80% 45%) 55%, hsl(${h[1]} 85% 22%))`;
+  const SHAPES = [
+    '<polygon points="50,10 90,82 10,82" fill="#fff" opacity=".92"/><circle cx="50" cy="60" r="11" fill="rgba(0,0,0,.25)"/>',
+    '<rect x="24" y="18" width="52" height="62" rx="9" fill="#fff" opacity=".92"/><rect x="36" y="32" width="28" height="12" rx="3" fill="rgba(0,0,0,.25)"/>',
+    '<circle cx="50" cy="50" r="32" fill="none" stroke="#fff" stroke-width="11" opacity=".92"/><circle cx="50" cy="50" r="9" fill="#fff"/>',
+    '<path d="M50 12c20 15 28 28 28 41a28 28 0 0 1-56 0c0-13 8-26 28-41z" fill="#fff" opacity=".92"/>',
+    '<path d="M14 82V44l18-13 18 13 18-13 18 13v38z" fill="#fff" opacity=".92"/><rect x="43" y="58" width="14" height="24" fill="rgba(0,0,0,.25)"/>',
+    '<rect x="16" y="16" width="30" height="30" rx="7" fill="#fff"/><rect x="54" y="16" width="30" height="30" rx="7" fill="#fff" opacity=".6"/><rect x="16" y="54" width="30" height="30" rx="7" fill="#fff" opacity=".6"/><rect x="54" y="54" width="30" height="30" rx="7" fill="#fff"/>',
+    '<circle cx="36" cy="38" r="18" fill="#fff" opacity=".92"/><circle cx="64" cy="62" r="22" fill="#fff" opacity=".6"/>',
+    '<path d="M20 50h60M50 20v60" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".92"/><circle cx="50" cy="50" r="10" fill="rgba(0,0,0,.25)"/>'
+  ];
+  function title(name) {
+    const w = name.split(" ");
+    if (w.length === 1) return esc(name);
+    return esc(w.slice(0, -1).join(" ")) + "<em>" + esc(w[w.length - 1]) + "</em>";
+  }
+  const cover = it => `<span class="cover" style="--g:${grad(it.h)}"><svg viewBox="0 0 100 100" aria-hidden="true">${SHAPES[it.shape]}</svg><span class="tt${Math.max(...it.name.split(" ").map(w => w.length)) > 8 ? " long" : ""}">${title(it.name)}</span></span>`;
+  const star = '<svg viewBox="0 0 24 24"><use href="#i-star"/></svg>';
+  const card = it => `<div class="card">${it.flags.includes("new") ? '<span class="badge-new">Новое</span>' : ""}<button class="fav" type="button" data-fav="${it.id}" aria-pressed="${favs.has(it.id)}" aria-label="В избранное: ${esc(it.name)}">${star}</button><button type="button" class="card-b" data-open="${it.id}">${cover(it)}<span class="name">${esc(it.name)}</span></button></div>`;
+  const head = (t, icon, more) => `<div class="sec-head">${icon}<h2>${t}</h2>${more ? `<a class="all" href="#${more}" data-view="${more}">${more === "new" ? "Все новинки" : "Все игры"}<svg><use href="#i-arrow"/></svg></a>` : ""}</div>`;
+  const fireIco = '<svg class="ico-h" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D08BFF"/><stop offset="1" stop-color="#7A2BFF"/></linearGradient></defs><path fill="url(#fg)" d="M12 2s5 4.5 5 10a3.5 3.5 0 0 0 2-3s2 2.5 2 6a9 9 0 0 1-18 0c0-5 4-7 4-11 0 0 2 1 2 4 0-3 3-6 3-6z"/></svg>';
+  const starIco = '<svg class="ico-h" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star" style="color:var(--gold)"/></svg>';
+  const crownIco = '<svg class="ico-h" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-crown" style="color:var(--gold)"/></svg>';
+  const padIco = '<svg class="ico-h" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pad" style="color:var(--accent-2)"/></svg>';
+  const row = list => `<div class="row">${list.map(card).join("")}</div>`;
+  const grid = list => list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<p class="empty">Здесь пока пусто.</p>`;
+  const chips = () => `<div class="chips">${[...CATS.game, ...CATS.app].map(([k, l]) => `<button class="chip" type="button" data-cat="${k}" aria-pressed="${catFilter === k}">${l}<small>${ITEMS.filter(it => it.cat === k).length}</small></button>`).join("")}</div>`;
+
+  const VIEWS = {
+    home: () => `<section>${head("Популярные игры", fireIco, "popular")}${row(POPULAR)}</section>
+      <section>${head("Новинки", starIco, "new")}${row(ITEMS.filter(it => it.flags.includes("new")))}</section>
+      <section>${head("Категории", padIco)}${chips()}</section>
+      <section>${head("Все игры", padIco)}${grid(ITEMS.filter(it => !catFilter || it.cat === catFilter))}</section>`,
+    games: () => `<section>${head("Все игры", padIco)}${chips()}<div style="height:18px"></div>${grid(ITEMS.filter(it => !catFilter || it.cat === catFilter))}</section>`,
+    categories: () => `<section>${head("Категории", padIco)}${chips()}<div style="height:18px"></div>${grid(ITEMS.filter(it => !catFilter || it.cat === catFilter))}</section>`,
+    popular: () => `<section>${head("Популярные игры", fireIco)}${grid(POPULAR)}</section>`,
+    new: () => `<section>${head("Новинки", starIco)}${grid(ITEMS.filter(it => it.flags.includes("new")))}</section>`,
+    soon: () => `<section>${head("Скоро выйдут", '<svg class="ico-h" viewBox="0 0 24 24"><use href="#i-bolt" style="color:var(--gold)"/></svg>')}<p class="empty">Анонсов пока нет. Новые игры V3 появятся здесь первыми.</p></section>`,
+    top: () => `<section>${head("Топ игр", crownIco)}${grid(TOP)}</section>`,
+    favorites: () => `<section>${head("Избранное", starIco)}${favs.size ? grid(ITEMS.filter(it => favs.has(it.id))) : '<p class="empty">Нажмите на звёздочку на обложке игры, и она появится здесь.</p>'}</section>`,
+    rating: () => `<section>${head("Рейтинг игроков", crownIco)}<div class="box"><ol class="players">${playersHTML(true)}</ol></div><p class="note" style="margin-top:12px">Ваши очки: 100 за каждую новую игру, которую вы открыли.</p></section>`,
+    achievements: () => `<section>${head("Достижения", crownIco)}<div class="ach">${ACH.map(a => { const v = Math.min(a.cur(), a.need); return `<div class="${v >= a.need ? "got" : ""}"><svg viewBox="0 0 24 24"><use href="#${a.icon}"/></svg><span style="flex:1;min-width:0"><b>${a.name}</b><small>${a.text} · ${v}/${a.need}</small><span class="bar"><i style="width:${v / a.need * 100}%"></i></span></span></div>`; }).join("")}</div></section>`,
+    search: () => { const q = query.toLowerCase(); return `<section>${head(`Поиск: «${esc(query)}»`, padIco)}${grid(ITEMS.filter(it => (it.name + " " + it.short + " " + it.desc).toLowerCase().includes(q)))}</section>`; }
+  };
+  const ACH = [
+    { name: "Первая игра", text: "Откройте любую игру", need: 1, cur: () => played.size, icon: "i-play" },
+    { name: "Исследователь", text: "Откройте 5 разных игр", need: 5, cur: () => played.size, icon: "i-pad" },
+    { name: "Знаток V3", text: "Откройте 15 разных игр", need: 15, cur: () => played.size, icon: "i-crown" },
+    { name: "Все игры", text: "Откройте все игры каталога", need: ITEMS.length, cur: () => played.size, icon: "i-cup" },
+    { name: "Коллекционер", text: "Добавьте 5 игр в избранное", need: 5, cur: () => favs.size, icon: "i-star" },
+    { name: "Свой человек", text: "Зарегистрируйтесь", need: 1, cur: () => nick ? 1 : 0, icon: "i-user" }
+  ];
+
+  const PLAYERS = [["Valeriy", 999000, 200], ["Armen", 754000, 265], ["Maksim", 620000, 120]];
+  const fmt = n => n >= 1000 ? Math.round(n / 1000) + "K" : String(n);
+  function playersHTML(all) {
+    const list = PLAYERS.map(([n, p, h]) => ({ n, p, h }));
+    const me = { n: nick || "Вы", p: played.size * 100, h: 45, me: true };
+    const sorted = [...list, me].sort((a, b) => b.p - a.p);
+    const shown = all ? sorted : sorted.slice(0, 3);
+    return shown.map(pl => { const r = sorted.indexOf(pl) + 1; return `<li class="${pl.me ? "me" : ""}"><span class="medal ${r <= 3 ? "m" + r : "mx"}">${r}</span><span class="pav" style="background:linear-gradient(150deg,hsl(${pl.h} 80% 60%),hsl(${pl.h + 30} 70% 35%))">${esc(pl.n[0].toUpperCase())}</span><span><b>${esc(pl.n)}${pl.me ? " (вы)" : ""}</b><span class="p"><svg viewBox="0 0 24 24"><use href="#i-flame"/></svg>${fmt(pl.p)}</span></span></li>`; }).join("");
+  }
+
+  function currentView() { const h = location.hash.slice(1); return VIEWS[h] ? h : "home"; }
+  function render() {
+    const v = query ? "search" : currentView();
+    $("view").innerHTML = `<div style="display:flex;flex-direction:column;gap:30px">${VIEWS[v]()}</div>`;
+    document.querySelectorAll("[data-view]").forEach(el => { if (el.classList.contains("pill") || el.classList.contains("side-btn")) el.toggleAttribute("aria-current", el.dataset.view === v); if (el.hasAttribute("aria-current")) el.setAttribute("aria-current", "page"); });
+    $("players").innerHTML = playersHTML(false);
+    if (nick) {
+      $("avatar").textContent = nick[0].toUpperCase();
+      $("authBox").innerHTML = `<span class="side-btn" style="cursor:default"><svg class="i"><use href="#i-user"/></svg>${esc(nick)}</span><button class="side-btn" type="button" data-auth="logout"><svg class="i"><use href="#i-in"/></svg>Выйти</button>`;
+      $("joinT").textContent = `Привет, ${nick}!`;
+      $("joinP").textContent = `Открыто игр: ${played.size} из ${ITEMS.length}. Загляните в достижения.`;
+      $("joinBtn").textContent = "Мои достижения"; $("joinBtn").dataset.auth = "ach";
+    }
+  }
+  window.addEventListener("hashchange", () => { query = ""; $("q").value = ""; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+
+  function openSheet(it) {
+    const isFav = favs.has(it.id);
+    $("sheetBody").innerHTML = `
+      ${cover(it)}
+      <div class="sh-head"><div><h3 id="sh-title">${esc(it.name)}</h3><p>${esc(it.dev)} · ${CAT_LABEL[it.cat]} · ${esc(it.short)}</p></div><button class="x" type="button" data-close aria-label="Закрыть">×</button></div>
+      <div class="facts"><div><b>0 ₽</b><small>Цена</small></div><div><b>Web</b><small>Платформа</small></div><div><b>Нет</b><small>Установка</small></div><div><b>${it.flags.includes("big") ? "3D" : "2D"}</b><small>Графика</small></div></div>
+      <p class="desc">${esc(it.desc)}</p>
+      <div class="acts"><a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener" data-play="${it.id}"><svg width="18" height="18"><use href="#i-play"/></svg>${it.kind === "app" ? "Открыть" : "Играть"}</a><button class="btn ghost" type="button" data-fav="${it.id}" aria-pressed="${isFav}" aria-label="В избранное">${star.replace("<svg", '<svg width="22" height="22"')}</button></div>
+      <p class="note">Откроется в новой вкладке: ${it.host}.</p>`;
+    $("sheet").showModal();
+  }
+
+  document.addEventListener("click", e => {
+    const t = e.target;
+    const fav = t.closest("[data-fav]");
+    if (fav) { const id = +fav.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); store.set("mumo-favs", [...favs]); document.querySelectorAll(`[data-fav="${id}"]`).forEach(b => b.setAttribute("aria-pressed", favs.has(id))); if (currentView() === "favorites" || currentView() === "achievements") render(); return; }
+    const play = t.closest("[data-play]");
+    if (play) { played.add(+play.dataset.play); store.set("mumo-played", [...played]); render(); return; }
+    const op = t.closest("[data-open]");
+    if (op) { openSheet(ITEMS[+op.dataset.open]); return; }
+    const cat = t.closest("[data-cat]");
+    if (cat) { catFilter = catFilter === cat.dataset.cat ? null : cat.dataset.cat; render(); return; }
+    if (t.closest("[data-close]")) { t.closest("dialog").close(); return; }
+    const au = t.closest("[data-auth]");
+    if (au) {
+      const a = au.dataset.auth;
+      if (a === "logout") { nick = ""; store.set("mumo-nick", ""); location.reload(); return; }
+      if (a === "ach") { location.hash = "achievements"; return; }
+      $("au-title").textContent = a === "login" ? "Вход" : "Регистрация";
+      $("authSubmit").textContent = a === "login" ? "Войти" : "Создать аккаунт";
+      $("auth").showModal(); return;
+    }
+    if (t.closest("#avatar")) { if (nick) location.hash = "achievements"; else { $("au-title").textContent = "Регистрация"; $("authSubmit").textContent = "Создать аккаунт"; $("auth").showModal(); } return; }
+    const step = t.closest("[data-step]");
+    if (step) { go(slide + +step.dataset.step); restart(); return; }
+    const dot = t.closest("#dots button");
+    if (dot) { go([...$("dots").children].indexOf(dot)); restart(); }
+  });
+  ["sheet", "auth"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).close(); }));
+  $("authForm").addEventListener("submit", e => { e.preventDefault(); const v = $("nick").value.trim(); if (!v) return; nick = v; store.set("mumo-nick", nick); $("auth").close(); render(); });
+
+  let qt;
+  $("q").addEventListener("input", e => { clearTimeout(qt); qt = setTimeout(() => { query = e.target.value.trim(); render(); }, 150); });
+
+  /* Carousel */
+  let slide = 0, timer;
+  const slides = [...document.querySelectorAll(".slide")];
+  function go(n) { slide = (n + slides.length) % slides.length; slides.forEach((s, i) => s.classList.toggle("on", i === slide)); [...$("dots").children].forEach((d, i) => d.setAttribute("aria-current", i === slide)); }
+  function restart() { clearInterval(timer); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(() => go(slide + 1), 6000); }
+  $("s1").style.background = `radial-gradient(circle at 78% 50%, rgba(255,79,216,.55), transparent 40%), ${grad(ITEMS[0].h)}`;
+  $("s2").style.background = `radial-gradient(circle at 78% 50%, rgba(120,255,160,.4), transparent 40%), ${grad(ITEMS[3].h)}`;
+  [["s1", 0], ["s2", 3]].forEach(([id, n]) => { $(id).innerHTML = `<svg viewBox="0 0 100 100" style="position:absolute;right:6%;top:12%;height:76%;width:auto;filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))" aria-hidden="true">${SHAPES[ITEMS[n].shape]}</svg>`; });
+
+  /* Hero art: neon space, crystals, light beams and a gamepad, drawn on canvas */
+  const cv = $("heroBg"), c = cv.getContext("2d");
+  function drawHero() {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    if (!r.width) return;
+    cv.width = r.width * dpr; cv.height = r.height * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = r.width, H = r.height;
+    let g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#0B0626"); g.addColorStop(.5, "#1C0B4A"); g.addColorStop(1, "#2A0E5E"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    g = c.createRadialGradient(W * .72, H * .55, 0, W * .72, H * .55, W * .45); g.addColorStop(0, "rgba(160,60,255,.55)"); g.addColorStop(1, "rgba(160,60,255,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // light beams
+    c.save(); c.globalCompositeOperation = "lighter";
+    [[.52, -.1, .62, .5, .05], [.58, -.1, .66, .45, .035], [.95, -.05, .82, .35, .04]].forEach(([x1, y1, x2, y2, w]) => {
+      const lg = c.createLinearGradient(W * x1, H * y1, W * x2, H * y2); lg.addColorStop(0, "rgba(200,120,255,0)"); lg.addColorStop(1, "rgba(220,150,255,.9)");
+      c.strokeStyle = lg; c.lineWidth = W * w * .3; c.lineCap = "round"; c.beginPath(); c.moveTo(W * x1, H * y1); c.lineTo(W * x2, H * y2); c.stroke();
+    });
+    c.restore();
+    // stars
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${.2 + rnd() * .6})`; c.beginPath(); c.arc(rnd() * W, rnd() * H, rnd() * 1.4, 0, 7); c.fill(); }
+    // crystals
+    const crystal = (x, y, size, rot, hue) => {
+      c.save(); c.translate(x, y); c.rotate(rot);
+      const pts = [[0, -1], [.7, -.2], [.45, .8], [-.5, .7], [-.75, -.15]].map(([a, b]) => [a * size, b * size]);
+      const cg = c.createLinearGradient(-size, -size, size, size); cg.addColorStop(0, `hsl(${hue} 90% 72%)`); cg.addColorStop(.5, `hsl(${hue} 80% 45%)`); cg.addColorStop(1, `hsl(${hue} 85% 22%)`);
+      c.fillStyle = cg; c.beginPath(); pts.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill();
+      c.fillStyle = "rgba(255,255,255,.25)"; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); c.lineTo(pts[1][0], pts[1][1]); c.lineTo(0, 0); c.closePath(); c.fill();
+      c.restore();
+    };
+    crystal(W * .06, H * .78, H * .12, .4, 270); crystal(W * .63, H * .22, H * .07, -.3, 265); crystal(W * .9, H * .6, H * .1, .7, 285); crystal(W * .97, H * .2, H * .06, .2, 300); crystal(W * .5, H * .85, H * .05, 1, 260);
+    // planet arc
+    c.strokeStyle = "rgba(190,120,255,.55)"; c.lineWidth = 2; c.beginPath(); c.ellipse(W * .72, H * 1.35, W * .42, H * .55, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+    // big M
+    c.save(); c.translate(W * .84, H * .08); const m = H * .38; c.transform(1, 0, -.18, 1, 0, 0);
+    const mg = c.createLinearGradient(0, 0, 0, m); mg.addColorStop(0, "#F4C8FF"); mg.addColorStop(1, "#9B3DFF"); c.fillStyle = mg; c.shadowColor = "#C060FF"; c.shadowBlur = 30;
+    c.beginPath(); [[0, m], [m * .25, 0], [m * .45, 0], [m * .55, m * .35], [m * .75, 0], [m * .95, 0], [m * 1.05, m], [m * .83, m], [m * .78, m * .45], [m * .6, m * .78], [m * .48, m * .78], [m * .38, m * .45], [m * .22, m]].forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); c.restore();
+    // gamepad
+    const cx = W * .72, cy = H * .56, gw = Math.min(W * .3, H * 1.05), gh = gw * .58;
+    c.save(); c.translate(cx, cy); c.rotate(-.08);
+    c.shadowColor = "rgba(150,60,255,.8)"; c.shadowBlur = 40;
+    const body = new Path2D(); const w2 = gw / 2, h2 = gh / 2;
+    body.moveTo(-w2 * .62, -h2); body.lineTo(w2 * .62, -h2);
+    body.bezierCurveTo(w2 * .95, -h2, w2 * 1.02, -h2 * .4, w2 * 1.05, h2 * .2);
+    body.bezierCurveTo(w2 * 1.1, h2 * .9, w2 * .95, h2 * 1.25, w2 * .75, h2 * 1.2);
+    body.bezierCurveTo(w2 * .55, h2 * 1.15, w2 * .45, h2 * .55, w2 * .3, h2 * .45);
+    body.lineTo(-w2 * .3, h2 * .45);
+    body.bezierCurveTo(-w2 * .45, h2 * .55, -w2 * .55, h2 * 1.15, -w2 * .75, h2 * 1.2);
+    body.bezierCurveTo(-w2 * .95, h2 * 1.25, -w2 * 1.1, h2 * .9, -w2 * 1.05, h2 * .2);
+    body.bezierCurveTo(-w2 * 1.02, -h2 * .4, -w2 * .95, -h2, -w2 * .62, -h2); body.closePath();
+    let bg = c.createLinearGradient(0, -h2, 0, h2 * 1.2); bg.addColorStop(0, "#3A2F66"); bg.addColorStop(.45, "#1A1433"); bg.addColorStop(1, "#0A0718");
+    c.fillStyle = bg; c.fill(body); c.shadowBlur = 0;
+    c.strokeStyle = "rgba(190,140,255,.75)"; c.lineWidth = 2; c.stroke(body);
+    // touchpad
+    c.fillStyle = "#14102A"; c.beginPath(); c.roundRect(-w2 * .3, -h2 * .92, w2 * .6, h2 * .55, 8); c.fill(); c.strokeStyle = "rgba(255,255,255,.12)"; c.stroke();
+    // sticks
+    const stick = (x, y) => { const sg = c.createRadialGradient(x - gw * .02, y - gw * .02, 2, x, y, gw * .085); sg.addColorStop(0, "#4A4270"); sg.addColorStop(1, "#0C0A18"); c.fillStyle = "#07050F"; c.beginPath(); c.arc(x, y, gw * .1, 0, 7); c.fill(); c.fillStyle = sg; c.beginPath(); c.arc(x, y, gw * .08, 0, 7); c.fill(); c.strokeStyle = "rgba(255,255,255,.15)"; c.stroke(); };
+    stick(-w2 * .38, h2 * .3); stick(w2 * .38, h2 * .3);
+    // d-pad
+    c.fillStyle = "#2A2350"; const d = gw * .045;
+    [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([a, b]) => { c.beginPath(); c.roundRect(-w2 * .68 + a * d * 1.3 - d / 2, -h2 * .35 + b * d * 1.3 - d / 2, d, d, 3); c.fill(); });
+    // face buttons
+    const fb = gw * .045; [[0, -1, "#8FD3FF"], [1, 0, "#FF7BC8"], [0, 1, "#9EE6FF"], [-1, 0, "#C79BFF"]].forEach(([a, b, col]) => { const x = w2 * .68 + a * fb * 1.5, y = -h2 * .35 + b * fb * 1.5; c.fillStyle = "#120E26"; c.beginPath(); c.arc(x, y, fb * .8, 0, 7); c.fill(); c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.arc(x, y, fb * .4, 0, 7); c.stroke(); });
+    // light bar
+    c.fillStyle = "rgba(180,110,255,.9)"; c.shadowColor = "#B46BFF"; c.shadowBlur = 14; c.beginPath(); c.roundRect(-w2 * .22, -h2 * 1.02, w2 * .44, 3, 2); c.fill();
+    c.restore();
+    // left fade so the text reads
+    g = c.createLinearGradient(0, 0, W * .6, 0); g.addColorStop(0, "rgba(11,6,38,.85)"); g.addColorStop(1, "rgba(11,6,38,0)"); c.fillStyle = g; c.fillRect(0, 0, W * .6, H);
+  }
+  new ResizeObserver(drawHero).observe(cv);
+
+  render(); go(0); restart();
+})();
+</script>
