@@ -1161,6 +1161,14 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .rv-exit { position: absolute; right: 8px; top: 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.45); color: #fff; font-weight: 800; cursor: pointer; }
 .rv-stage .vc-joy { left: 12px; bottom: 12px; }
 .rv-jump { position: absolute; right: 16px; bottom: 26px; width: 78px; height: 78px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); background: rgba(0,176,107,.55); color: #fff; font-size: 28px; touch-action: none; cursor: pointer; }
+.rv-jump.up { bottom: 118px; right: 22px; width: 60px; height: 60px; font-size: 22px; }
+.rv-shoot { position: absolute; right: 12px; bottom: 14px; display: flex; align-items: flex-end; gap: 8px; } .rv-shoot[hidden] { display: none; }
+.rv-shoot button { width: 50px; height: 50px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); background: rgba(18,19,42,.5); color: #fff; font-size: 20px; touch-action: none; cursor: pointer; }
+.rv-shoot .fire { width: 84px; height: 84px; background: rgba(227,38,58,.65); font-size: 32px; }
+.rv-cross { position: absolute; left: 50%; top: 47%; width: 22px; height: 22px; margin: -11px 0 0 -11px; pointer-events: none; }
+.rv-cross[hidden] { display: none; }
+.rv-cross::before, .rv-cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000; } .rv-cross::before { left: 10px; top: 0; width: 2px; height: 22px; } .rv-cross::after { top: 10px; left: 0; height: 2px; width: 22px; }
+.rv-hurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .15s; background: radial-gradient(circle, transparent 45%, rgba(220,20,30,.85)); }
 .rv-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(10,12,30,.78); color: #fff; text-align: center; padding: 16px; }
 .rv-over[hidden] { display: none; } .rv-over b { font: 900 20px Manrope, sans-serif; } .rv-over .btn { margin: 0; min-width: 180px; }
 #mwCanvas { display: block; width: 100%; max-width: 100%; border-radius: 12px; touch-action: manipulation; background: #e9e4da; cursor: pointer; }
@@ -3396,6 +3404,9 @@ div.sc-pl { cursor: default; }
           <button type="button" class="rv-exit" data-rv="exit">✕ Выйти</button>
           <div class="vc-joy" id="rvJoy"><i></i></div>
           <button type="button" class="rv-jump" id="rvJump" aria-label="Прыжок">⬆️</button>
+          <div class="rv-hurt" id="rvHurt"></div>
+          <div class="rv-cross" id="rvCross" hidden></div>
+          <div class="rv-shoot" id="rvShoot" hidden><button type="button" id="rvSwap" aria-label="Сменить оружие">🔁</button><button type="button" id="rvReload" aria-label="Перезарядка">🔄</button><button type="button" id="rvFire" class="fire" aria-label="Огонь">🔥</button></div>
           <div class="rv-over" id="rvLoad" hidden><b>RoV3</b><p id="rvLoadT">Загрузка мира…</p><button class="btn ghost" type="button" data-rv="home">← К играм</button></div>
           <div class="rv-over" id="rvEnd" hidden><b id="rvEndT"></b><p id="rvEndR"></p><button class="btn" type="button" data-rv="again">🔄 Ещё раз</button><button class="btn ghost" type="button" data-rv="home">🎮 Другие игры</button></div>
         </div>
@@ -17107,6 +17118,7 @@ requestAnimationFrame(loop);<\/script></body></html>`;
   const RoV3 = (() => {
     const GAMES = [
       { id: "obby", n: "Мега Обби V3", d: "Прыгай по платформам, обходи лаву, катайся на движущихся плитах и дойди до финиша!", ico: "🏁", c: ["#7b4dff", "#2fbf5a"], plays: "18,2K", like: 95, by: "V3 Studio" },
+      { id: "shoot", n: "EveryDhot", d: "Шутер V3: волны боевых роботов, бластер и дробовик. Прячься за ящиками и продержись как можно дольше!", ico: "🔫", c: ["#3a4a2a", "#c9a06a"], plays: "23,5K", like: 96, by: "V3 Studio" },
       { id: "coins", n: "Монетная лихорадка", d: "60 секунд, остров и 40 монет. Собери как можно больше!", ico: "🪙", c: ["#ffb547", "#e3263a"], plays: "9,7K", like: 91, by: "Хабич" },
       { id: "lava", n: "Лава поднимается!", d: "Лава заливает всё. Беги вверх по спиральной башне, пока не поздно!", ico: "🌋", c: ["#ff5a1a", "#3a0f2a"], plays: "14,1K", like: 93, by: "Эмир" },
       { id: "color", n: "Цветной пол", d: "Запомни цвет и встань на плитку этого цвета — остальные исчезнут!", ico: "🟪", c: ["#5ce1e6", "#ff5ad1"], plays: "11,3K", like: 92, by: "Левон" },
@@ -17209,12 +17221,12 @@ requestAnimationFrame(loop);<\/script></body></html>`;
     function flag(x, y, z, col) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), new THREE.MeshLambertMaterial({ color: "#ddd" })); pole.position.set(x, y + 1.2, z); R.scene.add(pole); const f = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.05), new THREE.MeshLambertMaterial({ color: col })); f.position.set(x + 0.48, y + 2.1, z); R.scene.add(f); }
     function buildWorld(id) {
       const S = new THREE.Scene(); R.scene = S; R.parts = []; R.coins = []; R.id = id;
-      const sky = { obby: "#8fd0ff", coins: "#9ae0ff", lava: "#3a1020", color: "#2a1a4a" }[id];
+      const sky = { obby: "#8fd0ff", coins: "#9ae0ff", lava: "#3a1020", color: "#2a1a4a", shoot: "#e8c49a" }[id];
       S.background = new THREE.Color(sky); S.fog = new THREE.Fog(sky, 40, id === "lava" ? 120 : 160);
       S.add(new THREE.HemisphereLight("#ffffff", id === "lava" ? "#5a1a10" : "#4a6a4a", 0.75));
       const sun = new THREE.DirectionalLight("#ffffff", 0.7); sun.position.set(20, 40, 15); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 }); S.add(sun); S.add(sun.target); R.sun = sun;
       const A = makeAvatar(); R.av = A; S.add(A.g);
-      R.spawn = [0, 1, 0]; R.lava = null; R.maxY = 0; R.time = 0; R.got = 0; R.round = 0; R.msg = ""; R.msgT = 0; R.done = false; R.alive = true;
+      R.spawn = [0, 1, 0]; R.lava = null; R.sh = null; R.maxY = 0; R.time = 0; R.got = 0; R.round = 0; R.msg = ""; R.msgT = 0; R.done = false; R.alive = true;
       const C = ["#e3263a", "#ff8c1a", "#ffd84d", "#2fbf5a", "#2f6fd6", "#7b4dff", "#ff5ad1"];
       if (id === "obby") {
         part(0, -0.5, 0, 10, 1, 10, "#f4f4f8"); flag(-3, 0, -3, "#7b4dff");
@@ -17243,6 +17255,15 @@ requestAnimationFrame(loop);<\/script></body></html>`;
         const a = 30 * 0.55; part(Math.cos(a) * 5.2, 39, Math.sin(a) * 5.2, 5, 0.8, 5, "#ffd84d", "finish");
         const lava = new THREE.Mesh(new THREE.BoxGeometry(80, 1, 80), new THREE.MeshLambertMaterial({ color: "#ff4a1a", emissive: "#ff3a00", emissiveIntensity: 0.9, transparent: true, opacity: 0.92 })); lava.position.y = -7; S.add(lava); R.lava = { m: lava, y: -7, spd: 0.55 };
         R.spawn = [0, 1, 4]; R.goal = "Беги вверх по башне — лава поднимается!";
+      } else if (id === "shoot") {
+        part(0, -0.5, 0, 64, 1, 64, "#c9a06a");
+        for (const [x, z, w, d] of [[0, -32.5, 66, 1], [0, 32.5, 66, 1], [-32.5, 0, 1, 66], [32.5, 0, 1, 66]]) part(x, 2.5, z, w, 5, d, "#8a7a6a");
+        const cols = ["#8a5a32", "#4a6a8a", "#c43c3c", "#6a7a4a", "#5a5e6a"];
+        for (let i = 0; i < 16; i++) { let x, z; do { x = Math.random() * 52 - 26; z = Math.random() * 52 - 26; } while (Math.hypot(x, z) < 7); const big = Math.random() < 0.3, w = big ? 6 : 2 + Math.random() * 1.5, h = big ? 2.6 : 1.4 + Math.random(), d = big ? 2.6 : 2 + Math.random() * 1.5; part(x, h / 2, z, w, h, d, cols[i % cols.length]); }
+        const gun = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.9), new THREE.MeshLambertMaterial({ color: "#2a2d36" })); gun.position.set(0, -1.0, 0.35); R.av.ra.add(gun);
+        const tip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.12), new THREE.MeshBasicMaterial({ color: "#5ce1e6" })); tip.position.set(0, -1.0, 0.84); R.av.ra.add(tip);
+        R.sh = { hp: 100, wave: 0, kills: 0, en: [], bolts: [], drops: [], fx: [], weap: 0, ammo: [30, 6], cd: 0, reload: 0, breakT: 2.5, fire: false, hurt: 0 };
+        R.spawn = [0, 1, 0]; R.goal = "Отбивайся от роботов! 🔥 — огонь, свайп — прицел";
       } else if (id === "color") {
         R.tiles = [];
         for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) R.tiles.push(part(-10 + i * 4, -0.5, -10 + j * 4, 3.9, 1, 3.9, "#fff", "tile"));
@@ -17275,7 +17296,8 @@ requestAnimationFrame(loop);<\/script></body></html>`;
       const fx = -Math.sin(R.yaw), fz = -Math.cos(R.yaw), rx = Math.cos(R.yaw), rz = -Math.sin(R.yaw);
       const mx = rx * jx + fx * -jy, mz = rz * jx + fz * -jy, sp = 9;
       R.vel.x = mx * sp; R.vel.z = mz * sp;
-      if (Math.hypot(mx, mz) > 0.1) R.face = Math.atan2(mx, mz);
+      if (R.id === "shoot") R.face = Math.atan2(-Math.sin(R.yaw), -Math.cos(R.yaw));
+      else if (Math.hypot(mx, mz) > 0.1) R.face = Math.atan2(mx, mz);
       R.vel.y -= 30 * dt; if (R.vel.y < -40) R.vel.y = -40;
       if (jumpQ && R.ground) { R.vel.y = 13; R.ground = null; beep(520, 0.08); }
       jumpQ = false;
@@ -17299,6 +17321,7 @@ requestAnimationFrame(loop);<\/script></body></html>`;
       if (R.lava) { R.lava.spd = 0.55 + R.time * 0.006; R.lava.y += R.lava.spd * dt; R.lava.m.position.y = R.lava.y - 0.5; if (R.pos.y < R.lava.y) return die("🌋 Лава догнала!"); }
       for (const c of R.coins) { if (c.got) continue; c.m.rotation.z += dt * 3; if (Math.hypot(c.x - R.pos.x, c.z - R.pos.z) < 1.2 && Math.abs(c.y - (R.pos.y + 1.2)) < 1.8) { c.got = true; c.m.visible = false; R.got++; beep(1400, 0.06); } }
       if (R.id === "coins") { if (R.time >= R.limit || R.got >= R.coins.length) return finish(`⏱ Время! Монет: ${R.got}`, R.got); }
+      if (R.id === "shoot") { stepShoot(dt); if (R.done) return; }
       if (R.id === "color") {
         R.colorT -= dt;
         if (R.colorPh === "show" && R.colorT <= 0) { R.colorPh = "drop"; R.colorT = 2.2; R.tiles.forEach((p) => { if (p.ci !== R.want) { p.on = false; p.m.visible = false; } }); beep(300, 0.15); }
@@ -17308,7 +17331,98 @@ requestAnimationFrame(loop);<\/script></body></html>`;
       const A = R.av, walk = Math.hypot(R.vel.x, R.vel.z) > 0.5 && R.ground, sw = walk ? Math.sin(R.time * 12) * 0.8 : R.ground ? 0 : 0.5;
       A.la.rotation.x = sw; A.ra.rotation.x = -sw; A.ll.rotation.x = -sw; A.rl.rotation.x = sw;
       if (!R.ground) { A.la.rotation.z = 0.4; A.ra.rotation.z = -0.4; } else { A.la.rotation.z = 0; A.ra.rotation.z = 0; }
+      if (R.id === "shoot") { A.ra.rotation.x = -Math.PI / 2; A.la.rotation.x = -1.2; A.la.rotation.z = -0.5; }
       A.g.position.copy(R.pos); A.g.rotation.y += ((R.face - A.g.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 12);
+    }
+    // ---------- EveryDhot (shooter world) ----------
+    const WEAP = [{ n: "Бластер", rate: 8, mag: 30, pel: 1, spread: 0.025, rel: 1.4 }, { n: "Дробовик", rate: 1.4, mag: 6, pel: 7, spread: 0.13, rel: 2 }];
+    function makeBot(kind) {
+      const g = new THREE.Group(), L = (c, e) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, e ? { emissive: c, emissiveIntensity: 1 } : {}));
+      const sc = kind === "tank" ? 1.6 : kind === "boss" ? 2.3 : 1, col = kind === "fast" ? "#ff8c1a" : kind === "tank" ? "#5a5e6a" : kind === "boss" ? "#7b2aa8" : "#c43c3c";
+      const add = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; g.add(b); return b; };
+      const body = add(1.1, 1.2, 0.7, L(col), 0, 1.6, 0), head = add(0.8, 0.7, 0.7, L("#9aa0aa"), 0, 2.6, 0); add(0.62, 0.16, 0.05, L("#40f0ff", true), 0, 2.62, 0.36);
+      const ll = add(0.4, 1, 0.4, L("#3a3c46"), -0.28, 0.5, 0), rl = add(0.4, 1, 0.4, L("#3a3c46"), 0.28, 0.5, 0);
+      add(0.3, 0.9, 0.3, L(col), -0.75, 1.6, 0); add(0.3, 0.9, 0.3, L(col), 0.75, 1.6, 0.1); add(0.16, 0.16, 0.7, L("#1a1a1a"), 0.75, 1.3, 0.45);
+      g.scale.setScalar(sc); R.scene.add(g);
+      return { g, body, ll, rl, kind, sc, hp: { normal: 3, fast: 2, tank: 10, boss: 40 }[kind], spd: { normal: 3.2, fast: 5.2, tank: 2.1, boss: 1.8 }[kind], cd: 1 + Math.random() * 2, flash: 0, ph: Math.random() * 6 };
+    }
+    function spawnWave() {
+      const S = R.sh; S.wave++;
+      const n = 3 + S.wave * 2;
+      for (let i = 0; i < n; i++) {
+        const kind = S.wave % 5 === 0 && i === 0 ? "boss" : Math.random() < Math.min(0.35, S.wave * 0.05) ? "tank" : Math.random() < 0.3 ? "fast" : "normal";
+        const e = makeBot(kind), a = Math.random() * 6.28; e.x = Math.cos(a) * 27; e.z = Math.sin(a) * 27; e.g.position.set(e.x, 0, e.z); S.en.push(e);
+      }
+      setMsg(`Волна ${S.wave}${S.wave % 5 === 0 ? " · БОСС!" : ""}`, 2); beep(330, 0.25);
+    }
+    // a ray against an axis-aligned box: distance to the hit, or Infinity
+    function rayBox(o, d, p) {
+      let t0 = 0, t1 = 1e9;
+      for (const [oc, dc, c, h] of [[o.x, d.x, p.x, p.w / 2], [o.y, d.y, p.y, p.h / 2], [o.z, d.z, p.z, p.d / 2]]) {
+        if (Math.abs(dc) < 1e-6) { if (oc < c - h || oc > c + h) return Infinity; continue; }
+        let a = (c - h - oc) / dc, b = (c + h - oc) / dc; if (a > b) [a, b] = [b, a];
+        t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return Infinity;
+      }
+      return t0;
+    }
+    function tracer(a, b, col) { const geo = new THREE.BufferGeometry().setFromPoints([a, b]), l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, transparent: true })); R.scene.add(l); R.sh.fx.push({ m: l, t: 0.08 }); }
+    function fireGun() {
+      const S = R.sh, W = WEAP[S.weap];
+      if (S.reload > 0 || S.cd > 0) return;
+      if (S.ammo[S.weap] <= 0) return reloadGun();
+      S.cd = 1 / W.rate; S.ammo[S.weap]--; beep(S.weap ? 140 : 620, S.weap ? 0.12 : 0.04);
+      const o = new THREE.Vector3(R.pos.x + Math.cos(R.yaw) * 0.75, R.pos.y + 1.55, R.pos.z - Math.sin(R.yaw) * 0.75);
+      let dir = new THREE.Vector3(-Math.sin(R.yaw), 0, -Math.cos(R.yaw));
+      // gentle aim assist towards the robot closest to the crosshair
+      let best = null, ba = 0.32;
+      for (const e of S.en) { const v = new THREE.Vector3(e.x - o.x, 1.6 * e.sc - o.y, e.z - o.z), dist = v.length(); if (dist > 45) continue; const a = dir.angleTo(new THREE.Vector3(v.x, 0, v.z)); if (a < ba) { ba = a; best = v.normalize(); } }
+      if (best) dir = best;
+      const solids = R.parts.filter((p) => p.on);
+      for (let k = 0; k < W.pel; k++) {
+        const d = dir.clone().add(new THREE.Vector3((Math.random() - 0.5) * W.spread * 2, (Math.random() - 0.5) * W.spread, (Math.random() - 0.5) * W.spread * 2)).normalize();
+        let tw = 60; for (const p of solids) { const t = rayBox(o, d, p); if (t < tw) tw = t; }
+        let hit = null, th = tw;
+        for (const e of S.en) { const c = new THREE.Vector3(e.x, 1.5 * e.sc, e.z), t = c.clone().sub(o).dot(d); if (t < 0 || t > th) continue; const miss = o.clone().addScaledVector(d, t).distanceTo(c); if (miss < 0.75 * e.sc + 0.15) { th = t; hit = e; } }
+        tracer(o, o.clone().addScaledVector(d, th), S.weap ? "#ffb547" : "#5ce1e6");
+        if (hit) { hit.hp--; hit.flash = 0.1; if (hit.hp <= 0) killBot(hit); }
+      }
+    }
+    function reloadGun() { const S = R.sh; if (S.reload > 0 || S.ammo[S.weap] === WEAP[S.weap].mag) return; S.reload = WEAP[S.weap].rel; beep(240, 0.1); }
+    function killBot(e) {
+      const S = R.sh; S.en = S.en.filter((x) => x !== e); R.scene.remove(e.g); S.kills++; beep(90, 0.2);
+      if (Math.random() < (e.kind === "boss" ? 1 : 0.22)) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshLambertMaterial({ color: "#2fbf5a", emissive: "#1a8a3a", emissiveIntensity: 0.6 })); m.position.set(e.x, 0.6, e.z); R.scene.add(m); S.drops.push({ m, x: e.x, z: e.z }); }
+    }
+    function stepShoot(dt) {
+      const S = R.sh;
+      S.cd = Math.max(0, S.cd - dt); S.hurt = Math.max(0, S.hurt - dt);
+      if (S.reload > 0) { S.reload -= dt; if (S.reload <= 0) { S.ammo[S.weap] = WEAP[S.weap].mag; S.reload = 0; } }
+      if (S.fire) fireGun();
+      if (!S.en.length) { S.breakT -= dt; if (S.breakT <= 0) { spawnWave(); S.breakT = 3; } }
+      const solids = R.parts.filter((p) => p.on && p.h > 1);
+      for (const e of S.en) {
+        const dx = R.pos.x - e.x, dz = R.pos.z - e.z, dist = Math.hypot(dx, dz) || 1, keep = e.kind === "tank" || e.kind === "boss" ? 6 : 1.4;
+        if (dist > keep) { e.x += (dx / dist) * e.spd * dt; e.z += (dz / dist) * e.spd * dt; }
+        for (const p of solids) { const hw = p.w / 2 + 0.5 * e.sc, hd = p.d / 2 + 0.5 * e.sc; if (Math.abs(e.x - p.x) < hw && Math.abs(e.z - p.z) < hd) { const ox = hw - Math.abs(e.x - p.x), oz = hd - Math.abs(e.z - p.z); if (ox < oz) e.x += Math.sign(e.x - p.x) * ox; else e.z += Math.sign(e.z - p.z) * oz; } }
+        e.g.position.set(e.x, 0, e.z); e.g.rotation.y = Math.atan2(dx, dz);
+        const w = Math.sin(R.time * 10 + e.ph) * 0.5; e.ll.rotation.x = w; e.rl.rotation.x = -w;
+        e.flash = Math.max(0, e.flash - dt); e.body.material.emissive && e.body.material.emissive.setHex(e.flash > 0 ? 0xffffff : 0x000000);
+        if (dist < 1.6 * e.sc) { S.hp -= 18 * dt; S.hurt = 0.2; }
+        e.cd -= dt;
+        if (e.cd <= 0 && dist < 24) { e.cd = (e.kind === "boss" ? 0.8 : 1.6) + Math.random() * 1.6; const o = new THREE.Vector3(e.x, 1.6 * e.sc, e.z), d = new THREE.Vector3(R.pos.x - e.x, R.pos.y + 1.4 - o.y, R.pos.z - e.z).normalize(); const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshBasicMaterial({ color: "#ff3a3a" })); m.position.copy(o); R.scene.add(m); S.bolts.push({ m, p: o, d, t: 2.2, dmg: e.kind === "boss" ? 14 : 7 }); }
+      }
+      for (const b of S.bolts) {
+        b.p.addScaledVector(b.d, 18 * dt); b.m.position.copy(b.p); b.t -= dt;
+        if (Math.abs(b.p.x - R.pos.x) < 0.6 && Math.abs(b.p.z - R.pos.z) < 0.6 && b.p.y > R.pos.y && b.p.y < R.pos.y + 2.9) { S.hp -= b.dmg; S.hurt = 0.25; b.t = 0; beep(180, 0.08); }
+        for (const p of solids) if (Math.abs(b.p.x - p.x) < p.w / 2 && Math.abs(b.p.z - p.z) < p.d / 2 && b.p.y < p.y + p.h / 2) b.t = 0;
+        if (b.t <= 0) R.scene.remove(b.m);
+      }
+      S.bolts = S.bolts.filter((b) => b.t > 0);
+      for (const f of S.fx) { f.t -= dt; f.m.material.opacity = Math.max(0, f.t / 0.08); if (f.t <= 0) R.scene.remove(f.m); }
+      S.fx = S.fx.filter((f) => f.t > 0);
+      for (const dr of S.drops) { dr.m.rotation.y += dt * 2; if (Math.hypot(dr.x - R.pos.x, dr.z - R.pos.z) < 1.3) { S.hp = Math.min(100, S.hp + 30); dr.got = true; R.scene.remove(dr.m); setMsg("❤️ +30", 1); beep(880, 0.1); } }
+      S.drops = S.drops.filter((d) => !d.got);
+      $("#rvHurt").style.opacity = S.hurt > 0 ? 0.6 : 0;
+      if (S.hp <= 0) { S.hp = 0; return finish(`💀 Тебя подбили! Волна ${S.wave} · роботов ${S.kills}`, S.kills * 3 + S.wave * 10, S.wave >= 10); }
     }
     function die(why) {
       setMsg(why, 1.2); beep(150, 0.3);
@@ -17332,11 +17446,19 @@ requestAnimationFrame(loop);<\/script></body></html>`;
       if (R.id === "coins") info += ` · 🪙 ${R.got}/${R.coins.length} · ⏱ ${Math.max(0, R.limit - R.time).toFixed(0)}`;
       if (R.id === "lava") info += ` · ⬆️ ${Math.max(0, R.pos.y).toFixed(0)} м · 🌋 ${Math.max(0, R.lava.y).toFixed(0)} м`;
       if (R.id === "color") info += ` · Раунд ${R.round + 1}/10`;
+      if (R.id === "shoot") { const S = R.sh; info = `🔫 ❤️ ${Math.ceil(S.hp)} · Волна ${S.wave} · 💥 ${S.kills} · ${WEAP[S.weap].n} ${S.reload > 0 ? "перезарядка…" : S.ammo[S.weap] + "/" + WEAP[S.weap].mag}`; }
       $("#rvInfo").textContent = info;
       const big = R.id === "color" && R.colorPh === "show" ? `Встань на ${TILE_C[R.want][1]}!` : R.msgT > 0 ? R.msg : "";
       const el = $("#rvMsg"); el.textContent = big; el.style.color = R.id === "color" && R.colorPh === "show" ? TILE_C[R.want][0] : "#fff";
     }
     function camera(dt) {
+      if (R.id === "shoot") {
+        const p = R.pos, fx = -Math.sin(R.yaw), fz = -Math.cos(R.yaw), rx = Math.cos(R.yaw), rz = -Math.sin(R.yaw);
+        R.cam.position.set(p.x - fx * 7.5 + rx * 1.9, p.y + 3.8, p.z - fz * 7.5 + rz * 1.9);
+        R.cam.lookAt(p.x + fx * 8 + rx * 1.9, p.y + 2, p.z + fz * 8 + rz * 1.9);
+        R.sun.position.set(p.x + 20, p.y + 40, p.z + 15); R.sun.target.position.set(p.x, p.y, p.z);
+        return;
+      }
       const p = R.pos, dist = R.id === "lava" ? 11 : 10, pitch = R.id === "lava" ? 0.75 : 0.42;
       R.cam.position.set(p.x + Math.sin(R.yaw) * dist * Math.cos(pitch), p.y + 2 + dist * Math.sin(pitch), p.z + Math.cos(R.yaw) * dist * Math.cos(pitch));
       R.cam.lookAt(p.x, p.y + 2, p.z);
@@ -17353,7 +17475,7 @@ requestAnimationFrame(loop);<\/script></body></html>`;
     function play(id) {
       view = "play"; render();
       $("#rvLoad").hidden = false; $("#rvEnd").hidden = true; $("#rvLoadT").textContent = "Загрузка мира…";
-      const go = () => { $("#rvLoad").hidden = true; buildWorld(id); last = 0; if (!raf) raf = requestAnimationFrame(frame); };
+      const go = () => { $("#rvLoad").hidden = true; buildWorld(id); $("#rvShoot").hidden = id !== "shoot"; $("#rvCross").hidden = id !== "shoot"; $("#rvJump").classList.toggle("up", id === "shoot"); last = 0; if (!raf) raf = requestAnimationFrame(frame); };
       if (R) return setTimeout(go, 300);
       if (failed) { $("#rvLoadT").textContent = "3D не загрузилось. Проверь интернет и зайди ещё раз."; return; }
       if (loading) return;
@@ -17405,13 +17527,17 @@ requestAnimationFrame(loop);<\/script></body></html>`;
     const jEnd = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ""; };
     jEl.addEventListener("pointerup", jEnd); jEl.addEventListener("pointercancel", jEnd);
     $("#rvJump").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); jumpQ = true; });
+    const fireOn = (v) => (e) => { e.preventDefault(); e.stopPropagation(); if (R && R.sh) R.sh.fire = v; };
+    $("#rvFire").addEventListener("pointerdown", fireOn(true)); ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => $("#rvFire").addEventListener(ev, fireOn(false)));
+    $("#rvReload").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (R && R.sh) reloadGun(); });
+    $("#rvSwap").addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (R && R.sh && !R.sh.reload) { R.sh.weap = 1 - R.sh.weap; setMsg(WEAP[R.sh.weap].n, 1); } });
     const cvEl = $("#rvCanvas");
     cvEl.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, yaw: R ? R.yaw : 0, id: e.pointerId }; });
     window.addEventListener("pointermove", (e) => { if (drag && e.pointerId === drag.id && R) R.yaw = drag.yaw - (e.clientX - drag.x) * 0.008; });
     window.addEventListener("pointerup", (e) => { if (drag && e.pointerId === drag.id) drag = null; });
     const KM = { KeyW: "u", ArrowUp: "u", KeyS: "d", ArrowDown: "d", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r" };
-    document.addEventListener("keydown", (e) => { if (current !== "rov3" || view !== "play") return; if (KM[e.code]) { keys[KM[e.code]] = true; e.preventDefault(); } if (e.code === "Space") { jumpQ = true; e.preventDefault(); } if (e.code === "KeyQ" && R) R.yaw += 0.3; if (e.code === "KeyE" && R) R.yaw -= 0.3; });
-    document.addEventListener("keyup", (e) => { if (KM[e.code]) keys[KM[e.code]] = false; });
+    document.addEventListener("keydown", (e) => { if (current !== "rov3" || view !== "play") return; if (KM[e.code]) { keys[KM[e.code]] = true; e.preventDefault(); } if (e.code === "Space") { jumpQ = true; e.preventDefault(); } if (e.code === "KeyQ" && R) R.yaw += 0.3; if (e.code === "KeyE" && R) R.yaw -= 0.3; if (R && R.sh) { if (e.code === "KeyF" || e.code === "Enter") R.sh.fire = true; if (e.code === "KeyR") reloadGun(); if (e.code === "Digit1") R.sh.weap = 0; if (e.code === "Digit2") R.sh.weap = 1; } });
+    document.addEventListener("keyup", (e) => { if (KM[e.code]) keys[KM[e.code]] = false; if ((e.code === "KeyF" || e.code === "Enter") && R && R.sh) R.sh.fire = false; });
     if (/rvdebug/.test(location.hash)) window.__rv = { get R() { return R; }, play, set jump(v) { jumpQ = v; }, joy, step };
 
     return {
