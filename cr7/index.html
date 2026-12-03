@@ -158,6 +158,19 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .kit svg { width: 84px; height: 84px; }
 .kit b { font-size: 14px; }
 
+/* ---------- Minesweeper ---------- */
+.mines { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; padding: 6px; background: var(--panel); border-radius: 12px; }
+.mines button {
+  aspect-ratio: 1; border: 0; border-radius: 6px; background: var(--line); cursor: pointer; padding: 0;
+  font-family: var(--mono); font-weight: 700; font-size: clamp(13px, 4.4vw, 19px); line-height: 1; touch-action: manipulation;
+}
+.mines button:hover:not(:disabled) { background: #3b5447; }
+.mines button.open { background: var(--bg); cursor: default; }
+.mines button.boom { background: var(--red); }
+.mines button[data-n="1"] { color: #5ce1e6; } .mines button[data-n="2"] { color: #9be15d; } .mines button[data-n="3"] { color: #ff6b7a; }
+.mines button[data-n="4"] { color: #b48cff; } .mines button[data-n="5"] { color: #f2c14e; } .mines button[data-n="6"], .mines button[data-n="7"], .mines button[data-n="8"] { color: #ff8a1f; }
+.pad { font-size: 15px; }
+
 /* ---------- Toast ---------- */
 .toast {
   position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none; z-index: 50;
@@ -177,18 +190,18 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       <div class="logo" aria-label="CR7">CR7</div>
       <div class="brand-sub">
         <span class="word">GAMES</span>
-        <span class="tag">Восемь футбольных игр в одном кармане</span>
+        <span class="tag">Одиннадцать игр в одном кармане</span>
       </div>
     </header>
     <div class="player">
       <div class="player-av" id="hubAv"></div>
       <div class="player-meta">
-        <span class="stat-label">Твоя форма</span>
+        <span class="stat-label">Твой скин</span>
         <span class="player-name" id="hubKit"></span>
       </div>
       <div class="player-side">
         <div class="coins" title="Монеты"><span>◎</span><b data-coins>0</b></div>
-        <button class="btn ghost small" type="button" data-go="kits">Форма</button>
+        <button class="btn ghost small" type="button" data-go="kits">Скины</button>
       </div>
     </div>
     <p class="lead">Выбери картридж</p>
@@ -198,15 +211,30 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
         <span class="cart-body"><span class="cart-name">Пенальти</span><span class="cart-desc">Бей в угол и переиграй вратаря. Три промаха — конец.</span></span>
         <span class="cart-stat"><span class="stat-label">Рекорд</span><span class="stat-val" data-best="penalty">0</span></span>
       </button>
+      <button class="cart" data-go="hoops" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#1c2440"/><rect x="14" y="6" width="36" height="22" fill="#f4f6ff" stroke="#e3263b" stroke-width="2"/><path d="M20 30h24" stroke="#ff6a1a" stroke-width="3"/><path d="M22 30l4 12h12l4-12M27 30l2 12M37 30l-2 12" stroke="#fff" stroke-width="1.2" fill="none"/><circle cx="32" cy="52" r="9" fill="#e8742a"/><path d="M23 52h18M32 43v18" stroke="#3a1a08" stroke-width="1.2"/></svg></span>
+        <span class="cart-body"><span class="cart-name">Баскетбол</span><span class="cart-desc">Смахни вверх и закинь мяч в кольцо. Оно начнёт двигаться.</span></span>
+        <span class="cart-stat"><span class="stat-label">Рекорд</span><span class="stat-val" data-best="hoops">0</span></span>
+      </button>
+      <button class="cart" data-go="space" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#070a1a"/><g fill="#fff"><rect x="8" y="8" width="2" height="2"/><rect x="50" y="14" width="2" height="2"/><rect x="30" y="4" width="1.5" height="1.5"/><rect x="12" y="40" width="1.5" height="1.5"/></g><circle cx="46" cy="30" r="8" fill="#7a6a5c"/><path d="M32 30c6 8 5 20 4 24h-8c-1-4-2-16 4-24z" fill="#e3263b"/><path d="M24 54l4-10v10zM40 54l-4-10v10z" fill="#9aa3c7"/><path d="M29 54l3 7 3-7z" fill="#ff8a1f"/><path d="M14 22l5 6-5 6-5-6z" fill="#5ce1e6"/></svg></span>
+        <span class="cart-body"><span class="cart-name">Космо-рейс</span><span class="cart-desc">Уворачивайся от астероидов и собирай кристаллы.</span></span>
+        <span class="cart-stat"><span class="stat-label">Км</span><span class="stat-val" data-best="space">0</span></span>
+      </button>
+      <button class="cart" data-go="tir" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#7fc8ff"/><ellipse cx="20" cy="24" rx="9" ry="11" fill="#e3263b"/><ellipse cx="42" cy="18" rx="8" ry="10" fill="#f2c14e"/><ellipse cx="38" cy="44" rx="9" ry="11" fill="#2a7de1"/><path d="M20 35v14M42 28v10" stroke="#0005"/><circle cx="20" cy="24" r="5" fill="none" stroke="#fff" stroke-width="2"/><path d="M20 16v4M20 28v4M12 24h4M24 24h4" stroke="#fff" stroke-width="2"/></svg></span>
+        <span class="cart-body"><span class="cart-name">Тир</span><span class="cart-desc">Лопай шарики за 30 секунд. Чёрные не трогай!</span></span>
+        <span class="cart-stat"><span class="stat-label">Рекорд</span><span class="stat-val" data-best="tir">0</span></span>
+      </button>
+      <button class="cart" data-go="mines" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><g fill="#2f4339"><rect x="4" y="4" width="17" height="17" rx="3"/><rect x="23" y="4" width="17" height="17" rx="3"/><rect x="42" y="4" width="17" height="17" rx="3"/><rect x="42" y="23" width="17" height="17" rx="3"/><rect x="4" y="42" width="17" height="17" rx="3"/></g><g fill="#213029"><rect x="4" y="23" width="17" height="17" rx="3"/><rect x="23" y="23" width="17" height="17" rx="3"/><rect x="23" y="42" width="17" height="17" rx="3"/><rect x="42" y="42" width="17" height="17" rx="3"/></g><text x="12.5" y="37" text-anchor="middle" font-family="Arial Black" font-size="12" fill="#5ce1e6">1</text><text x="31.5" y="37" text-anchor="middle" font-family="Arial Black" font-size="12" fill="#9be15d">2</text><text x="50.5" y="56" text-anchor="middle" font-size="12">🚩</text></svg></span>
+        <span class="cart-body"><span class="cart-name">Сапёр</span><span class="cart-desc">Поле 9×9 и 10 мин. Цифры подскажут, где опасно.</span></span>
+        <span class="cart-stat"><span class="stat-label">Секунд</span><span class="stat-val" data-best="mines">—</span></span>
+      </button>
       <button class="cart" data-go="keepy" type="button">
         <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><rect y="50" width="64" height="14" fill="#2f8f4e"/><circle cx="32" cy="22" r="11" fill="#fff" stroke="#111" stroke-width="2"/><path d="M32 16l5 4-2 6h-6l-2-6z" fill="#111"/><path d="M24 40c4-6 12-6 16 0" stroke="#f2c14e" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>
         <span class="cart-body"><span class="cart-name">Чеканка</span><span class="cart-desc">Не дай мячу упасть: нажимай на него снизу.</span></span>
         <span class="cart-stat"><span class="stat-label">Рекорд</span><span class="stat-val" data-best="keepy">0</span></span>
-      </button>
-      <button class="cart" data-go="dribble" type="button">
-        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#2f8f4e"/><path d="M21 0v64M43 0v64" stroke="#ffffff40" stroke-width="2" stroke-dasharray="6 6"/><rect x="26" y="8" width="12" height="14" rx="3" fill="#2a4bd8"/><rect x="4" y="22" width="12" height="14" rx="3" fill="#2a4bd8"/><rect x="26" y="42" width="12" height="14" rx="3" fill="#e3263b"/><circle cx="32" cy="60" r="3" fill="#fff"/><circle cx="54" cy="16" r="4" fill="#f2c14e"/></svg></span>
-        <span class="cart-body"><span class="cart-name">Дриблинг</span><span class="cart-desc">Обводи защитников, собирай золотые мячи.</span></span>
-        <span class="cart-stat"><span class="stat-label">Метры</span><span class="stat-val" data-best="dribble">0</span></span>
       </button>
       <button class="cart" data-go="keeper" type="button">
         <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><path d="M6 58V10h52v48" fill="none" stroke="#fff" stroke-width="3"/><path d="M6 22h52M6 34h52M6 46h52M19 10v48M32 10v48M45 10v48" stroke="#ffffff30"/><circle cx="24" cy="30" r="9" fill="#ff8a1f"/><circle cx="40" cy="30" r="9" fill="#ff8a1f"/><circle cx="32" cy="38" r="6" fill="#fff" stroke="#111" stroke-width="1.5"/></svg></span>
@@ -225,22 +253,22 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       </button>
       <button class="cart" data-go="quiz" type="button">
         <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><circle cx="32" cy="32" r="22" fill="#18221d" stroke="#f2c14e" stroke-width="3"/><text x="32" y="43" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="30" fill="#f2c14e">?</text></svg></span>
-        <span class="cart-body"><span class="cart-name">Викторина</span><span class="cart-desc">10 вопросов о футболе и карьере CR7.</span></span>
+        <span class="cart-body"><span class="cart-name">Викторина</span><span class="cart-desc">10 вопросов обо всём: космос, природа, страны, наука.</span></span>
         <span class="cart-stat"><span class="stat-label">Рекорд</span><span class="stat-val" data-best="quiz">0</span></span>
       </button>
       <button class="cart" data-go="memory" type="button">
-        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><rect x="6" y="6" width="24" height="24" rx="4" fill="#213029"/><rect x="34" y="6" width="24" height="24" rx="4" fill="#f2c14e"/><rect x="6" y="34" width="24" height="24" rx="4" fill="#f2c14e"/><rect x="34" y="34" width="24" height="24" rx="4" fill="#213029"/><text x="46" y="25" text-anchor="middle" font-size="15">🏆</text><text x="18" y="53" text-anchor="middle" font-size="15">🏆</text></svg></span>
-        <span class="cart-body"><span class="cart-name">Трофеи</span><span class="cart-desc">Найди пары кубков и наград за меньшее число ходов.</span></span>
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><rect x="6" y="6" width="24" height="24" rx="4" fill="#213029"/><rect x="34" y="6" width="24" height="24" rx="4" fill="#f2c14e"/><rect x="6" y="34" width="24" height="24" rx="4" fill="#f2c14e"/><rect x="34" y="34" width="24" height="24" rx="4" fill="#213029"/><text x="46" y="25" text-anchor="middle" font-size="15">🐙</text><text x="18" y="53" text-anchor="middle" font-size="15">🐙</text></svg></span>
+        <span class="cart-body"><span class="cart-name">Пары</span><span class="cart-desc">Открывай карточки и находи одинаковые за меньшее число ходов.</span></span>
         <span class="cart-stat"><span class="stat-label">Ходов</span><span class="stat-val" data-best="memory">—</span></span>
       </button>
     </div>
-    <p class="foot">Монеты ◎ дают за каждую игру — трать их на новую форму. Рекорды хранятся в этом браузере. Фанатский проект, не связан с Криштиану Роналду и брендом CR7.</p>
+    <p class="foot">Монеты ◎ дают за каждую игру — трать их на новые скины. Рекорды хранятся в этом браузере.</p>
   </section>
 
   <!-- ===== Kits ===== -->
   <section id="kits" class="screen" hidden>
-    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Форма</span><div class="coins"><span>◎</span><b data-coins>0</b></div></div>
-    <p class="hint">Форма видна в «Дриблинге», «Пасе» и «Спринте».</p>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Скины</span><div class="coins"><span>◎</span><b data-coins>0</b></div></div>
+    <p class="hint">Скин — это цвет твоего игрока в «Пасе» и «Спринте» и твоего корабля в «Космо-рейсе».</p>
     <div class="kits" id="kitList"></div>
   </section>
 
@@ -260,13 +288,38 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     <p class="hint">Нажимай на мяч. Ударишь сбоку — он полетит в другую сторону.</p>
   </section>
 
-  <!-- ===== Dribble ===== -->
-  <section id="dribble" class="screen" hidden>
-    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Дриблинг</span>
-      <div class="chips"><div class="chip"><b id="dribScore">0</b><span>Метры</span></div><div class="chip hi"><b data-best="dribble">0</b><span>Рекорд</span></div></div></div>
-    <div class="stage"><canvas id="dribCv"></canvas><div class="overlay" id="dribOver" hidden></div></div>
-    <div class="pads"><button class="pad" type="button" id="dribL">◀</button><button class="pad" type="button" id="dribR">▶</button></div>
-    <p class="hint">Свайп, стрелки или кнопки. Золотой мяч = +1 ◎.</p>
+  <!-- ===== Space ===== -->
+  <section id="space" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Космо-рейс</span>
+      <div class="chips"><div class="chip"><b id="spaceScore">0</b><span>Км</span></div><div class="chip hi"><b data-best="space">0</b><span>Рекорд</span></div></div></div>
+    <div class="stage"><canvas id="spaceCv"></canvas><div class="overlay" id="spaceOver" hidden></div></div>
+    <div class="pads"><button class="pad" type="button" id="spaceL">◀</button><button class="pad" type="button" id="spaceR">▶</button></div>
+    <p class="hint">Свайп, стрелки или кнопки. Кристалл = +1 ◎. Цвет корабля меняется в «Скинах».</p>
+  </section>
+
+  <!-- ===== Basketball ===== -->
+  <section id="hoops" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Баскетбол</span>
+      <div class="chips"><div class="chip"><b id="hoopsScore">0</b><span>Очки</span></div><div class="chip"><b id="hoopsLives">3</b><span>Жизни</span></div><div class="chip hi"><b data-best="hoops">0</b><span>Рекорд</span></div></div></div>
+    <div class="stage"><canvas id="hoopsCv"></canvas><div class="overlay" id="hoopsOver" hidden></div></div>
+    <p class="hint">Смахни пальцем вверх: длиннее свайп — сильнее бросок. Без касания кольца — +3 ◎.</p>
+  </section>
+
+  <!-- ===== Shooting gallery ===== -->
+  <section id="tir" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Тир</span>
+      <div class="chips"><div class="chip"><b id="tirScore">0</b><span>Очки</span></div><div class="chip"><b id="tirTime">30</b><span>Сек</span></div><div class="chip hi"><b data-best="tir">0</b><span>Рекорд</span></div></div></div>
+    <div class="stage"><canvas id="tirCv"></canvas><div class="overlay" id="tirOver" hidden></div></div>
+    <p class="hint">Нажимай на шарики. Золотой ★ = +3, чёрный ✕ = −3.</p>
+  </section>
+
+  <!-- ===== Minesweeper ===== -->
+  <section id="mines" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Сапёр</span>
+      <div class="chips"><div class="chip"><b id="minesLeft">10</b><span>Мины</span></div><div class="chip"><b id="minesTime">0</b><span>Сек</span></div><div class="chip hi"><b data-best="mines">—</b><span>Лучшее</span></div></div></div>
+    <div class="stage"><div class="mines" id="minesGrid"></div><div class="overlay" id="minesOver" hidden></div></div>
+    <div class="pads"><button class="pad" type="button" id="minesMode">⛏ Копать</button><button class="pad" type="button" id="minesNew">Новое поле</button></div>
+    <p class="hint">Цифра — сколько мин рядом. Переключи на 🚩, чтобы ставить флажки (на компьютере — правый клик).</p>
   </section>
 
   <!-- ===== Keeper ===== -->
@@ -303,7 +356,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   <!-- ===== Memory ===== -->
   <section id="memory" class="screen" hidden>
-    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Трофеи</span>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Пары</span>
       <div class="chips"><div class="chip"><b id="memMoves">0</b><span>Ходы</span></div><div class="chip hi"><b data-best="memory">—</b><span>Лучшее</span></div></div></div>
     <div class="stage"><div class="mem" id="memGrid"></div><div class="overlay" id="memOver" hidden></div></div>
     <div class="row" style="display:flex;justify-content:center"><button class="btn ghost" type="button" id="memNew">Новая раскладка</button></div>
@@ -335,12 +388,12 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     coins += n; store.set("coins", coins); paintCoins();
   }
   function paintCoins() { $$("[data-coins]").forEach((el) => (el.textContent = coins)); }
-  const LOWER_BETTER = { sprint: true, memory: true };
+  const LOWER_BETTER = { sprint: true, memory: true, mines: true };
   function best(id) { return store.get("best." + id, null); }
   function submit(id, v) {
     const b = best(id);
     const better = b == null || (LOWER_BETTER[id] ? v < b : v > b);
-    if (better && (LOWER_BETTER[id] || v > 0)) { store.set("best." + id, v); paintBest(); toast("SIUUU!"); return true; }
+    if (better && (LOWER_BETTER[id] || v > 0)) { store.set("best." + id, v); paintBest(); toast("РЕКОРД!"); return true; }
     return false;
   }
   function fmtBest(id, v) { if (v == null) return LOWER_BETTER[id] ? "—" : "0"; return id === "sprint" ? v.toFixed(2) : String(v); }
@@ -399,7 +452,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       if (k.id === kitId) { b.className = "btn small"; b.textContent = "Надета"; b.disabled = true; }
       else if (has) { b.className = "btn ghost small"; b.textContent = "Надеть"; b.onclick = () => { kitId = k.id; store.set("kit", kitId); renderKits(); paintKitHub(); }; }
       else { b.className = "btn small"; b.textContent = `◎ ${k.price}`; b.disabled = coins < k.price;
-        b.onclick = () => { if (coins < k.price) return; coins -= k.price; store.set("coins", coins); owned.add(k.id); store.set("kits", [...owned]); kitId = k.id; store.set("kit", kitId); paintCoins(); renderKits(); paintKitHub(); toast("Новая форма!"); }; }
+        b.onclick = () => { if (coins < k.price) return; coins -= k.price; store.set("coins", coins); owned.add(k.id); store.set("kits", [...owned]); kitId = k.id; store.set("kit", kitId); paintCoins(); renderKits(); paintKitHub(); toast("Новый скин!"); }; }
       d.appendChild(b); box.appendChild(d);
     });
   }
@@ -583,68 +636,280 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     return { open() { ctx = setup(cv, W, H); over.hidden = true; reset(); stop = loop(step); }, close() { stop && stop(); } };
   })();
 
-  /* ---------- Dribble ---------- */
-  GAMES.dribble = (() => {
-    const W = 360, H = 520, LX = [70, 180, 290], PY = 440, cv = $("#dribCv"), over = $("#dribOver");
+  /* ---------- Space race (three lanes, dodge asteroids) ---------- */
+  GAMES.space = (() => {
+    const W = 360, H = 520, LX = [70, 180, 290], PY = 440, cv = $("#spaceCv"), over = $("#spaceOver");
+    const STARS = Array.from({ length: 70 }, () => ({ x: rand(0, W), y: rand(0, H), s: rand(.2, 1) }));
     let ctx, stop, st;
-    function reset() { st = { lane: 1, x: 180, dist: 0, speed: 230, objs: [], gap: 0, live: false, t: 0, got: 0 }; $("#dribScore").textContent = 0; }
-    function move(d) {
-      if (!over.hidden) return;
-      st.live = true; st.lane = clamp(st.lane + d, 0, 2); beep(330, .04);
-    }
+    function reset() { st = { lane: 1, x: 180, dist: 0, speed: 230, objs: [], gap: 0, live: false, t: 0, got: 0 }; $("#spaceScore").textContent = 0; }
+    function move(d) { if (!over.hidden) return; st.live = true; st.lane = clamp(st.lane + d, 0, 2); beep(330, .04); }
     function spawn() {
       const n = Math.random() < Math.min(.15 + st.dist / 6000, .5) ? 2 : 1;
       const lanes = [0, 1, 2].sort(() => Math.random() - .5);
-      for (let i = 0; i < n; i++) st.objs.push({ lane: lanes[i], y: -30, type: "def", ph: rand(0, 6) });
-      if (Math.random() < .45) st.objs.push({ lane: lanes[2], y: -30 - rand(0, 60), type: "coin" });
+      for (let i = 0; i < n; i++) st.objs.push({ lane: lanes[i], y: -30, type: "rock", rot: rand(0, 6), r: rand(20, 26) });
+      if (Math.random() < .45) st.objs.push({ lane: lanes[2], y: -30 - rand(0, 60), type: "gem" });
+    }
+    function ship(x, y, col) {
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = `hsl(${30 + Math.random() * 20},100%,60%)`; ctx.beginPath(); ctx.moveTo(-7, 18); ctx.lineTo(0, 30 + Math.random() * 10); ctx.lineTo(7, 18); ctx.fill();
+      ctx.fillStyle = "#9aa3c7"; ctx.beginPath(); ctx.moveTo(-22, 18); ctx.lineTo(-8, 0); ctx.lineTo(-8, 18); ctx.fill(); ctx.beginPath(); ctx.moveTo(22, 18); ctx.lineTo(8, 0); ctx.lineTo(8, 18); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, -26); ctx.quadraticCurveTo(13, -6, 10, 20); ctx.lineTo(-10, 20); ctx.quadraticCurveTo(-13, -6, 0, -26); ctx.fill();
+      ctx.strokeStyle = "#0006"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "#7fe3ff"; ctx.beginPath(); ctx.ellipse(0, -8, 5, 8, 0, 0, TAU); ctx.fill();
+      ctx.restore();
     }
     function step(dt) {
       st.t += dt;
       st.x += (LX[st.lane] - st.x) * Math.min(1, dt * 14);
+      const d = st.live ? (st.speed = Math.min(560, 230 + st.dist * .045)) * dt : 40 * dt;
       if (st.live) {
-        st.speed = Math.min(560, 230 + st.dist * .045);
-        const d = st.speed * dt; st.dist += d;
+        st.dist += d;
         st.gap -= d; if (st.gap <= 0) { spawn(); st.gap = rand(150, 230); }
-        st.objs.forEach((o) => (o.y += d));
+        st.objs.forEach((o) => { o.y += d; o.rot += dt; });
         for (const o of st.objs) {
-          if (Math.abs(LX[o.lane] - st.x) < 34 && Math.abs(o.y - PY) < 36) {
-            if (o.type === "coin") { o.dead = true; st.got++; addCoins(1); beep(990, .06, "sine", .08); }
+          if (Math.abs(LX[o.lane] - st.x) < 32 && Math.abs(o.y - PY) < 34) {
+            if (o.type === "gem") { o.dead = true; st.got++; addCoins(1); beep(990, .06, "sine", .08); }
             else {
               st.live = false; beep(110, .35, "sawtooth", .06);
-              const m = Math.floor(st.dist / 30), rec = submit("dribble", m);
-              overlay(over, "Отобрали мяч!", `Пробежал ${m} м, золотых мячей: ${st.got}${rec ? " — рекорд!" : ""}`, "Ещё раз", reset);
+              const km = Math.floor(st.dist / 30), rec = submit("space", km);
+              overlay(over, "Столкновение!", `Пролетел ${km} км, кристаллов: ${st.got}${rec ? " — рекорд!" : ""}`, "Ещё раз", reset);
               break;
             }
           }
         }
         st.objs = st.objs.filter((o) => !o.dead && o.y < H + 40);
-        $("#dribScore").textContent = Math.floor(st.dist / 30);
+        $("#spaceScore").textContent = Math.floor(st.dist / 30);
       }
-      pitch(ctx, W, H, st.dist);
-      ctx.strokeStyle = "#ffffff30"; ctx.setLineDash([12, 14]); ctx.lineWidth = 2; ctx.lineDashOffset = -st.dist;
-      [125, 235].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }); ctx.setLineDash([]);
+      ctx.fillStyle = "#070a1a"; ctx.fillRect(0, 0, W, H);
+      const g = ctx.createRadialGradient(260, 120, 10, 260, 120, 220); g.addColorStop(0, "#3b1d6e66"); g.addColorStop(1, "#0000"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      STARS.forEach((s) => { s.y += d * s.s * .6 + dt * 8 * s.s; if (s.y > H) { s.y -= H; s.x = rand(0, W); } ctx.fillStyle = `rgba(255,255,255,${.3 + s.s * .7})`; ctx.fillRect(s.x, s.y, 1 + s.s * 1.5, 1 + s.s * 1.5 + (st.live ? s.s * 6 : 0)); });
       for (const o of st.objs) {
-        if (o.type === "coin") { ctx.fillStyle = "#f2c14e"; ctx.beginPath(); ctx.arc(LX[o.lane], o.y, 12, 0, TAU); ctx.fill(); ctx.fillStyle = "#a57a12"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("7", LX[o.lane], o.y + 1); }
-        else { ctx.save(); ctx.translate(LX[o.lane], o.y); ctx.rotate(Math.PI); player(ctx, 0, 0, OPP, st.t * 8 + o.ph, String(2 + (o.lane * 3) % 9)); ctx.restore(); }
+        const x = LX[o.lane];
+        if (o.type === "gem") {
+          ctx.save(); ctx.translate(x, o.y); ctx.fillStyle = "#5ce1e6"; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(10, -2); ctx.lineTo(0, 14); ctx.lineTo(-10, -2); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#d8fbff"; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(4, -2); ctx.lineTo(0, 4); ctx.lineTo(-4, -2); ctx.fill(); ctx.restore();
+        } else {
+          ctx.save(); ctx.translate(x, o.y); ctx.rotate(o.rot); ctx.fillStyle = "#7a6a5c"; ctx.beginPath();
+          for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, rr = o.r * (.8 + ((i * 7) % 5) / 20); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+          ctx.closePath(); ctx.fill(); ctx.fillStyle = "#5c4f44"; ctx.beginPath(); ctx.arc(-6, -4, 5, 0, TAU); ctx.arc(7, 6, 4, 0, TAU); ctx.fill(); ctx.restore();
+        }
       }
-      player(ctx, st.x, PY, kit(), st.live ? st.t * 14 : 0);
-      ball(ctx, st.x + 4, PY - 34 + Math.abs(Math.sin(st.t * 7)) * -4, 7, st.dist * .05);
+      ship(st.x, PY, kit().shirt === "zebra" ? "#e8e8e8" : kit().shirt);
       if (!st.live && over.hidden) { ctx.fillStyle = "#000a"; ctx.fillRect(40, 230, 280, 50); ctx.fillStyle = "#fff"; ctx.font = "800 15px Manrope, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Свайп или ◀ ▶ — старт", 180, 255); }
       ctx.textBaseline = "alphabetic";
     }
     let sx = null;
     cv.addEventListener("pointerdown", (e) => { sx = pt(cv, e, W).x; });
     cv.addEventListener("pointerup", (e) => {
-      if (sx == null) return; const x = pt(cv, e, W).x, d = x - sx; sx = null;
-      if (Math.abs(d) > 24) move(Math.sign(d)); else move(x < 180 ? -1 : 1);
+      if (sx == null) return; const x = pt(cv, e, W).x, dd = x - sx; sx = null;
+      if (Math.abs(dd) > 24) move(Math.sign(dd)); else move(x < 180 ? -1 : 1);
     });
-    $("#dribL").addEventListener("click", () => move(-1));
-    $("#dribR").addEventListener("click", () => move(1));
+    $("#spaceL").addEventListener("click", () => move(-1));
+    $("#spaceR").addEventListener("click", () => move(1));
     return {
       open() { ctx = setup(cv, W, H); over.hidden = true; reset(); stop = loop(step); },
       close() { stop && stop(); },
       key(k) { if (k === "ArrowLeft" || k === "a") move(-1); if (k === "ArrowRight" || k === "d") move(1); },
     };
+  })();
+
+  /* ---------- Basketball (swipe up to throw) ---------- */
+  GAMES.hoops = (() => {
+    const W = 360, H = 520, RY = 170, RW = 34, BR = 19, BX = 180, BY = 450, G = 1600, cv = $("#hoopsCv"), over = $("#hoopsOver");
+    let ctx, stop, st;
+    function reset() { st = { score: 0, lives: 3, hx: 180, hdir: 1, b: { x: BX, y: BY, vx: 0, vy: 0, fly: false, up: false, in: false, rot: 0 }, drag: null, msg: "", msgT: 0 }; hud(); }
+    function hud() { $("#hoopsScore").textContent = st.score; $("#hoopsLives").textContent = st.lives; }
+    function throwBall(dx, dy) {
+      if (st.b.fly || !over.hidden || st.lives <= 0 || dy > -30) return;
+      Object.assign(st.b, { vx: clamp(dx * 2.4, -420, 420), vy: clamp(dy * 4.6, -1350, -500), fly: true, up: false, in: false });
+      beep(220, .05, "triangle", .1);
+    }
+    function endShot() {
+      if (st.b.in) { st.score++; st.msg = st.b.clean ? "ЧИСТО!" : "ПОПАЛ!"; addCoins(st.b.clean ? 3 : 2); beep(660, .08); setTimeout(() => beep(990, .12), 90); }
+      else { st.lives--; st.msg = "МИМО"; beep(150, .3, "sawtooth", .05); }
+      st.msgT = .8; Object.assign(st.b, { x: BX, y: BY, vx: 0, vy: 0, fly: false }); hud();
+      if (st.lives <= 0) { const rec = submit("hoops", st.score); overlay(over, "Игра окончена", `Попаданий: ${st.score}${rec ? " — новый рекорд!" : ""}`, "Ещё раз", reset); }
+    }
+    function step(dt) {
+      if (st.score >= 3 && over.hidden) { st.hx += st.hdir * (40 + st.score * 6) * dt; if (st.hx < 80) { st.hx = 80; st.hdir = 1; } if (st.hx > 280) { st.hx = 280; st.hdir = -1; } }
+      if (st.msgT > 0) st.msgT -= dt;
+      const b = st.b;
+      if (b.fly) {
+        const py = b.y;
+        b.vy += G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vx * dt * .03;
+        if (b.y < RY - BR) b.up = true;
+        if (b.x < BR) { b.x = BR; b.vx = Math.abs(b.vx) * .7; }
+        if (b.x > W - BR) { b.x = W - BR; b.vx = -Math.abs(b.vx) * .7; }
+        // backboard face: a wall just above the rim
+        if (b.y < 96 && b.vy < 0 && Math.abs(b.x - st.hx) < 58) { b.vy = Math.abs(b.vy) * .4; b.clean = false; }
+        for (const ex of [st.hx - RW, st.hx + RW]) {
+          const dx = b.x - ex, dy = b.y - RY, dd = Math.hypot(dx, dy);
+          if (dd < BR + 4 && dd > 0) {
+            const nx = dx / dd, ny = dy / dd, vn = b.vx * nx + b.vy * ny;
+            b.x = ex + nx * (BR + 4); b.y = RY + ny * (BR + 4);
+            if (vn < 0) { b.vx -= 1.6 * vn * nx; b.vy -= 1.6 * vn * ny; beep(300, .03); }
+            b.touched = true;
+          }
+        }
+        if (b.up && !b.in && py < RY && b.y >= RY && b.vy > 0 && Math.abs(b.x - st.hx) < RW - 6) { b.in = true; b.clean = !b.touched; }
+        if (b.y > H + 40 || (b.up && b.y > BY && b.vy > 0)) { b.touched = false; endShot(); }
+      }
+      // court
+      ctx.fillStyle = "#1c2440"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#26305a"; for (let i = 0; i < 8; i++) ctx.fillRect(i * 48, 0, 2, 300);
+      ctx.fillStyle = "#c8894a"; ctx.fillRect(0, 300, W, H - 300);
+      ctx.strokeStyle = "#a96e35"; ctx.lineWidth = 1; for (let x = 0; x < W; x += 30) { ctx.beginPath(); ctx.moveTo(x, 300); ctx.lineTo(x + (x - 180) * .4, H); ctx.stroke(); }
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(180, H, 120, 70, 0, Math.PI, TAU); ctx.stroke();
+      // backboard + rim + net
+      const hx = st.hx;
+      ctx.fillStyle = "#555"; ctx.fillRect(hx - 4, 0, 8, 40);
+      ctx.fillStyle = "#f4f6ff"; ctx.fillRect(hx - 60, 40, 120, 80); ctx.strokeStyle = "#e3263b"; ctx.lineWidth = 3; ctx.strokeRect(hx - 60, 40, 120, 80); ctx.strokeRect(hx - 24, 80, 48, 36);
+      const drawNet = () => { ctx.strokeStyle = "#ffffffcc"; ctx.lineWidth = 1.5; for (let i = 0; i <= 6; i++) { const x0 = hx - RW + i * RW / 3; ctx.beginPath(); ctx.moveTo(x0, RY); ctx.lineTo(hx - 20 + i * 40 / 6, RY + 44); ctx.stroke(); } for (let j = 1; j < 4; j++) { const w = RW - j * 4.5; ctx.beginPath(); ctx.moveTo(hx - w, RY + j * 11); ctx.lineTo(hx + w, RY + j * 11); ctx.stroke(); } };
+      const rim = () => { ctx.strokeStyle = "#ff6a1a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(hx - RW, RY); ctx.lineTo(hx + RW, RY); ctx.stroke(); };
+      const behind = b.fly && b.vy > 0 && b.up && b.y > RY - BR && Math.abs(b.x - hx) < RW + BR;
+      if (!behind) { drawNet(); rim(); }
+      // aim guide
+      if (st.drag && !b.fly) { ctx.strokeStyle = "#ffffff88"; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + (st.drag.cx - st.drag.x), b.y + (st.drag.cy - st.drag.y)); ctx.stroke(); ctx.setLineDash([]); }
+      // ball
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+      ctx.fillStyle = "#e8742a"; ctx.beginPath(); ctx.arc(0, 0, BR, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#3a1a08"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-BR, 0); ctx.lineTo(BR, 0); ctx.moveTo(0, -BR); ctx.lineTo(0, BR); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-BR * 1.3, 0, BR * .9, -.8, .8); ctx.stroke(); ctx.beginPath(); ctx.arc(BR * 1.3, 0, BR * .9, Math.PI - .8, Math.PI + .8); ctx.stroke();
+      ctx.restore();
+      if (behind) { drawNet(); rim(); }
+      if (!b.fly && !st.drag && over.hidden) { ctx.fillStyle = "#fff"; ctx.font = "800 14px Manrope, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Смахни вверх, чтобы бросить", 180, 360); }
+      if (st.msgT > 0) { ctx.fillStyle = st.msg === "МИМО" ? "#ff6b7a" : "#f2c14e"; ctx.font = "34px 'Rubik Mono One', Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText(st.msg, 180, 260); }
+    }
+    cv.addEventListener("pointerdown", (e) => { const p = pt(cv, e, W); st.drag = { x: p.x, y: p.y, cx: p.x, cy: p.y }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", (e) => { if (!st.drag) return; const p = pt(cv, e, W); st.drag.cx = p.x; st.drag.cy = p.y; });
+    cv.addEventListener("pointerup", (e) => { if (!st.drag) return; const p = pt(cv, e, W); throwBall(p.x - st.drag.x, p.y - st.drag.y); st.drag = null; });
+    cv.addEventListener("pointercancel", () => { st.drag = null; });
+    return { open() { ctx = setup(cv, W, H); over.hidden = true; reset(); stop = loop(step); }, close() { stop && stop(); } };
+  })();
+
+  /* ---------- Shooting gallery (pop balloons in 30 s) ---------- */
+  GAMES.tir = (() => {
+    const W = 360, H = 520, TIME = 30, cv = $("#tirCv"), over = $("#tirOver");
+    const COLS = ["#e3263b", "#2a7de1", "#9be15d", "#b84dff", "#ff8a1f", "#ff5aa8"];
+    let ctx, stop, st;
+    function reset() { st = { t: TIME, score: 0, live: false, bs: [], spawn: 0, fx: [], shake: 0 }; hud(); }
+    function hud() { $("#tirScore").textContent = st.score; $("#tirTime").textContent = Math.ceil(st.t); }
+    function add() {
+      const r = rand(22, 30), k = Math.random();
+      st.bs.push({ x: rand(r + 6, W - r - 6), y: H + r + 20, r, vy: rand(70, 120) + (TIME - st.t) * 4, ph: rand(0, 6),
+        kind: k < .1 ? "gold" : k < .22 ? "bomb" : "n", col: COLS[Math.floor(rand(0, COLS.length))] });
+    }
+    function shoot(p) {
+      if (!over.hidden) return;
+      if (!st.live) { st.live = true; return; }
+      for (let i = st.bs.length - 1; i >= 0; i--) {
+        const b = st.bs[i], dx = b.x - p.x, dy = b.y - p.y;
+        if (dx * dx + dy * dy < (b.r + 6) ** 2) {
+          st.bs.splice(i, 1);
+          const pts = b.kind === "gold" ? 3 : b.kind === "bomb" ? -3 : 1;
+          st.score = Math.max(0, st.score + pts);
+          st.fx.push({ x: b.x, y: b.y, t: .5, txt: (pts > 0 ? "+" : "") + pts, col: b.kind === "bomb" ? "#ff6b7a" : b.kind === "gold" ? "#f2c14e" : "#fff", c: b.kind === "bomb" ? "#222" : b.kind === "gold" ? "#f2c14e" : b.col });
+          if (b.kind === "bomb") { st.shake = .3; beep(90, .3, "sawtooth", .08); } else beep(b.kind === "gold" ? 1200 : 700 + rand(0, 200), .05, "square", .05);
+          hud(); return;
+        }
+      }
+    }
+    function step(dt) {
+      if (st.live && over.hidden) {
+        st.t -= dt; st.spawn -= dt;
+        if (st.spawn <= 0) { add(); st.spawn = Math.max(.28, .6 - (TIME - st.t) * .01); }
+        st.bs.forEach((b) => { b.y -= b.vy * dt; b.ph += dt * 2; });
+        st.bs = st.bs.filter((b) => b.y > -b.r - 40);
+        if (st.t <= 0) { st.t = 0; st.live = false; addCoins(Math.floor(st.score / 2)); const rec = submit("tir", st.score); overlay(over, "Время вышло", `Очков: ${st.score}${rec ? " — новый рекорд!" : ""} · +${Math.floor(st.score / 2)} ◎`, "Ещё раз", reset); }
+        hud();
+      }
+      st.fx = st.fx.filter((f) => (f.t -= dt) > 0);
+      if (st.shake > 0) st.shake -= dt;
+      ctx.save(); if (st.shake > 0) ctx.translate(rand(-5, 5), rand(-5, 5));
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#7fc8ff"); g.addColorStop(1, "#d8f0ff"); ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H + 20);
+      ctx.fillStyle = "#ffffffcc"; [[60, 80], [250, 140], [150, 40]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.arc(x + 22, y + 4, 16, 0, TAU); ctx.arc(x - 20, y + 6, 14, 0, TAU); ctx.fill(); });
+      ctx.fillStyle = "#5bb04a"; ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(90, H - 70, 180, H - 30); ctx.quadraticCurveTo(270, H - 80, W, H - 40); ctx.lineTo(W, H); ctx.fill();
+      for (const b of st.bs) {
+        const x = b.x + Math.sin(b.ph) * 6;
+        ctx.strokeStyle = "#0005"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, b.y + b.r * 1.15); ctx.quadraticCurveTo(x + 6, b.y + b.r * 1.7, x, b.y + b.r * 2.4); ctx.stroke();
+        ctx.fillStyle = b.kind === "gold" ? "#f2c14e" : b.kind === "bomb" ? "#222" : b.col;
+        ctx.beginPath(); ctx.ellipse(x, b.y, b.r * .88, b.r * 1.1, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x - 4, b.y + b.r * 1.2); ctx.lineTo(x + 4, b.y + b.r * 1.2); ctx.lineTo(x, b.y + b.r * 1.05); ctx.fill();
+        ctx.fillStyle = "#ffffff66"; ctx.beginPath(); ctx.ellipse(x - b.r * .35, b.y - b.r * .4, b.r * .18, b.r * .3, -.5, 0, TAU); ctx.fill();
+        if (b.kind !== "n") { ctx.fillStyle = b.kind === "bomb" ? "#ff6b7a" : "#7a5500"; ctx.font = `bold ${b.r}px Arial Black, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(b.kind === "bomb" ? "✕" : "★", x, b.y + 1); ctx.textBaseline = "alphabetic"; }
+      }
+      st.fx.forEach((f) => {
+        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = (.5 - f.t) * 90; ctx.fillStyle = f.c; ctx.fillRect(f.x + Math.cos(a) * r - 2, f.y + Math.sin(a) * r - 2, 4, 4); }
+        ctx.fillStyle = f.col; ctx.strokeStyle = "#0008"; ctx.lineWidth = 3; ctx.font = "22px 'Rubik Mono One', Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.strokeText(f.txt, f.x, f.y - (.5 - f.t) * 60); ctx.fillText(f.txt, f.x, f.y - (.5 - f.t) * 60);
+      });
+      ctx.restore();
+      if (!st.live && over.hidden) { ctx.fillStyle = "#0009"; ctx.fillRect(30, 220, 300, 70); ctx.fillStyle = "#fff"; ctx.font = "800 15px Manrope, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Нажми, чтобы начать", 180, 248); ctx.font = "600 13px Manrope, sans-serif"; ctx.fillText("★ золотой +3 · ✕ чёрный −3", 180, 272); }
+    }
+    cv.addEventListener("pointerdown", (e) => shoot(pt(cv, e, W)));
+    return { open() { ctx = setup(cv, W, H); over.hidden = true; reset(); stop = loop(step); }, close() { stop && stop(); } };
+  })();
+
+  /* ---------- Minesweeper 9×9, 10 mines ---------- */
+  GAMES.mines = (() => {
+    const N = 9, M = 10, grid = $("#minesGrid"), over = $("#minesOver"), modeBtn = $("#minesMode");
+    let cells, started, done, flagMode, timer, t0, opened;
+    const at = (r, c) => (r >= 0 && c >= 0 && r < N && c < N ? cells[r * N + c] : null);
+    const around = (cl) => { const out = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) { const x = at(cl.r + dr, cl.c + dc); if (x) out.push(x); } return out; };
+    function start() {
+      over.hidden = true; started = false; done = false; flagMode = false; opened = 0; clearInterval(timer);
+      modeBtn.textContent = "⛏ Копать"; $("#minesTime").textContent = 0; grid.innerHTML = "";
+      cells = [];
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", `Клетка ${r + 1}-${c + 1}`);
+        const cl = { r, c, b, mine: false, open: false, flag: false, n: 0 };
+        b.onclick = () => act(cl, flagMode);
+        b.oncontextmenu = (e) => { e.preventDefault(); act(cl, true); };
+        cells.push(cl); grid.appendChild(b);
+      }
+      left();
+    }
+    function left() { $("#minesLeft").textContent = M - cells.filter((c) => c.flag).length; }
+    function plant(safe) {
+      const ban = new Set([safe, ...around(safe)]);
+      const pool = cells.filter((c) => !ban.has(c)).sort(() => Math.random() - .5);
+      pool.slice(0, M).forEach((c) => (c.mine = true));
+      cells.forEach((c) => (c.n = around(c).filter((x) => x.mine).length));
+      started = true; t0 = performance.now();
+      timer = setInterval(() => ($("#minesTime").textContent = Math.floor((performance.now() - t0) / 1000)), 250);
+    }
+    function act(cl, flag) {
+      if (done || cl.open) return;
+      if (flag) { cl.flag = !cl.flag; cl.b.textContent = cl.flag ? "🚩" : ""; cl.b.classList.toggle("flag", cl.flag); left(); beep(500, .03); return; }
+      if (cl.flag) return;
+      if (!started) plant(cl);
+      if (cl.mine) return lose(cl);
+      reveal(cl); beep(420, .03);
+      if (opened === N * N - M) win();
+    }
+    function reveal(cl) {
+      const q = [cl];
+      while (q.length) {
+        const x = q.pop(); if (x.open || x.flag) continue;
+        x.open = true; opened++; x.b.classList.add("open"); x.b.disabled = true;
+        if (x.n) { x.b.textContent = x.n; x.b.dataset.n = x.n; } else around(x).forEach((y) => !y.open && q.push(y));
+      }
+    }
+    function lose(cl) {
+      done = true; clearInterval(timer);
+      cells.forEach((c) => { if (c.mine) { c.b.textContent = "💣"; c.b.classList.add("open"); } });
+      cl.b.classList.add("boom"); beep(90, .4, "sawtooth", .08);
+      setTimeout(() => overlay(over, "Бабах!", "Попалась мина. Попробуй ещё.", "Новая игра", start), 600);
+    }
+    function win() {
+      done = true; clearInterval(timer);
+      const sec = Math.round((performance.now() - t0) / 100) / 10;
+      addCoins(20); const rec = submit("mines", sec);
+      cells.forEach((c) => { if (c.mine) c.b.textContent = "🚩"; });
+      setTimeout(() => overlay(over, "Поле чистое!", `Время: ${sec} с${rec ? " — новый рекорд!" : ""} · +20 ◎`, "Новая игра", start), 300);
+    }
+    modeBtn.addEventListener("click", () => { flagMode = !flagMode; modeBtn.textContent = flagMode ? "🚩 Флажок" : "⛏ Копать"; modeBtn.classList.toggle("on", flagMode); });
+    $("#minesNew").addEventListener("click", start);
+    return { open: start, close() { clearInterval(timer); } };
   })();
 
   /* ---------- Keeper (you are the goalkeeper) ---------- */
@@ -836,31 +1101,32 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   /* ---------- Quiz ---------- */
   GAMES.quiz = (() => {
     const Q = [
-      ["Где родился Криштиану Роналду?", "Фуншал, остров Мадейра", "Лиссабон", "Порту", "Брага"],
-      ["В каком году родился Роналду?", "1985", "1987", "1983", "1990"],
-      ["Его первый профессиональный клуб?", "«Спортинг» (Лиссабон)", "«Бенфика»", "«Порту»", "«Брага»"],
-      ["В какой английский клуб Роналду перешёл в 2003 году?", "«Манчестер Юнайтед»", "«Арсенал»", "«Челси»", "«Ливерпуль»"],
-      ["Сколько «Золотых мячей» у Роналду?", "5", "3", "7", "4"],
-      ["Какой турнир сборная Португалии выиграла в 2016 году?", "Чемпионат Европы", "Чемпионат мира", "Кубок конфедераций", "Олимпийские игры"],
-      ["За какой итальянский клуб играл Роналду?", "«Ювентус»", "«Милан»", "«Интер»", "«Рома»"],
-      ["Для какого клуба Роналду — лучший бомбардир в истории?", "«Реал Мадрид»", "«Ювентус»", "«Спортинг»", "«Аль-Наср»"],
-      ["Как называется его фирменное празднование гола?", "«Сиу!»", "«Самолётик»", "«Колыбель»", "«Дэб»"],
-      ["В какой стране находится клуб «Аль-Наср»?", "Саудовская Аравия", "ОАЭ", "Катар", "Египет"],
-      ["Сколько раз Роналду выигрывал Лигу чемпионов?", "5", "3", "4", "6"],
-      ["В каком году Роналду вернулся в «Манчестер Юнайтед»?", "2021", "2019", "2018", "2022"],
-      ["Под каким номером Роналду играет чаще всего?", "7", "9", "10", "11"],
-      ["Кого Португалия обыграла в финале первой Лиги наций (2019)?", "Нидерланды", "Испанию", "Францию", "Англию"],
-      ["Кто из этих футболистов тоже из Португалии?", "Луиш Фигу", "Зинедин Зидан", "Роналдиньо", "Хави"],
-      ["Сколько игроков одной команды на поле?", "11", "10", "9", "12"],
-      ["Как часто проходит чемпионат мира?", "Раз в 4 года", "Каждый год", "Раз в 2 года", "Раз в 3 года"],
-      ["Где прошёл самый первый чемпионат мира (1930)?", "Уругвай", "Бразилия", "Италия", "Англия"],
-      ["С какого расстояния бьют пенальти?", "11 метров", "9 метров", "16 метров", "7 метров"],
-      ["Сколько длится основное время матча?", "90 минут", "80 минут", "100 минут", "60 минут"],
-      ["Какой клуб чаще всех выигрывал Лигу чемпионов?", "«Реал Мадрид»", "«Милан»", "«Бавария»", "«Ливерпуль»"],
-      ["Что такое хет-трик?", "Три гола одного игрока за матч", "Три паса подряд", "Три жёлтые карточки", "Три сейва вратаря"],
-      ["Какую карточку показывает судья при удалении?", "Красную", "Жёлтую", "Синюю", "Зелёную"],
-      ["Сколько очков дают за победу в чемпионате?", "3", "2", "1", "4"],
-      ["Как называется положение, когда нападающий ближе к воротам, чем предпоследний защитник, в момент паса?", "Офсайд", "Аут", "Корнер", "Пенальти"],
+      ["Какая планета самая большая в Солнечной системе?", "Юпитер", "Сатурн", "Нептун", "Земля"],
+      ["Какая планета ближе всего к Солнцу?", "Меркурий", "Венера", "Марс", "Земля"],
+      ["У какой планеты самые знаменитые кольца?", "Сатурн", "Марс", "Венера", "Меркурий"],
+      ["Столица Австралии?", "Канберра", "Сидней", "Мельбурн", "Перт"],
+      ["Столица Японии?", "Токио", "Киото", "Осака", "Сеул"],
+      ["Сколько ног у паука?", "8", "6", "10", "12"],
+      ["Какой океан самый большой?", "Тихий", "Атлантический", "Индийский", "Северный Ледовитый"],
+      ["Химический символ золота?", "Au", "Ag", "Go", "Gd"],
+      ["Самое быстрое наземное животное?", "Гепард", "Лев", "Антилопа", "Страус"],
+      ["Сколько секунд в одном часе?", "3600", "360", "6000", "1200"],
+      ["Кто написал роман «Война и мир»?", "Лев Толстой", "Фёдор Достоевский", "Антон Чехов", "Александр Пушкин"],
+      ["Самая высокая гора в мире?", "Эверест", "К2", "Эльбрус", "Килиманджаро"],
+      ["Какой газ растения поглощают из воздуха для фотосинтеза?", "Углекислый газ", "Кислород", "Азот", "Гелий"],
+      ["Сколько колец на олимпийском флаге?", "5", "4", "6", "7"],
+      ["Сколько сторон у шестиугольника?", "6", "5", "7", "8"],
+      ["Какой цвет получится, если смешать синий и жёлтый?", "Зелёный", "Фиолетовый", "Оранжевый", "Коричневый"],
+      ["Как называется детёныш лошади?", "Жеребёнок", "Телёнок", "Ягнёнок", "Козлёнок"],
+      ["Сколько дней в високосном году?", "366", "365", "364", "367"],
+      ["Самое большое животное на Земле?", "Синий кит", "Слон", "Жираф", "Кашалот"],
+      ["В какой стране находятся пирамиды Гизы?", "Египет", "Мексика", "Перу", "Греция"],
+      ["Сколько бит в одном байте?", "8", "4", "10", "16"],
+      ["Сколько будет 7 × 8?", "56", "54", "48", "64"],
+      ["Из чего в основном делают стекло?", "Из песка", "Из глины", "Из соли", "Из мела"],
+      ["Сколько зубов у взрослого человека вместе с зубами мудрости?", "32", "28", "30", "36"],
+      ["Какая гора — самая высокая точка Армении?", "Арагац", "Арарат", "Эльбрус", "Казбек"],
+      ["Сколько игроков одной команды на поле в футболе?", "11", "10", "9", "12"],
     ];
     const card = $("#quizCard");
     let list, i, score, lock;
@@ -887,7 +1153,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     function finish() {
       addCoins(score * 3);
       const rec = submit("quiz", score);
-      card.innerHTML = `<div class="quiz-bar"><i style="width:100%"></i></div><p class="quiz-q">Правильных ответов: ${score} из ${list.length}${rec ? " — рекорд!" : ""}</p><p class="hint" style="text-align:left">+${score * 3} ◎ · ${score >= 9 ? "Настоящий знаток!" : score >= 6 ? "Хороший результат." : "Попробуй ещё раз — вопросы меняются."}</p>`;
+      card.innerHTML = `<div class="quiz-bar"><i style="width:100%"></i></div><p class="quiz-q">Правильных ответов: ${score} из ${list.length}${rec ? " — рекорд!" : ""}</p><p class="hint" style="text-align:left">+${score * 3} ◎ · ${score >= 9 ? "Настоящий эрудит!" : score >= 6 ? "Хороший результат." : "Попробуй ещё раз — вопросы меняются."}</p>`;
       const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "Новая викторина"; b.onclick = start; card.appendChild(b);
     }
     return { open: start, close() {} };
@@ -895,7 +1161,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   /* ---------- Memory ---------- */
   GAMES.memory = (() => {
-    const ICONS = ["🏆", "⚽", "👟", "🧤", "🥅", "⭐", "🥇", "🎽"];
+    const ICONS = ["🐶", "🍕", "🚀", "🎸", "🌈", "🦄", "🍩", "🐙"];
     const grid = $("#memGrid"), over = $("#memOver");
     let open, moves, found, lock;
     function start() {
@@ -918,7 +1184,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
         if (found === ICONS.length) {
           const reward = Math.max(5, 40 - moves); addCoins(reward);
           const rec = submit("memory", moves);
-          setTimeout(() => overlay(over, "Все трофеи!", `Ходов: ${moves}${rec ? " — новый рекорд!" : ""} · +${reward} ◎`, "Ещё раз", start), 400);
+          setTimeout(() => overlay(over, "Все пары!", `Ходов: ${moves}${rec ? " — новый рекорд!" : ""} · +${reward} ◎`, "Ещё раз", start), 400);
         }
       } else {
         lock = true;
