@@ -340,6 +340,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
           <button type="button" data-say="*обнимает*">🤗 Обнять</button>
           <button type="button" data-say="*танцует*">💃 Станцевать</button>
           <button type="button" data-say="Что думаешь про Шишеля и БлокБластоБлоссика?">👑 Про правителей</button>
+          <button type="button" data-say="Что есть в меню? Хочу что-нибудь заказать.">🍲 Заказать</button>
           <button type="button" data-say="Пока!">Пока</button>
         </div>
         <form class="rp-form" id="rpForm" autocomplete="off"><input id="rpIn" maxlength="300" placeholder="Что Сиджей скажет или сделает…" aria-label="Реплика Сиджея"><button class="btn small" type="submit">➤</button></form>
@@ -1258,16 +1259,16 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
   /* ---------- Блок Бласик: free-roam roleplay in an underwater town ---------- */
   GAMES.blasik = (() => {
-    const W = 360, H = 520, GY = 430, WORLD = 1640, cv = $("#blCv");
+    const W = 360, H = 520, GY = 430, WORLD = 1820, IN_W = 760, TAVERN_X = 1735, cv = $("#blCv");
     const dlg = $("#blDlg"), who = $("#blWho"), txt = $("#blText"), next = $("#blNext"), act = $("#blAct");
     const rp = $("#rp"), rpName = $("#rpName"), rpLog = $("#rpLog"), rpForm = $("#rpForm"), rpIn = $("#rpIn"), rpMode = $("#rpMode");
     const S = store.get("rp", { intro: false, met: [], chat: {} });
     const save = () => store.set("rp", S);
-    let ctx, stop, t = 0, active = false, keys = { l: false, r: false }, talking = null, busy = false, decree = null, decreeT = 20;
+    let scene = "town", townX = 140, ctx, stop, t = 0, active = false, keys = { l: false, r: false }, talking = null, busy = false, decree = null, decreeT = 20;
     const cj = { x: 140, dir: 1, ph: 0, hold: 0, target: null };
     const BUB = Array.from({ length: 26 }, () => ({ x: rand(0, W), y: rand(0, H), r: rand(2, 6), s: rand(15, 40) }));
     const PALACE = 990;
-    const RULERS = "Миром правят двое из Дворца блоков: Шишель — красная линия из четырёх блоков, и БлокБластоБлоссик — три синих блока в ряд и один сбоку.";
+    const RULERS = "Миром правят двое из Дворца блоков: Шишель — красная линия из четырёх блоков, и БлокБластоБлоссик — три синих блока в ряд и один сбоку. На краю города стоит Tavern — уютное кафе монстров, где добрые монстры едят и болтают; меню: суп из водорослей, пирог с медузами, слизь-коктейль, кекс с глазками.";
 
     /* ----- people: persona for the live AI, and offline lines ----- */
     const NPCS = [
@@ -1320,6 +1321,39 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
         bye: ["Ступай! И помни: сбоку тоже можно.", "Аудиенция закрыта. До новых указов!"],
         misc: ["Загадка: что синее, правит миром и стоит буквой Г? Правильно, я!", "Новый указ: по четвергам все ходят боком.", "Шишель опять выравнивает облака. Скукота.", "Хочешь, сделаю тебя придворным? Шучу. Или нет."] },
     ];
+    const TAVERN = "Ты находишься в Tavern — кафе монстров: тёплый зал с зелёным камином, столиками, барной стойкой и пианино.";
+    NPCS.push(
+      { id: "boo", name: "Бу", x: 165, scene: "tavern", col: "#b48cff",
+        persona: "пушистый фиолетовый монстр-циклоп с одним огромным глазом, посетитель Tavern. Очень стеснительный и добрый, говорит тихо, краснеет, любит какао с зефиром.",
+        hi: ["*прячется за кружку* Ой… привет. Я Бу.", "П-привет, Сиджей… Красивые бантики. *краснеет*"],
+        rule: ["Шишель однажды заходил сюда… Я так испугался, что спрятался под стол.", "Блоссик заказывает кекс и всегда откусывает сбоку."],
+        bye: ["Пока… *машет одним пальцем*", "Приходи ещё… если хочешь."],
+        misc: ["*моргает своим огромным глазом*", "Хочешь глоток какао? Я не кусаюсь. Почти.", "Я боюсь темноты. Смешно, да? Монстр боится темноты.", "Тут тепло… Мне нравится сидеть у камина."] },
+      { id: "fang", name: "Клыкастик", x: 300, scene: "tavern", col: "#ff6b7a",
+        persona: "маленький вампир-летучая мышь с бабочкой, официант Tavern. Шутит каламбурами, вегетарианец — пьёт только томатный сок, суетливый и вежливый.",
+        hi: ["Добро пожаловать в Tavern! Столик на одного или на одну голову?", "Сиджей! Позвольте ваш заказ. Рекомендую пирог с медузами — он прямо дрожит от свежести!"],
+        rule: ["Правители у нас постоянные гости. Шишелю я подаю всё в линию, а Блоссику — с гарниром сбоку.", "Указы, указы… Я делаю один указ: чаевые!"],
+        bye: ["Улетаю к другим столикам! Кр-р-ылато!", "Спасибо, что заглянули!"],
+        misc: ["Я вампир, но пью только томатный сок. Не говорите никому!", "Суп из водорослей сегодня особенно зелёный.", "*ловко ставит поднос* Вуаля!", "Почему вампир не играет в прятки? Его всё равно видно в зеркале… ой, наоборот."] },
+      { id: "yeti", name: "Гроза", x: 420, scene: "tavern", col: "#d8eefc",
+        persona: "огромный белый лохматый йети, посетитель Tavern. Очень добрый и мягкий великан, обожает сладкое (особенно кексы с глазками), боится мышей, обнимается крепко.",
+        hi: ["ГРРР! …Ой, прости, это я так здороваюсь. Привет, Сиджей!", "Маленький гость! Садись рядом, у меня тут три кекса… было."],
+        rule: ["Шишель сказал, что я слишком лохматый для прямой линии. Обидно!", "Блоссик хороший. Он мне однажды отдал свой боковой блок… в смысле кусочек торта."],
+        bye: ["Пока-пока! *машет огромной лапой*", "Приходи — обнимемся!"],
+        misc: ["*хрумкает кекс* Ммм, глазки смотрят на меня изнутри.", "Ты не видел мышь? Мне показалось, там мышь!", "Я могу обнять так, что ты станешь плоский как блок. Но аккуратно!", "Хочешь, расскажу про горы? Там холодно и нет кексов."] },
+      { id: "ms", name: "Мама Слизь", x: 520, scene: "tavern", col: "#7ee06a",
+        persona: "большая зелёная слизь в фартуке, хозяйка и повар кафе монстров Tavern. Заботливая, как бабушка, всех кормит, называет гостей «сладенький», хлюпает при смехе.",
+        hi: ["Ох, сладенький, заходи! Ты такой худенький, сейчас накормлю!", "Сиджей, солнышко! Супчик из водорослей как раз булькает."],
+        rule: ["Шишель и Блоссик — мои лучшие клиенты. Платят исправно, кушают аккуратно.", "Правители пусть правят, а на моей кухне правлю я! *хлюп*"],
+        bye: ["Не уходи голодным! Держи пирожок с собой.", "Возвращайся, сладенький!"],
+        misc: ["Что будешь: суп из водорослей, пирог с медузами, слизь-коктейль или кекс с глазками?", "*наливает слизь-коктейль* За счёт заведения!", "Хлюп-хлюп-хлюп! Это я смеюсь.", "Только не трогай кастрюлю — она у меня с характером."] },
+      { id: "bones", name: "Костя", x: 680, scene: "tavern", col: "#f0ead6",
+        persona: "весёлый скелет-пианист из Tavern. Играет на пианино, постоянно шутит про кости, хихикает «щекотно рёбрам», любит, когда ему подпевают.",
+        hi: ["Хи-хи, привет, Сиджей! Заказать песню? Плачу костями — шучу!", "*играет торжественный аккорд* В честь гостьи с бантиками!"],
+        rule: ["Я написал гимн для Шишеля. Там одна нота. Длинная-длинная.", "Для Блоссика я играю трезвучие и одну ноту сбоку. Ему нравится."],
+        bye: ["*играет прощальную мелодию* Пока-пока!", "Заходи, споём! Хи-хи."],
+        misc: ["Почему скелет не пошёл на вечеринку? У него не было тела… то есть друга! Хи-хи.", "*тинь-тинь-тинь* Подпевай!", "Щекотно рёбрам, когда кто-то смеётся рядом.", "Я тут с первого дня. Ну, с первого косточки."] },
+    );
     const DECREES = [
       ["Шишель", "Указ: по средам все ходят только по прямой!"],
       ["БлокБластоБлоссик", "Указ: каждый должен хотя бы раз в день стоять буквой Г!"],
@@ -1386,8 +1420,8 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       ctx.strokeStyle = "#2a1508"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(3, -56, 3, .2, Math.PI - .6); ctx.stroke();
       ctx.restore();
     }
-    function drawNPC(n, x) {
-      ctx.save(); ctx.translate(x, GY);
+    function drawNPC(n, x, yOff = 0) {
+      ctx.save(); ctx.translate(x, GY + yOff);
       const bob = Math.sin(t * 2 + x) * 1.5;
       ctx.fillStyle = "#0003"; ctx.beginPath(); ctx.ellipse(0, 0, 16, 4, 0, 0, TAU); ctx.fill();
       ctx.translate(0, bob);
@@ -1427,6 +1461,49 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
         ctx.strokeStyle = "#2f7a2f"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-2, -24); ctx.lineTo(-5, -31); ctx.moveTo(2, -24); ctx.lineTo(5, -31); ctx.stroke();
         ctx.fillStyle = "#3fae3f"; ctx.beginPath(); ctx.ellipse(0, -13, 6, 12, 0, 0, TAU); ctx.fill();
         ctx.fillStyle = "#f6e04b"; ctx.beginPath(); ctx.arc(0, -16, 3.5, 0, TAU); ctx.fill(); ctx.fillStyle = "#e3263b"; ctx.beginPath(); ctx.arc(0, -16, 1.6, 0, TAU); ctx.fill();
+      } else if (n.id === "boo") {
+        ctx.fillStyle = "#9a6fe0"; ctx.beginPath(); ctx.ellipse(0, -24, 17, 22, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#9a6fe0"; ctx.lineWidth = 2; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(i * 5, -44); ctx.lineTo(i * 6, -50); ctx.stroke(); }
+        ctx.fillStyle = "#7a52c0"; ctx.fillRect(-12, -4, 8, 4); ctx.fillRect(4, -4, 8, 4);
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, -30, 9, 0, TAU); ctx.fill(); ctx.fillStyle = "#2a6fe0"; ctx.beginPath(); ctx.arc(1, -29, 4.5, 0, TAU); ctx.fill(); ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(1, -29, 2, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#ff9fb066"; ctx.beginPath(); ctx.arc(-10, -20, 4, 0, TAU); ctx.arc(10, -20, 4, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#3a1a5a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -16, 4, .3, Math.PI - .3); ctx.stroke();
+      } else if (n.id === "fang") {
+        const flap = Math.sin(t * 10) * 6;
+        ctx.fillStyle = "#3a2a4a"; ctx.beginPath(); ctx.moveTo(-6, -36); ctx.lineTo(-26, -44 + flap); ctx.lineTo(-20, -30); ctx.lineTo(-24, -24 + flap * .5); ctx.lineTo(-6, -26); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(6, -36); ctx.lineTo(26, -44 + flap); ctx.lineTo(20, -30); ctx.lineTo(24, -24 + flap * .5); ctx.lineTo(6, -26); ctx.fill();
+        ctx.fillStyle = "#4a3a5e"; ctx.beginPath(); ctx.ellipse(0, -30, 10, 14, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-8, -40); ctx.lineTo(-10, -50); ctx.lineTo(-3, -42); ctx.moveTo(8, -40); ctx.lineTo(10, -50); ctx.lineTo(3, -42); ctx.fill();
+        ctx.fillStyle = "#ffd84a"; ctx.beginPath(); ctx.arc(-4, -34, 2.5, 0, TAU); ctx.arc(4, -34, 2.5, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(-3, -27); ctx.lineTo(-1.5, -23); ctx.lineTo(0, -27); ctx.moveTo(0, -27); ctx.lineTo(1.5, -23); ctx.lineTo(3, -27); ctx.fill();
+        ctx.fillStyle = "#e3263b"; ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(-6, -22); ctx.lineTo(-6, -16); ctx.moveTo(0, -19); ctx.lineTo(6, -22); ctx.lineTo(6, -16); ctx.fill();
+        ctx.strokeStyle = "#4a3a5e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-3, -16); ctx.lineTo(-4, -2); ctx.moveTo(3, -16); ctx.lineTo(4, -2); ctx.stroke();
+        ctx.fillStyle = "#ccc"; ctx.fillRect(10, -26, 18, 3); ctx.fillStyle = "#e3263b"; ctx.fillRect(14, -34, 5, 8);
+      } else if (n.id === "yeti") {
+        ctx.fillStyle = "#e8f4fc"; ctx.beginPath(); ctx.ellipse(0, -36, 24, 34, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#c4dcea"; ctx.lineWidth = 1.5; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 18, -36 + Math.sin(a) * 26); ctx.lineTo(Math.cos(a) * 24, -36 + Math.sin(a) * 33); ctx.stroke(); }
+        ctx.fillStyle = "#e8f4fc"; ctx.beginPath(); ctx.ellipse(-26, -28, 8, 16, .4, 0, TAU); ctx.ellipse(26, -28, 8, 16, -.4, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#8aa6c2"; ctx.beginPath(); ctx.ellipse(0, -50, 13, 10, 0, 0, TAU); ctx.fill();
+        eyes(0, -52, 22, 0);
+        ctx.fillStyle = "#fff"; ctx.fillRect(-6, -45, 3, 4); ctx.fillRect(3, -45, 3, 4);
+        ctx.fillStyle = "#c98d62"; ctx.beginPath(); ctx.arc(-26, -14, 6, 0, TAU); ctx.fill(); ctx.fillStyle = "#ff5aa8"; ctx.beginPath(); ctx.arc(-26, -18, 2, 0, TAU); ctx.fill();
+      } else if (n.id === "ms") {
+        const wob = Math.sin(t * 3) * 2;
+        ctx.fillStyle = "#6fd05a"; ctx.beginPath(); ctx.moveTo(-26, 0); ctx.quadraticCurveTo(-30 - wob, -50, 0, -66 + wob); ctx.quadraticCurveTo(30 + wob, -50, 26, 0); ctx.fill();
+        ctx.fillStyle = "#8ee67a"; ctx.beginPath(); ctx.ellipse(-8, -50, 6, 9, -.4, 0, TAU); ctx.fill();
+        [[-9, -44], [0, -50], [9, -44]].forEach(([a, b]) => { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(a, b, 4.5, 0, TAU); ctx.fill(); ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(a + .8, b + .5, 2, 0, TAU); ctx.fill(); });
+        ctx.strokeStyle = "#2f7a2f"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -36, 8, .2, Math.PI - .2); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.fillRect(-14, -28, 28, 24); ctx.fillStyle = "#ff5aa8"; ctx.fillRect(-14, -28, 28, 3); ctx.beginPath(); ctx.arc(0, -16, 4, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#6fd05a"; ctx.beginPath(); ctx.arc(-22, -62, 3, 0, TAU); ctx.arc(24, -10, 3, 0, TAU); ctx.fill();
+      } else if (n.id === "bones") {
+        ctx.strokeStyle = "#f0ead6"; ctx.lineWidth = 3; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(0, -42); ctx.lineTo(0, -16); ctx.moveTo(-6, -16); ctx.lineTo(-7, 0); ctx.moveTo(6, -16); ctx.lineTo(7, 0); ctx.stroke();
+        ctx.lineWidth = 2; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-9, -38 + i * 5); ctx.quadraticCurveTo(0, -35 + i * 5, 9, -38 + i * 5); ctx.stroke(); }
+        const play = Math.sin(t * 9) * 3; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-4, -40); ctx.lineTo(10, -30 + play); ctx.lineTo(20, -36 - play); ctx.moveTo(4, -40); ctx.lineTo(14, -28 - play); ctx.lineTo(22, -32 + play); ctx.stroke(); ctx.lineCap = "butt";
+        ctx.fillStyle = "#f0ead6"; ctx.beginPath(); ctx.arc(0, -52, 10, 0, TAU); ctx.fill(); ctx.fillRect(-6, -46, 12, 6);
+        ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(-4, -53, 3, 0, TAU); ctx.arc(4, -53, 3, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(0, -49); ctx.lineTo(-1.5, -46); ctx.lineTo(1.5, -46); ctx.fill();
+        ctx.fillRect(-4, -43, 1, 3); ctx.fillRect(0, -43, 1, 3); ctx.fillRect(3, -43, 1, 3);
+        ctx.fillStyle = "#e3263b"; ctx.beginPath(); ctx.moveTo(-10, -60); ctx.lineTo(10, -60); ctx.lineTo(6, -66); ctx.lineTo(-6, -66); ctx.fill(); ctx.fillStyle = "#111"; ctx.fillRect(-12, -61, 24, 2);
       } else if (n.id === "sandy") {
         ctx.fillStyle = "#f4f4f4"; ctx.fillRect(-9, -36, 18, 34); ctx.fillStyle = "#b08050"; ctx.fillRect(-7, -4, 6, 4); ctx.fillRect(1, -4, 6, 4);
         ctx.fillStyle = "#b47a45"; ctx.beginPath(); ctx.arc(0, -46, 9, 0, TAU); ctx.fill();
@@ -1484,18 +1561,85 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       // Sandy's dome
       x = 1565; ctx.fillStyle = "#cfefff33"; ctx.strokeStyle = "#cfefffaa"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, GY, 64, Math.PI, TAU); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#6b4226"; ctx.fillRect(x + 12, GY - 50, 8, 50); ctx.fillStyle = "#3f9e3a"; ctx.beginPath(); ctx.arc(x + 16, GY - 52, 20, 0, TAU); ctx.fill();
+      // Tavern — the monster café
+      x = TAVERN_X; ctx.fillStyle = "#3b2340"; ctx.fillRect(x - 60, GY - 100, 120, 100);
+      ctx.fillStyle = "#2a1730"; ctx.beginPath(); ctx.moveTo(x - 72, GY - 100); ctx.lineTo(x - 40, GY - 140); ctx.lineTo(x + 40, GY - 140); ctx.lineTo(x + 72, GY - 100); ctx.fill();
+      ctx.strokeStyle = "#2a1730"; ctx.lineWidth = 2; for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(x - 60 + i * 20, GY - 100); ctx.lineTo(x - 60 + i * 20, GY); ctx.stroke(); }
+      const glow = .6 + Math.sin(t * 3) * .15;
+      ctx.fillStyle = `rgba(160,255,120,${glow})`; ctx.fillRect(x - 46, GY - 80, 22, 20); ctx.fillRect(x + 24, GY - 80, 22, 20);
+      ctx.fillStyle = "#1a0f1e"; ctx.beginPath(); ctx.arc(x, GY - 34, 16, Math.PI, TAU); ctx.fillRect(x - 16, GY - 34, 32, 34); ctx.fill();
+      ctx.fillStyle = `rgba(160,255,120,${glow * .5})`; ctx.fillRect(x - 12, GY - 30, 24, 30);
+      ctx.fillStyle = "#1a0f1e"; ctx.fillRect(x - 50, GY - 132, 100, 24);
+      ctx.fillStyle = "#a0ff78"; ctx.font = "15px 'Rubik Mono One', Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText("TAVERN", x, GY - 114);
+      ctx.fillStyle = "#e8d29a"; ctx.font = "800 9px Manrope, sans-serif"; ctx.fillText("кафе монстров", x, GY - 92);
+      // a little monster peeking from the window
+      ctx.fillStyle = "#b48cff"; ctx.beginPath(); ctx.arc(x + 35, GY - 66, 7, Math.PI, TAU); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x + 35, GY - 68, 3, 0, TAU); ctx.fill(); ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(x + 35 + Math.sin(t) * 1.2, GY - 68, 1.4, 0, TAU); ctx.fill();
     }
+    function tavernRoom() {
+      // walls, beams, floor
+      ctx.fillStyle = "#3b2340"; ctx.fillRect(0, 0, IN_W, GY);
+      ctx.strokeStyle = "#2f1b34"; ctx.lineWidth = 3; for (let x = 0; x < IN_W; x += 34) { ctx.beginPath(); ctx.moveTo(x, 60); ctx.lineTo(x, GY); ctx.stroke(); }
+      ctx.fillStyle = "#24132a"; ctx.fillRect(0, 0, IN_W, 60); ctx.fillStyle = "#5a3b20"; for (let x = 20; x < IN_W; x += 150) ctx.fillRect(x, 50, 110, 12);
+      ctx.fillStyle = "#6b4226"; ctx.fillRect(0, GY, IN_W, H - GY);
+      ctx.strokeStyle = "#5a3620"; ctx.lineWidth = 2; for (let y = GY + 14; y < H; y += 16) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(IN_W, y); ctx.stroke(); }
+      // sign
+      ctx.fillStyle = "#1a0f1e"; ctx.fillRect(250, 74, 260, 40); ctx.strokeStyle = "#a0ff78"; ctx.lineWidth = 2; ctx.strokeRect(250, 74, 260, 40);
+      ctx.fillStyle = "#a0ff78"; ctx.font = "18px 'Rubik Mono One', Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText("TAVERN", 380, 98);
+      ctx.fillStyle = "#e8d29a"; ctx.font = "800 10px Manrope, sans-serif"; ctx.fillText("кафе монстров", 380, 110);
+      // hanging lanterns
+      [120, 380, 640].forEach((lx, i) => { ctx.strokeStyle = "#111"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, 60); ctx.lineTo(lx, 136); ctx.stroke(); const f = .7 + Math.sin(t * 6 + i * 2) * .1; const g = ctx.createRadialGradient(lx, 146, 2, lx, 146, 70); g.addColorStop(0, `rgba(255,200,90,${f * .45})`); g.addColorStop(1, "rgba(255,200,90,0)"); ctx.fillStyle = g; ctx.fillRect(lx - 70, 76, 140, 140); ctx.fillStyle = `rgba(255,210,110,${f})`; ctx.fillRect(lx - 7, 136, 14, 18); });
+      // door out (left)
+      ctx.fillStyle = "#1e6fb8"; ctx.beginPath(); ctx.arc(48, GY - 60, 26, Math.PI, TAU); ctx.fillRect(22, GY - 60, 52, 60); ctx.fill();
+      ctx.strokeStyle = "#5a3b20"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(48, GY - 60, 26, Math.PI, TAU); ctx.moveTo(22, GY - 60); ctx.lineTo(22, GY); ctx.moveTo(74, GY - 60); ctx.lineTo(74, GY); ctx.stroke();
+      ctx.fillStyle = "#ffffff66"; [[40, GY - 40], [56, GY - 66]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(a, b, 3, 0, TAU); ctx.fill(); });
+      // green fireplace
+      ctx.fillStyle = "#4a3a44"; ctx.fillRect(200, GY - 110, 90, 110); ctx.fillStyle = "#1a0f1e"; ctx.fillRect(214, GY - 70, 62, 70);
+      for (let i = 0; i < 5; i++) { const h = 30 + Math.sin(t * 8 + i * 1.7) * 10; ctx.fillStyle = i % 2 ? "#a0ff78" : "#3fd06a"; ctx.beginPath(); ctx.moveTo(220 + i * 11, GY); ctx.quadraticCurveTo(226 + i * 11, GY - h, 232 + i * 11, GY); ctx.fill(); }
+      // menu board
+      ctx.fillStyle = "#1f2a22"; ctx.fillRect(320, 150, 120, 110); ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 5; ctx.strokeRect(320, 150, 120, 110);
+      ctx.fillStyle = "#f2c14e"; ctx.font = "800 11px Manrope, sans-serif"; ctx.fillText("МЕНЮ", 380, 168);
+      ctx.fillStyle = "#eee"; ctx.font = "600 9px Manrope, sans-serif"; ctx.textAlign = "left";
+      ["Суп из водорослей", "Пирог с медузами", "Слизь-коктейль", "Кекс с глазками", "Томатный сок"].forEach((m, i) => ctx.fillText("• " + m, 328, 186 + i * 15));
+      // shelf with bottles behind the counter
+      ctx.fillStyle = "#5a3b20"; ctx.fillRect(470, 190, 120, 6); ctx.fillRect(470, 240, 120, 6);
+      ["#a0ff78", "#ff6b7a", "#b48cff", "#5ce1e6", "#f2c14e", "#ff8a1f"].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(478 + i * 18, 166 + (i % 2) * 4, 10, 24 - (i % 2) * 4); ctx.fillRect(480 + i * 18, 222, 8, 18); });
+      // tables
+      [[165, "#8a5a2b"], [360, "#8a5a2b"]].forEach(([tx]) => {
+        ctx.fillStyle = "#5a3620"; ctx.fillRect(tx + 30, GY - 34, 6, 34);
+        ctx.fillStyle = "#8a5a2b"; ctx.beginPath(); ctx.ellipse(tx + 33, GY - 36, 30, 7, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#a0ff78"; ctx.fillRect(tx + 22, GY - 50, 8, 12); ctx.fillStyle = "#e8d29a"; ctx.fillRect(tx + 36, GY - 46, 12, 8);
+      });
+      // piano
+      ctx.fillStyle = "#1a1a1a"; ctx.fillRect(700, GY - 70, 56, 70); ctx.fillStyle = "#fff"; ctx.fillRect(700, GY - 40, 56, 8);
+      ctx.fillStyle = "#111"; for (let i = 0; i < 7; i++) ctx.fillRect(703 + i * 8, GY - 40, 3, 5);
+      if (Math.sin(t * 3) > 0) { ctx.fillStyle = "#f2c14e"; ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("♪", 690 + Math.sin(t * 2) * 8, GY - 90 - (t * 20) % 30); }
+    }
+    function counterFront() {
+      ctx.fillStyle = "#5a3620"; ctx.fillRect(470, GY - 52, 130, 52); ctx.fillStyle = "#8a5a2b"; ctx.fillRect(464, GY - 58, 142, 10);
+      ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 2; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(470 + i * 26, GY - 48); ctx.lineTo(470 + i * 26, GY); ctx.stroke(); }
+    }
+    const DOORS = { town: { door: "in", x: TAVERN_X, name: "Tavern" }, tavern: { door: "out", x: 48, name: "Выход в город" } };
+    const width = () => (scene === "tavern" ? IN_W : WORLD);
     function near() {
       let best = null, bd = 70;
-      NPCS.forEach((n) => { const d = Math.abs(n.x - cj.x); if (d < bd) { bd = d; best = n; } });
+      NPCS.forEach((n) => { if ((n.scene || "town") !== scene) return; const d = Math.abs(n.x - cj.x); if (d < bd) { bd = d; best = n; } });
+      const dr = DOORS[scene];
+      if (Math.abs(dr.x - cj.x) < Math.min(bd, 40)) return dr;
       return best;
+    }
+    function go(sc) {
+      if (sc === "tavern") { townX = cj.x; scene = "tavern"; cj.x = 80; cj.dir = 1; }
+      else { scene = "town"; cj.x = townX; cj.dir = -1; }
+      cj.target = null; beep(440, .06, "sine", .06); setTimeout(() => beep(660, .08, "sine", .06), 80);
+      if (sc === "tavern" && !S.tavern) { S.tavern = true; save(); say([["Сиджей", "Ого… Tavern, кафе монстров! Пахнет супом из водорослей и немного слизью."], ["Сиджей", "Монстры тут вроде добрые. Можно подойти и поболтать с кем угодно."]]); }
     }
     function drawTown(dt) {
       let mv = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + cj.hold;
       if (!mv && cj.target != null) { const d = cj.target - cj.x; if (Math.abs(d) < 4) cj.target = null; else mv = Math.sign(d); }
       if (!dlg.hidden || !rp.hidden) mv = 0;
-      if (mv) { cj.dir = Math.sign(mv); cj.x = clamp(cj.x + Math.sign(mv) * 150 * dt, 30, WORLD - 30); cj.ph += dt * 12; } else cj.ph = 0;
-      const cam = clamp(cj.x - W / 2, 0, WORLD - W);
+      if (mv) { cj.dir = Math.sign(mv); cj.x = clamp(cj.x + Math.sign(mv) * 150 * dt, 30, width() - 30); cj.ph += dt * 12; } else cj.ph = 0;
+      const cam = clamp(cj.x - W / 2, 0, width() - W);
+      if (scene === "tavern") return drawTavern(dt, cam);
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#3aa0e0"); g.addColorStop(1, "#155a9c"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       for (let i = 0; i < 9; i++) {
         const fx = ((i * 230 - cam * .3) % 1100 + 1100) % 1100 - 120, fy = 40 + (i * 67) % 150;
@@ -1507,10 +1651,10 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       ctx.fillStyle = "#d4bb7d"; for (let i = 0; i < 80; i++) ctx.fillRect((i * 97) % WORLD, GY + 8 + (i * 37) % 70, 3, 2);
       ctx.fillStyle = "#e9d8a6"; ctx.fillRect(0, GY + 10, WORLD, 20);
       buildings();
-      NPCS.forEach((n) => { if (!n.ruler) drawNPC(n, n.x); });
+      NPCS.forEach((n) => { if (!n.ruler && !n.scene) drawNPC(n, n.x); });
       drawCJ(cj.x, GY + 2, cj.dir, cj.ph);
       const nb = near();
-      if (nb && dlg.hidden && rp.hidden) tag("💬 " + nb.name, cj.x, GY - 84, "#fff");
+      if (nb && dlg.hidden && rp.hidden) tag((nb.door ? "🚪 " : "💬 ") + nb.name, cj.x, GY - 84, "#fff");
       ctx.restore();
       BUB.forEach((b) => { b.y -= b.s * dt; if (b.y < -10) { b.y = H + 10; b.x = rand(0, W); } ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x + Math.sin(t + b.r) * 4, b.y, b.r, 0, TAU); ctx.stroke(); });
       // decrees from the rulers, now and then
@@ -1522,7 +1666,21 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       } else {
         ctx.fillStyle = "#0008"; ctx.fillRect(8, 8, 104, 22); ctx.fillStyle = "#f2c14e"; ctx.font = "800 12px Manrope, sans-serif"; ctx.textAlign = "left"; ctx.fillText("Бикини Боттом", 14, 23);
       }
-      act.textContent = nb ? "Говорить" : "…";
+      act.textContent = nb ? (nb.door ? (nb.door === "in" ? "Войти" : "Выйти") : "Говорить") : "…";
+      act.disabled = !nb || !rp.hidden;
+    }
+    function drawTavern(dt, cam) {
+      ctx.save(); ctx.translate(-cam, 0);
+      tavernRoom();
+      NPCS.forEach((n) => { if (n.scene === "tavern" && n.id === "ms") drawNPC(n, n.x, -40); });
+      counterFront();
+      NPCS.forEach((n) => { if (n.scene === "tavern" && n.id !== "ms") drawNPC(n, n.x); });
+      drawCJ(cj.x, GY + 2, cj.dir, cj.ph);
+      const nb = near();
+      if (nb && dlg.hidden && rp.hidden) tag((nb.door ? "🚪 " : "💬 ") + nb.name, cj.x, GY - 84, "#fff");
+      ctx.restore();
+      ctx.fillStyle = "#0008"; ctx.fillRect(8, 8, 150, 22); ctx.fillStyle = "#a0ff78"; ctx.font = "800 12px Manrope, sans-serif"; ctx.textAlign = "left"; ctx.fillText("Tavern · кафе монстров", 14, 23);
+      act.textContent = nb ? (nb.door ? "Выйти" : "Говорить") : "…";
       act.disabled = !nb || !rp.hidden;
     }
     function wrap(s, x, y, w, lh) {
@@ -1551,6 +1709,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       if (/пока|до свидан|прощай|увидимся/.test(s)) return pickOne(n.bye);
       if (/шишел|блосс|блок|прав|дворец|указ|корол/.test(s)) return pickOne(n.rule);
       if (/обним/.test(s)) return n.id === "sq" ? "*замирает* …Ладно. Одну секунду. Всё." : n.ruler ? "*важно позволяет себя обнять* Это большая честь." : "*обнимает в ответ* Ура, обнимашки!";
+      if (/меню|заказ|еда|поесть|голод|кушать|суп|пирог|кекс|коктейл/.test(s) && n.scene === "tavern") return n.id === "ms" || n.id === "fang" ? "Сегодня в меню: суп из водорослей, пирог с медузами, слизь-коктейль, кекс с глазками и томатный сок. *записывает заказ*" : "Возьми кекс с глазками — он на тебя так смотрит!";
       if (/танц|пляш/.test(s)) return n.id === "sq" ? "Танцы? Я танцую только балет. Сложный балет." : "*пританцовывает рядом* Йе-е-е!";
       if (/машет|помах/.test(s)) return "*машет в ответ*";
       return pickOne(n.misc);
@@ -1577,7 +1736,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
         const others = NPCS.filter((x) => x !== n).map((x) => x.name).join(", ");
         const RULES = `Это добрая ролевая игра для детей в мультяшном подводном городе Бикини Боттом. ${RULES_WORLD} Другие жители: ${others}.
 Игрок — Сиджей: персонаж с девичьей причёской (длинные волосы, два хвостика с розовыми бантиками), белая майка и джинсы; живёт в Бикини Боттом в домике с табличкой «CJ». Это свободный ролплей без заданий и миссий.
-Ты играешь роль: ${n.name} — ${n.persona}
+${n.scene === "tavern" ? TAVERN + "\n" : ""}Ты играешь роль: ${n.name} — ${n.persona}
 Отвечай ТОЛЬКО репликой персонажа ${n.name}, от первого лица, по-русски, 1–3 коротких предложения; действия можно писать в *звёздочках*. Не пиши за Сиджея и не выходи из роли. Подыгрывай тому, что делает Сиджей, развивай сцену, иногда предлагай что-нибудь интересное. Юмор добрый, без грубости и страшного.`;
         const turns = [{ role: "user", content: RULES }];
         hist.slice(-16).forEach((m) => turns.push({ role: m.role, content: m.role === "user" ? "Сиджей: " + m.content : m.content }));
@@ -1603,12 +1762,12 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     $$("#rpChips button").forEach((b) => b.addEventListener("click", () => send(b.dataset.say)));
     $("#rpClose").addEventListener("click", closeChat);
     $("#rpClear").addEventListener("click", () => { if (!talking) return; S.chat[talking.id] = []; save(); openChat(talking); });
-    function talk() { const n = near(); if (n && dlg.hidden && rp.hidden) openChat(n); }
+    function talk() { const n = near(); if (!n || !dlg.hidden || !rp.hidden) return; if (n.door) go(n.door === "in" ? "tavern" : "town"); else openChat(n); }
 
     /* ----- input ----- */
     cv.addEventListener("pointerdown", (e) => {
       if (!dlg.hidden || !rp.hidden) return;
-      const p = pt(cv, e, W); cj.target = clamp(p.x + clamp(cj.x - W / 2, 0, WORLD - W), 30, WORLD - 30);
+      const p = pt(cv, e, W); cj.target = clamp(p.x + clamp(cj.x - W / 2, 0, width() - W), 30, width() - 30);
     });
     const hold = (el, d) => {
       el.addEventListener("pointerdown", (e) => { e.preventDefault(); cj.hold = d; cj.target = null; });
