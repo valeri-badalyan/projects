@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CR7 Games</title>
+<meta name="theme-color" content="#0f1512">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Manrope:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Same "pocket console" layout as V3 Games: a hub of cartridges, each game a full screen with a top bar */
+:root {
+  --bg: #0f1512;
+  --panel: #18221d;
+  --panel-2: #213029;
+  --line: #2f4339;
+  --fg: #f1f5ef;
+  --muted: #9fb3a6;
+  --gold: #f2c14e;
+  --red: #e3263b;
+  --grass: #2f8f4e;
+  --lime: #9be15d;
+  --display: "Rubik Mono One", "Arial Black", Impact, sans-serif;
+  --body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--body); font-size: 15px; line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.app {
+  max-width: 480px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.screen { display: flex; flex-direction: column; gap: 18px; }
+
+/* ---------- Hub ---------- */
+.brand { display: flex; align-items: flex-end; gap: 14px; padding-top: 8px; }
+.logo {
+  font-family: var(--display); font-size: 68px; line-height: .85; color: var(--gold);
+  text-shadow: 4px 4px 0 var(--red), 8px 8px 0 #fff2; letter-spacing: -2px;
+}
+.brand-sub { display: flex; flex-direction: column; gap: 4px; padding-bottom: 4px; }
+.word { font-family: var(--display); font-size: 26px; line-height: 1; letter-spacing: 4px; }
+.tag { color: var(--muted); font-size: 13px; }
+.lead { margin: 6px 0 0; color: var(--muted); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; }
+.player {
+  display: grid; grid-template-columns: 72px 1fr auto; gap: 14px; align-items: center;
+  padding: 12px; background: var(--panel); border: 2px solid var(--line); border-radius: 14px;
+}
+.player-av { width: 72px; height: 72px; border-radius: 14px; overflow: hidden; background: var(--bg); }
+.player-av svg { display: block; width: 100%; height: 100%; }
+.player-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.player-name { font-family: var(--display); font-size: 16px; line-height: 1.2; }
+.player-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.coins { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-weight: 700; color: var(--gold); font-size: 18px; font-variant-numeric: tabular-nums; }
+.carts { display: flex; flex-direction: column; gap: 12px; }
+.cart {
+  display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 14px;
+  width: 100%; text-align: left; padding: 14px;
+  background: var(--panel); border: 2px solid var(--line); border-radius: 14px 14px 6px 6px;
+  cursor: pointer; position: relative; transition: transform .15s ease, border-color .15s ease;
+}
+.cart::before {
+  content: ""; position: absolute; top: -2px; left: 50%; width: 56px; height: 6px; transform: translateX(-50%);
+  background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px); border-radius: 0 0 4px 4px;
+}
+.cart:hover { transform: translateY(-2px); border-color: var(--gold); }
+.cart:active { transform: translateY(1px); }
+.cart-art { width: 64px; height: 64px; border-radius: 10px; background: var(--bg); display: block; overflow: hidden; }
+.cart-art svg { display: block; width: 100%; height: 100%; }
+.cart-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cart-name { font-family: var(--display); font-size: 16px; line-height: 1.2; }
+.cart-desc { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.cart-stat { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.stat-label { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.stat-val { font-family: var(--mono); font-weight: 700; font-size: 18px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.foot { color: var(--muted); font-size: 13px; line-height: 1.5; border-top: 1px dashed var(--line); padding-top: 14px; margin: 0; }
+
+/* ---------- Game chrome ---------- */
+.topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.back {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+  background: var(--panel); border: 2px solid var(--line); border-radius: 10px;
+  cursor: pointer; font-weight: 600; font-size: 14px;
+}
+.back:hover { border-color: var(--gold); }
+.gtitle { font-family: var(--display); font-size: 17px; flex: 1 1 auto; white-space: nowrap; }
+.chips { display: flex; gap: 8px; margin-left: auto; }
+.chip { display: flex; flex-direction: column; align-items: center; min-width: 60px; padding: 4px 10px; background: var(--panel); border-radius: 8px; }
+.chip b { font-family: var(--mono); font-size: 17px; font-variant-numeric: tabular-nums; }
+.chip span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.chip.hi b { color: var(--gold); }
+.stage { position: relative; width: 100%; max-width: 440px; margin: 0 auto; }
+.stage canvas { display: block; width: 100%; height: auto; border-radius: 12px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hint { color: var(--muted); font-size: 13px; text-align: center; margin: 0; }
+.btn { padding: 10px 18px; border-radius: 10px; border: 0; background: var(--gold); color: #1a1405; font-weight: 800; cursor: pointer; font-size: 15px; }
+.btn.ghost { background: var(--panel); color: var(--fg); border: 2px solid var(--line); }
+.btn.small { padding: 6px 12px; font-size: 13px; }
+.btn.wide { width: 100%; }
+.btn:disabled { opacity: .45; cursor: default; }
+.overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(10, 16, 13, .84); border-radius: 12px; text-align: center; padding: 16px;
+}
+.overlay h2 { margin: 0; font-family: var(--display); font-size: 24px; color: var(--gold); }
+.overlay p { margin: 0; }
+.pads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pad {
+  height: 72px; border-radius: 14px; border: 2px solid var(--line); background: var(--panel);
+  font-family: var(--display); font-size: 16px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.pad:active, .pad.on { background: var(--panel-2); border-color: var(--gold); }
+
+/* ---------- Quiz ---------- */
+.quiz-card { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.quiz-q { font-weight: 800; font-size: 18px; line-height: 1.35; margin: 0; }
+.quiz-n { color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; }
+.quiz-opts { display: grid; gap: 8px; }
+.quiz-opts button {
+  text-align: left; padding: 12px 14px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg);
+  cursor: pointer; font-weight: 600;
+}
+.quiz-opts button:hover:not(:disabled) { border-color: var(--gold); }
+.quiz-opts button.ok { border-color: var(--lime); background: #1f3a1c; }
+.quiz-opts button.bad { border-color: var(--red); background: #3a1a1e; }
+.quiz-bar { height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; }
+.quiz-bar i { display: block; height: 100%; background: var(--gold); width: 0; transition: width .2s; }
+
+/* ---------- Memory ---------- */
+.mem { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mem button {
+  aspect-ratio: 1; border-radius: 12px; border: 2px solid var(--line); cursor: pointer;
+  font-size: clamp(26px, 9vw, 40px); background: var(--panel); position: relative;
+  transition: transform .18s ease, background .18s ease;
+}
+.mem button::after { content: "7"; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); color: var(--line); font-size: .8em; }
+.mem button .f { visibility: hidden; }
+.mem button.open, .mem button.done { background: var(--panel-2); transform: rotateY(0); }
+.mem button.open::after, .mem button.done::after { content: none; }
+.mem button.open .f, .mem button.done .f { visibility: visible; }
+.mem button.done { border-color: var(--gold); }
+
+/* ---------- Kits ---------- */
+.kits { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kit { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.kit.on { border-color: var(--gold); }
+.kit svg { width: 84px; height: 84px; }
+.kit b { font-size: 14px; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none; z-index: 50;
+  font-family: var(--display); font-size: 46px; color: var(--gold); text-shadow: 3px 3px 0 var(--red); white-space: nowrap;
+  transition: opacity .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1);
+}
+.toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+@media (prefers-reduced-motion: reduce) { .cart, .toast, .mem button { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== Hub ===== -->
+  <section id="hub" class="screen">
+    <header class="brand">
+      <div class="logo" aria-label="CR7">CR7</div>
+      <div class="brand-sub">
+        <span class="word">GAMES</span>
+        <span class="tag">Восемь футбольных игр в одном кармане</span>
+      </div>
+    </header>
+    <div class="player">
+      <div class="player-av" id="hubAv"></div>
+      <div class="player-meta">
+        <span class="stat-label">Твоя форма</span>
+        <span class="player-name" id="hubKit"></span>
+      </div>
+      <div class="player-side">
+        <div class="coins" title="Монеты"><span>◎</span><b data-coins>0</b></div>
+        <button class="btn ghost small" type="button" data-go="kits">Форма</button>
+      </div>
+    </div>
+    <p class="lead">Выбери картридж</p>
+    <div class="carts">
+      <button class="cart" data-go="penalty" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><rect y="36" width="64" height="28" fill="#2f8f4e"/><path d="M10 38V14h44v24" fill="none" stroke="#fff" stroke-width="3"/><path d="M14 18h36M14 24h36M14 30h36M20 14v24M30 14v24M40 14v24" stroke="#ffffff40" stroke-width="1"/><circle cx="46" cy="20" r="5" fill="#fff" stroke="#111" stroke-width="1.5"/><circle cx="30" cy="54" r="2" fill="#fff"/></svg></span>
+        <span class="cart-body"><span class="cart-name">Пенальти</span><span class="cart-desc">Бей в угол и переиграй вратаря. Три промаха — конец.</span></span>
+        <span class="cart-stat"><span class="stat-label">Рекорд</span><span class="stat-val" data-best="penalty">0</span></span>
+      </button>
+      <button class="cart" data-go="keepy" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><rect y="50" width="64" height="14" fill="#2f8f4e"/><circle cx="32" cy="22" r="11" fill="#fff" stroke="#111" stroke-width="2"/><path d="M32 16l5 4-2 6h-6l-2-6z" fill="#111"/><path d="M24 40c4-6 12-6 16 0" stroke="#f2c14e" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>
+        <span class="cart-body"><span class="cart-name">Чеканка</span><span class="cart-desc">Не дай мячу упасть: нажимай на него снизу.</span></span>
+        <span class="cart-stat"><span class="stat-label">Рекорд</span><span class="stat-val" data-best="keepy">0</span></span>
+      </button>
+      <button class="cart" data-go="dribble" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#2f8f4e"/><path d="M21 0v64M43 0v64" stroke="#ffffff40" stroke-width="2" stroke-dasharray="6 6"/><rect x="26" y="8" width="12" height="14" rx="3" fill="#2a4bd8"/><rect x="4" y="22" width="12" height="14" rx="3" fill="#2a4bd8"/><rect x="26" y="42" width="12" height="14" rx="3" fill="#e3263b"/><circle cx="32" cy="60" r="3" fill="#fff"/><circle cx="54" cy="16" r="4" fill="#f2c14e"/></svg></span>
+        <span class="cart-body"><span class="cart-name">Дриблинг</span><span class="cart-desc">Обводи защитников, собирай золотые мячи.</span></span>
+        <span class="cart-stat"><span class="stat-label">Метры</span><span class="stat-val" data-best="dribble">0</span></span>
+      </button>
+      <button class="cart" data-go="keeper" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><path d="M6 58V10h52v48" fill="none" stroke="#fff" stroke-width="3"/><path d="M6 22h52M6 34h52M6 46h52M19 10v48M32 10v48M45 10v48" stroke="#ffffff30"/><circle cx="24" cy="30" r="9" fill="#ff8a1f"/><circle cx="40" cy="30" r="9" fill="#ff8a1f"/><circle cx="32" cy="38" r="6" fill="#fff" stroke="#111" stroke-width="1.5"/></svg></span>
+        <span class="cart-body"><span class="cart-name">Вратарь</span><span class="cart-desc">Теперь ты в воротах: лови удары перчатками.</span></span>
+        <span class="cart-stat"><span class="stat-label">Сейвы</span><span class="stat-val" data-best="keeper">0</span></span>
+      </button>
+      <button class="cart" data-go="pass" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#2f8f4e"/><circle cx="14" cy="12" r="6" fill="#e3263b"/><circle cx="50" cy="12" r="6" fill="#e3263b"/><circle cx="32" cy="32" r="6" fill="#2a4bd8"/><circle cx="32" cy="56" r="6" fill="#e3263b"/><path d="M32 50L50 18" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/></svg></span>
+        <span class="cart-body"><span class="cart-name">Точный пас</span><span class="cart-desc">Найди партнёра, чтобы мяч не перехватили.</span></span>
+        <span class="cart-stat"><span class="stat-label">Пасы</span><span class="stat-val" data-best="pass">0</span></span>
+      </button>
+      <button class="cart" data-go="sprint" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#b4483a"/><path d="M0 16h64M0 32h64M0 48h64" stroke="#fff" stroke-width="2"/><path d="M54 0v64" stroke="#fff" stroke-width="4" stroke-dasharray="4 4"/><circle cx="40" cy="40" r="5" fill="#f2c14e"/><circle cx="26" cy="24" r="5" fill="#fff"/><circle cx="20" cy="56" r="5" fill="#fff"/></svg></span>
+        <span class="cart-body"><span class="cart-name">Спринт 100 м</span><span class="cart-desc">Жми левой и правой по очереди — обгони соперников.</span></span>
+        <span class="cart-stat"><span class="stat-label">Лучшее</span><span class="stat-val" data-best="sprint">—</span></span>
+      </button>
+      <button class="cart" data-go="quiz" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><circle cx="32" cy="32" r="22" fill="#18221d" stroke="#f2c14e" stroke-width="3"/><text x="32" y="43" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="30" fill="#f2c14e">?</text></svg></span>
+        <span class="cart-body"><span class="cart-name">Викторина</span><span class="cart-desc">10 вопросов о футболе и карьере CR7.</span></span>
+        <span class="cart-stat"><span class="stat-label">Рекорд</span><span class="stat-val" data-best="quiz">0</span></span>
+      </button>
+      <button class="cart" data-go="memory" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><rect x="6" y="6" width="24" height="24" rx="4" fill="#213029"/><rect x="34" y="6" width="24" height="24" rx="4" fill="#f2c14e"/><rect x="6" y="34" width="24" height="24" rx="4" fill="#f2c14e"/><rect x="34" y="34" width="24" height="24" rx="4" fill="#213029"/><text x="46" y="25" text-anchor="middle" font-size="15">🏆</text><text x="18" y="53" text-anchor="middle" font-size="15">🏆</text></svg></span>
+        <span class="cart-body"><span class="cart-name">Трофеи</span><span class="cart-desc">Найди пары кубков и наград за меньшее число ходов.</span></span>
+        <span class="cart-stat"><span class="stat-label">Ходов</span><span class="stat-val" data-best="memory">—</span></span>
+      </button>
+    </div>
+    <p class="foot">Монеты ◎ дают за каждую игру — трать их на новую форму. Рекорды хранятся в этом браузере.</p>
+  </section>
+
+  <!-- ===== Kits ===== -->
+  <section id="kits" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Форма</span><div class="coins"><span>◎</span><b data-coins>0</b></div></div>
+    <p class="hint">Форма видна в «Дриблинге», «Пасе» и «Спринте».</p>
+    <div class="kits" id="kitList"></div>
+  </section>
+
+  <!-- ===== Penalty ===== -->
+  <section id="penalty" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Пенальти</span>
+      <div class="chips"><div class="chip"><b id="penGoals">0</b><span>Голы</span></div><div class="chip"><b id="penLives">3</b><span>Жизни</span></div><div class="chip hi"><b data-best="penalty">0</b><span>Рекорд</span></div></div></div>
+    <div class="stage"><canvas id="penCv"></canvas><div class="overlay" id="penOver" hidden></div></div>
+    <p class="hint">Нажми в воротах, куда бить. Углы надёжнее, но можно промазать.</p>
+  </section>
+
+  <!-- ===== Keepy-uppy ===== -->
+  <section id="keepy" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Чеканка</span>
+      <div class="chips"><div class="chip"><b id="keepyScore">0</b><span>Касания</span></div><div class="chip hi"><b data-best="keepy">0</b><span>Рекорд</span></div></div></div>
+    <div class="stage"><canvas id="keepyCv"></canvas><div class="overlay" id="keepyOver" hidden></div></div>
+    <p class="hint">Нажимай на мяч. Ударишь сбоку — он полетит в другую сторону.</p>
+  </section>
+
+  <!-- ===== Dribble ===== -->
+  <section id="dribble" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Дриблинг</span>
+      <div class="chips"><div class="chip"><b id="dribScore">0</b><span>Метры</span></div><div class="chip hi"><b data-best="dribble">0</b><span>Рекорд</span></div></div></div>
+    <div class="stage"><canvas id="dribCv"></canvas><div class="overlay" id="dribOver" hidden></div></div>
+    <div class="pads"><button class="pad" type="button" id="dribL">◀</button><button class="pad" type="button" id="dribR">▶</button></div>
+    <p class="hint">Свайп, стрелки или кнопки. Золотой мяч = +1 ◎.</p>
+  </section>
+
+  <!-- ===== Keeper ===== -->
+  <section id="keeper" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Вратарь</span>
+      <div class="chips"><div class="chip"><b id="keepSaves">0</b><span>Сейвы</span></div><div class="chip"><b id="keepLives">3</b><span>Жизни</span></div><div class="chip hi"><b data-best="keeper">0</b><span>Рекорд</span></div></div></div>
+    <div class="stage"><canvas id="keepCv"></canvas><div class="overlay" id="keepOver" hidden></div></div>
+    <p class="hint">Веди пальцем по воротам — перчатки следуют за ним. Мяч крутится!</p>
+  </section>
+
+  <!-- ===== Pass ===== -->
+  <section id="pass" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Точный пас</span>
+      <div class="chips"><div class="chip"><b id="passScore">0</b><span>Пасы</span></div><div class="chip"><b id="passLives">3</b><span>Жизни</span></div><div class="chip hi"><b data-best="pass">0</b><span>Рекорд</span></div></div></div>
+    <div class="stage"><canvas id="passCv"></canvas><div class="overlay" id="passOver" hidden></div></div>
+    <p class="hint">Нажми на партнёра в своей форме — мяч полетит к нему по прямой.</p>
+  </section>
+
+  <!-- ===== Sprint ===== -->
+  <section id="sprint" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Спринт 100 м</span>
+      <div class="chips"><div class="chip"><b id="sprTime">0.00</b><span>Время</span></div><div class="chip hi"><b data-best="sprint">—</b><span>Лучшее</span></div></div></div>
+    <div class="stage"><canvas id="sprCv"></canvas><div class="overlay" id="sprOver" hidden></div></div>
+    <div class="pads"><button class="pad" type="button" id="sprL">ЛЕВОЙ</button><button class="pad" type="button" id="sprR">ПРАВОЙ</button></div>
+    <p class="hint">Чередуй кнопки (или ← и →). Одну и ту же два раза — споткнёшься.</p>
+  </section>
+
+  <!-- ===== Quiz ===== -->
+  <section id="quiz" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Викторина</span>
+      <div class="chips"><div class="chip"><b id="quizScore">0</b><span>Верно</span></div><div class="chip hi"><b data-best="quiz">0</b><span>Рекорд</span></div></div></div>
+    <div class="quiz-card" id="quizCard"></div>
+  </section>
+
+  <!-- ===== Memory ===== -->
+  <section id="memory" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Трофеи</span>
+      <div class="chips"><div class="chip"><b id="memMoves">0</b><span>Ходы</span></div><div class="chip hi"><b data-best="memory">—</b><span>Лучшее</span></div></div></div>
+    <div class="stage"><div class="mem" id="memGrid"></div><div class="overlay" id="memOver" hidden></div></div>
+    <div class="row" style="display:flex;justify-content:center"><button class="btn ghost" type="button" id="memNew">Новая раскладка</button></div>
+  </section>
+
+</div>
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const TAU = Math.PI * 2;
+
+  /* ---------- Storage (guarded: may be unavailable) ---------- */
+  const mem = {};
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("cr7." + k); return v == null ? d : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; } },
+    set(k, v) { mem[k] = v; try { localStorage.setItem("cr7." + k, JSON.stringify(v)); } catch (e) {} },
+  };
+
+  /* ---------- Coins, records ---------- */
+  let coins = store.get("coins", 0);
+  function addCoins(n) {
+    n = Math.round(n); if (n <= 0) return;
+    coins += n; store.set("coins", coins); paintCoins();
+  }
+  function paintCoins() { $$("[data-coins]").forEach((el) => (el.textContent = coins)); }
+  const LOWER_BETTER = { sprint: true, memory: true };
+  function best(id) { return store.get("best." + id, null); }
+  function submit(id, v) {
+    const b = best(id);
+    const better = b == null || (LOWER_BETTER[id] ? v < b : v > b);
+    if (better && (LOWER_BETTER[id] || v > 0)) { store.set("best." + id, v); paintBest(); toast("SIUUU!"); return true; }
+    return false;
+  }
+  function fmtBest(id, v) { if (v == null) return LOWER_BETTER[id] ? "—" : "0"; return id === "sprint" ? v.toFixed(2) : String(v); }
+  function paintBest() { $$("[data-best]").forEach((el) => (el.textContent = fmtBest(el.dataset.best, best(el.dataset.best)))); }
+
+  let toastT;
+  function toast(t) {
+    const el = $("#toast"); el.textContent = t; el.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 1300);
+    beep(660, .08); setTimeout(() => beep(880, .14), 90);
+  }
+
+  /* ---------- Sound (Web Audio, starts on first touch) ---------- */
+  let ac = null;
+  function beep(f, d = .06, type = "square", vol = .05) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f; g.gain.value = vol;
+      g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+      o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d + .02);
+    } catch (e) {}
+  }
+  const kick = () => beep(140, .09, "triangle", .12);
+
+  /* ---------- Kits ---------- */
+  const KITS = [
+    { id: "red", name: "Красная", shirt: "#d6203a", shorts: "#1f6b3a", num: "#f2c14e", price: 0 },
+    { id: "white", name: "Белая", shirt: "#f3f3f3", shorts: "#f3f3f3", num: "#c9a227", price: 0 },
+    { id: "black", name: "Чёрное золото", shirt: "#161616", shorts: "#161616", num: "#f2c14e", price: 300 },
+    { id: "yellow", name: "Жёлто-синяя", shirt: "#f6d32b", shorts: "#1d3f9a", num: "#1d3f9a", price: 500 },
+    { id: "zebra", name: "Зебра", shirt: "zebra", shorts: "#111", num: "#e3263b", price: 800 },
+    { id: "pink", name: "Розовая", shirt: "#ff5aa8", shorts: "#2b1a2f", num: "#fff", price: 1200 },
+  ];
+  const owned = new Set(store.get("kits", ["red", "white"]));
+  let kitId = store.get("kit", "red");
+  const kit = () => KITS.find((k) => k.id === kitId) || KITS[0];
+  const OPP = { shirt: "#2a4bd8", shorts: "#ffffff", num: "#fff" };
+
+  function kitSvg(k) {
+    const shirt = k.shirt === "zebra" ? "url(#zb)" : k.shirt;
+    return `<svg viewBox="0 0 84 84"><defs><pattern id="zb" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="6" height="12" fill="#111"/><rect x="6" width="6" height="12" fill="#f3f3f3"/></pattern></defs>
+      <rect width="84" height="84" rx="12" fill="#18221d"/>
+      <path d="M26 16l-16 12 8 12 8-5v34h32V35l8 5 8-12-16-12c-3 6-8 8-16 8s-13-2-16-8z" fill="${shirt}" stroke="#0006" stroke-width="1.5"/>
+      <text x="42" y="58" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="22" fill="${k.num}" stroke="#0007" stroke-width=".8">7</text></svg>`;
+  }
+  function paintKitHub() { $("#hubAv").innerHTML = kitSvg(kit()); $("#hubKit").textContent = kit().name; }
+  function renderKits() {
+    const box = $("#kitList"); box.innerHTML = "";
+    KITS.forEach((k) => {
+      const d = document.createElement("div");
+      d.className = "kit" + (k.id === kitId ? " on" : "");
+      const has = owned.has(k.id);
+      d.innerHTML = kitSvg(k) + `<b>${k.name}</b>`;
+      const b = document.createElement("button"); b.type = "button";
+      if (k.id === kitId) { b.className = "btn small"; b.textContent = "Надета"; b.disabled = true; }
+      else if (has) { b.className = "btn ghost small"; b.textContent = "Надеть"; b.onclick = () => { kitId = k.id; store.set("kit", kitId); renderKits(); paintKitHub(); }; }
+      else { b.className = "btn small"; b.textContent = `◎ ${k.price}`; b.disabled = coins < k.price;
+        b.onclick = () => { if (coins < k.price) return; coins -= k.price; store.set("coins", coins); owned.add(k.id); store.set("kits", [...owned]); kitId = k.id; store.set("kit", kitId); paintCoins(); renderKits(); paintKitHub(); toast("Новая форма!"); }; }
+      d.appendChild(b); box.appendChild(d);
+    });
+  }
+
+  /* ---------- Canvas helpers ---------- */
+  function setup(cv, W, H) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.aspectRatio = W + " / " + H;
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+  function pt(cv, e, W) {
+    const r = cv.getBoundingClientRect(), s = W / r.width;
+    return { x: (e.clientX - r.left) * s, y: (e.clientY - r.top) * s };
+  }
+  function loop(fn) {
+    let last = performance.now(), id, on = true;
+    const f = (t) => { if (!on) return; const dt = Math.min(.05, (t - last) / 1000); last = t; fn(dt); id = requestAnimationFrame(f); };
+    id = requestAnimationFrame(f);
+    return () => { on = false; cancelAnimationFrame(id); };
+  }
+  function pitch(ctx, W, H, off = 0, top = 0) {
+    const s = 40;
+    for (let y = top - s + ((off % (s * 2)) + s * 2) % (s * 2) - s; y < H; y += s) {
+      ctx.fillStyle = Math.floor((y - off) / s) % 2 ? "#2f8f4e" : "#2a8247";
+      ctx.fillRect(0, Math.max(top, y), W, s);
+    }
+  }
+  function ball(ctx, x, y, r, rot = 0) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#151515"; ctx.beginPath();
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - Math.PI / 2; ctx.lineTo(Math.cos(a) * r * .38, Math.sin(a) * r * .38); }
+    ctx.fill();
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - Math.PI / 2; ctx.beginPath(); ctx.arc(Math.cos(a) * r * .95, Math.sin(a) * r * .95, r * .24, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = "#0008"; ctx.lineWidth = Math.max(1, r * .08); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  // Top-down footballer: k = kit colours, phase animates the legs
+  function player(ctx, x, y, k, phase = 0, num = "7", sc = 1) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+    const sw = Math.sin(phase) * 6;
+    ctx.fillStyle = "#00000033"; ctx.beginPath(); ctx.ellipse(0, 18, 14, 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#c98d62"; ctx.fillRect(-7, 6 + sw * .3, 5, 12 + sw); ctx.fillRect(2, 6 - sw * .3, 5, 12 - sw);
+    ctx.fillStyle = "#111"; ctx.fillRect(-8, 16 + sw * 1.3, 6, 4); ctx.fillRect(2, 16 - sw * .7, 6, 4);
+    ctx.fillStyle = k.shorts; ctx.fillRect(-9, 2, 18, 8);
+    if (k.shirt === "zebra") { for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? "#f3f3f3" : "#111"; ctx.fillRect(-12 + i * 4, -14, 4, 17); } }
+    else { ctx.fillStyle = k.shirt; ctx.fillRect(-12, -14, 24, 17); }
+    ctx.fillStyle = k.shirt === "zebra" ? "#111" : k.shirt; ctx.fillRect(-17, -13 - sw * .2, 6, 9); ctx.fillRect(11, -13 + sw * .2, 6, 9);
+    ctx.fillStyle = "#c98d62"; ctx.fillRect(-16, -4 - sw * .2, 4, 6); ctx.fillRect(12, -4 + sw * .2, 4, 6);
+    ctx.fillStyle = k.num; ctx.font = "bold 12px Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(num, 0, -5);
+    ctx.fillStyle = "#c98d62"; ctx.beginPath(); ctx.arc(0, -21, 7, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#2a1a10"; ctx.beginPath(); ctx.arc(0, -23, 7, Math.PI, TAU); ctx.fill();
+    ctx.restore();
+  }
+  function overlay(el, title, text, btn, onBtn) {
+    el.innerHTML = `<h2>${title}</h2><p>${text}</p>`;
+    const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = btn;
+    b.onclick = () => { el.hidden = true; onBtn(); }; el.appendChild(b); el.hidden = false;
+  }
+
+  /* ================= Games ================= */
+  const GAMES = {};
+
+  /* ---------- Penalty ---------- */
+  GAMES.penalty = (() => {
+    const W = 360, H = 520, cv = $("#penCv"), over = $("#penOver");
+    const GX0 = 50, GX1 = 310, GY0 = 90, GY1 = 200, KY = 168;
+    let ctx, stop, st;
+    function reset() { st = { goals: 0, lives: 3, phase: "aim", t: 0, kx: 180, ky: KY, ball: null, msg: "", msgT: 0, kt: null, ang: 0 }; hud(); }
+    function hud() { $("#penGoals").textContent = st.goals; $("#penLives").textContent = st.lives; }
+    function shoot(p) {
+      if (st.phase !== "aim" || !over.hidden) return;
+      const tx = p.x + rand(-12, 12), ty = Math.min(p.y, GY1 - 8) + rand(-12, 12);
+      const pGuess = Math.min(.72, .3 + st.goals * .04);
+      let gx, gy;
+      if (Math.random() < pGuess) { gx = tx + rand(-22, 22); gy = ty + rand(-15, 15); }
+      else { gx = rand(GX0 + 20, GX1 - 20); gy = rand(GY0 + 30, GY1 - 10); }
+      gx = clamp(gx, 180 - 100, 180 + 100); gy = clamp(gy, 135, KY + 10);
+      st.ball = { x: 180, y: 455, tx, ty }; st.kt = { x: gx, y: gy }; st.phase = "fly"; st.t = 0; kick();
+    }
+    function resolve() {
+      const { tx, ty } = st.ball;
+      let res;
+      const inGoal = tx > GX0 + 3 && tx < GX1 - 3 && ty > GY0 + 3;
+      const dx = (tx - st.kx) / 46, dy = (ty - st.ky) / 34;
+      if (!inGoal) res = "miss"; else if (dx * dx + dy * dy < 1) res = "save"; else res = "goal";
+      if (res === "goal") { st.goals++; st.msg = "ГОЛ!"; addCoins(2); beep(523, .1); setTimeout(() => beep(784, .16), 100); }
+      else { st.lives--; st.msg = res === "save" ? "СЕЙВ!" : "МИМО!"; beep(160, .25, "sawtooth", .05); }
+      st.phase = "result"; st.msgT = 1.0; hud();
+    }
+    function step(dt) {
+      if (st.phase === "fly") {
+        st.t += dt / .5;
+        const k = clamp((st.t - .12) / .7, 0, 1), e = 1 - (1 - k) * (1 - k);
+        st.kx = 180 + (st.kt.x - 180) * e; st.ky = KY + (st.kt.y - KY) * e;
+        st.ang = clamp((st.kt.x - 180) / 100, -1, 1) * 1.2 * e;
+        if (st.t >= 1) { st.t = 1; resolve(); }
+      } else if (st.phase === "result") {
+        st.msgT -= dt;
+        if (st.msgT <= 0) {
+          if (st.lives <= 0) { st.phase = "over"; const rec = submit("penalty", st.goals); overlay(over, "Конец серии", `Голов: ${st.goals}${rec ? " — новый рекорд!" : ""}`, "Ещё раз", () => { reset(); }); }
+          else { st.phase = "aim"; st.kx = 180; st.ky = KY; st.ang = 0; st.ball = null; }
+        }
+      }
+      draw();
+    }
+    function draw() {
+      ctx.fillStyle = "#101a30"; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 160; i++) { ctx.fillStyle = ["#e3263b", "#f3f3f3", "#f2c14e", "#2a4bd8"][i % 4] + "88"; ctx.fillRect((i * 37) % W, 10 + ((i * 53) % 60), 4, 4); }
+      pitch(ctx, W, H, 0, 200);
+      ctx.strokeStyle = "#ffffffcc"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 200); ctx.lineTo(W, 200); ctx.stroke();
+      ctx.strokeRect(20, 200, 320, 90); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(180, 455, 3, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#ffffff40"; ctx.lineWidth = 1;
+      for (let x = GX0; x <= GX1; x += 13) { ctx.beginPath(); ctx.moveTo(x, GY0); ctx.lineTo(x, GY1); ctx.stroke(); }
+      for (let y = GY0; y <= GY1; y += 13) { ctx.beginPath(); ctx.moveTo(GX0, y); ctx.lineTo(GX1, y); ctx.stroke(); }
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(GX0, GY1); ctx.lineTo(GX0, GY0); ctx.lineTo(GX1, GY0); ctx.lineTo(GX1, GY1); ctx.stroke();
+      // keeper
+      ctx.save(); ctx.translate(st.kx, st.ky); ctx.rotate(st.ang);
+      ctx.fillStyle = "#00000040"; ctx.beginPath(); ctx.ellipse(0, 30, 22, 5, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#2b2b2b"; ctx.fillRect(-10, 6, 8, 24); ctx.fillRect(2, 6, 8, 24);
+      ctx.fillStyle = "#9be15d"; ctx.fillRect(-14, -18, 28, 26);
+      ctx.fillRect(-30, -18, 16, 8); ctx.fillRect(14, -18, 16, 8);
+      ctx.fillStyle = "#ff8a1f"; ctx.beginPath(); ctx.arc(-32, -14, 7, 0, TAU); ctx.arc(32, -14, 7, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#c98d62"; ctx.beginPath(); ctx.arc(0, -27, 9, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#111"; ctx.font = "bold 12px Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText("1", 0, -2);
+      ctx.restore();
+      if (st.ball) {
+        const t = clamp(st.t, 0, 1), b = st.ball;
+        const x = b.x + (b.tx - b.x) * t, y = b.y + (b.ty - b.y) * t - Math.sin(Math.PI * t) * 30;
+        ball(ctx, x, y, 14 - 7 * t, t * 9);
+      } else ball(ctx, 180, 455, 14);
+      if (st.phase === "aim") { ctx.fillStyle = "#ffffffaa"; ctx.font = "800 14px Manrope, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Нажми в воротах", 180, 360); }
+      if (st.phase === "result") { ctx.fillStyle = st.msg === "ГОЛ!" ? "#f2c14e" : "#ff6b7a"; ctx.font = "40px 'Rubik Mono One', Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText(st.msg, 180, 330); }
+    }
+    cv.addEventListener("pointerdown", (e) => shoot(pt(cv, e, W)));
+    return { open() { ctx = setup(cv, W, H); over.hidden = true; reset(); stop = loop(step); }, close() { stop && stop(); } };
+  })();
+
+  /* ---------- Keepy-uppy ---------- */
+  GAMES.keepy = (() => {
+    const W = 360, H = 520, R = 24, cv = $("#keepyCv"), over = $("#keepyOver");
+    let ctx, stop, st;
+    function reset() { st = { x: 180, y: 200, vx: 0, vy: 0, rot: 0, n: 0, live: false, pops: [] }; $("#keepyScore").textContent = 0; }
+    function tap(p) {
+      if (!over.hidden) return;
+      const dx = st.x - p.x, dy = st.y - p.y;
+      if (dx * dx + dy * dy > 62 * 62) return;
+      st.live = true;
+      st.vy = -(720 + Math.min(st.n * 3, 120)); st.vx = clamp(dx * 11 + rand(-30, 30), -320, 320);
+      st.n++; $("#keepyScore").textContent = st.n; kick();
+      st.pops.push({ x: p.x, y: p.y, t: .4 });
+      if (st.n % 5 === 0) addCoins(1);
+    }
+    function step(dt) {
+      if (st.live) {
+        const g = 1300 + Math.min(st.n * 12, 600);
+        st.vy += g * dt; st.x += st.vx * dt; st.y += st.vy * dt; st.rot += st.vx * dt * .05;
+        if (st.x < R) { st.x = R; st.vx = Math.abs(st.vx) * .8; }
+        if (st.x > W - R) { st.x = W - R; st.vx = -Math.abs(st.vx) * .8; }
+        if (st.y < R) { st.y = R; st.vy = Math.abs(st.vy) * .5; }
+        if (st.y > H - 40 - R) {
+          st.y = H - 40 - R; st.live = false; beep(120, .3, "sawtooth", .05);
+          const rec = submit("keepy", st.n);
+          overlay(over, "Мяч упал", `Касаний: ${st.n}${rec ? " — новый рекорд!" : ""}`, "Ещё раз", reset);
+        }
+      }
+      st.pops = st.pops.filter((p) => (p.t -= dt) > 0);
+      ctx.fillStyle = "#14243a"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#1b3150"; for (let i = 0; i < 6; i++) ctx.fillRect(i * 64, 300 - (i % 3) * 40, 50, 200);
+      pitch(ctx, W, H, 0, H - 40);
+      ctx.fillStyle = "#00000044"; const sh = 1 - clamp((H - 40 - st.y) / 400, 0, .8);
+      ctx.beginPath(); ctx.ellipse(st.x, H - 36, R * sh, 5 * sh, 0, 0, TAU); ctx.fill();
+      ball(ctx, st.x, st.y, R, st.rot);
+      st.pops.forEach((p) => { ctx.strokeStyle = `rgba(242,193,78,${p.t * 2.5})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 40 - p.t * 50, 0, TAU); ctx.stroke(); });
+      ctx.fillStyle = "#ffffff22"; ctx.font = "90px 'Rubik Mono One', Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText(st.n, 180, 150);
+      if (!st.live && over.hidden) { ctx.fillStyle = "#ffffffcc"; ctx.font = "800 15px Manrope, sans-serif"; ctx.fillText("Нажми на мяч, чтобы начать", 180, 280); }
+    }
+    cv.addEventListener("pointerdown", (e) => tap(pt(cv, e, W)));
+    return { open() { ctx = setup(cv, W, H); over.hidden = true; reset(); stop = loop(step); }, close() { stop && stop(); } };
+  })();
+
+  /* ---------- Dribble ---------- */
+  GAMES.dribble = (() => {
+    const W = 360, H = 520, LX = [70, 180, 290], PY = 440, cv = $("#dribCv"), over = $("#dribOver");
+    let ctx, stop, st;
+    function reset() { st = { lane: 1, x: 180, dist: 0, speed: 230, objs: [], gap: 0, live: false, t: 0, got: 0 }; $("#dribScore").textContent = 0; }
+    function move(d) {
+      if (!over.hidden) return;
+      st.live = true; st.lane = clamp(st.lane + d, 0, 2); beep(330, .04);
+    }
+    function spawn() {
+      const n = Math.random() < Math.min(.15 + st.dist / 6000, .5) ? 2 : 1;
+      const lanes = [0, 1, 2].sort(() => Math.random() - .5);
+      for (let i = 0; i < n; i++) st.objs.push({ lane: lanes[i], y: -30, type: "def", ph: rand(0, 6) });
+      if (Math.random() < .45) st.objs.push({ lane: lanes[2], y: -30 - rand(0, 60), type: "coin" });
+    }
+    function step(dt) {
+      st.t += dt;
+      st.x += (LX[st.lane] - st.x) * Math.min(1, dt * 14);
+      if (st.live) {
+        st.speed = Math.min(560, 230 + st.dist * .045);
+        const d = st.speed * dt; st.dist += d;
+        st.gap -= d; if (st.gap <= 0) { spawn(); st.gap = rand(150, 230); }
+        st.objs.forEach((o) => (o.y += d));
+        for (const o of st.objs) {
+          if (Math.abs(LX[o.lane] - st.x) < 34 && Math.abs(o.y - PY) < 36) {
+            if (o.type === "coin") { o.dead = true; st.got++; addCoins(1); beep(990, .06, "sine", .08); }
+            else {
+              st.live = false; beep(110, .35, "sawtooth", .06);
+              const m = Math.floor(st.dist / 30), rec = submit("dribble", m);
+              overlay(over, "Отобрали мяч!", `Пробежал ${m} м, золотых мячей: ${st.got}${rec ? " — рекорд!" : ""}`, "Ещё раз", reset);
+              break;
+            }
+          }
+        }
+        st.objs = st.objs.filter((o) => !o.dead && o.y < H + 40);
+        $("#dribScore").textContent = Math.floor(st.dist / 30);
+      }
+      pitch(ctx, W, H, st.dist);
+      ctx.strokeStyle = "#ffffff30"; ctx.setLineDash([12, 14]); ctx.lineWidth = 2; ctx.lineDashOffset = -st.dist;
+      [125, 235].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }); ctx.setLineDash([]);
+      for (const o of st.objs) {
+        if (o.type === "coin") { ctx.fillStyle = "#f2c14e"; ctx.beginPath(); ctx.arc(LX[o.lane], o.y, 12, 0, TAU); ctx.fill(); ctx.fillStyle = "#a57a12"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("7", LX[o.lane], o.y + 1); }
+        else { ctx.save(); ctx.translate(LX[o.lane], o.y); ctx.rotate(Math.PI); player(ctx, 0, 0, OPP, st.t * 8 + o.ph, String(2 + (o.lane * 3) % 9)); ctx.restore(); }
+      }
+      player(ctx, st.x, PY, kit(), st.live ? st.t * 14 : 0);
+      ball(ctx, st.x + 4, PY - 34 + Math.abs(Math.sin(st.t * 7)) * -4, 7, st.dist * .05);
+      if (!st.live && over.hidden) { ctx.fillStyle = "#000a"; ctx.fillRect(40, 230, 280, 50); ctx.fillStyle = "#fff"; ctx.font = "800 15px Manrope, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Свайп или ◀ ▶ — старт", 180, 255); }
+      ctx.textBaseline = "alphabetic";
+    }
+    let sx = null;
+    cv.addEventListener("pointerdown", (e) => { sx = pt(cv, e, W).x; });
+    cv.addEventListener("pointerup", (e) => {
+      if (sx == null) return; const x = pt(cv, e, W).x, d = x - sx; sx = null;
+      if (Math.abs(d) > 24) move(Math.sign(d)); else move(x < 180 ? -1 : 1);
+    });
+    $("#dribL").addEventListener("click", () => move(-1));
+    $("#dribR").addEventListener("click", () => move(1));
+    return {
+      open() { ctx = setup(cv, W, H); over.hidden = true; reset(); stop = loop(step); },
+      close() { stop && stop(); },
+      key(k) { if (k === "ArrowLeft" || k === "a") move(-1); if (k === "ArrowRight" || k === "d") move(1); },
+    };
+  })();
+
+  /* ---------- Keeper (you are the goalkeeper) ---------- */
+  GAMES.keeper = (() => {
+    const W = 360, H = 520, FX0 = 24, FX1 = 336, FY0 = 140, FY1 = 440, cv = $("#keepCv"), over = $("#keepOver");
+    let ctx, stop, st;
+    function reset() { st = { saves: 0, lives: 3, gx: 180, gy: 330, shot: null, wait: 1.0, msg: "", msgT: 0, live: true }; hud(); }
+    function hud() { $("#keepSaves").textContent = st.saves; $("#keepLives").textContent = st.lives; }
+    function newShot() {
+      const dur = Math.max(.55, 1.35 - st.saves * .035);
+      st.shot = { sx: 180 + rand(-30, 30), sy: 96, tx: rand(FX0 + 26, FX1 - 26), ty: rand(FY0 + 26, FY1 - 20), curve: rand(-1, 1) * Math.min(90, 20 + st.saves * 4), t: 0, dur };
+      kick();
+    }
+    function ballPos(s) {
+      const t = s.t, e = t * t * .4 + t * .6;
+      return { x: s.sx + (s.tx - s.sx) * e + Math.sin(Math.PI * t) * s.curve, y: s.sy + (s.ty - s.sy) * e - Math.sin(Math.PI * t) * 40, r: 6 + 20 * e };
+    }
+    function step(dt) {
+      if (st.live && over.hidden) {
+        if (st.msgT > 0) st.msgT -= dt;
+        if (st.shot) {
+          st.shot.t += dt / st.shot.dur;
+          if (st.shot.t >= 1) {
+            const dx = st.gx - st.shot.tx, dy = st.gy - st.shot.ty;
+            if (dx * dx + dy * dy < 50 * 50) { st.saves++; st.msg = "СЕЙВ!"; addCoins(2); beep(700, .08); setTimeout(() => beep(1000, .1), 80); }
+            else { st.lives--; st.msg = "ГОЛ…"; beep(150, .3, "sawtooth", .05); }
+            st.msgT = .7; st.shot = null; st.wait = .8; hud();
+            if (st.lives <= 0) { st.live = false; const rec = submit("keeper", st.saves); overlay(over, "Матч окончен", `Сейвов: ${st.saves}${rec ? " — новый рекорд!" : ""}`, "Ещё раз", reset); }
+          }
+        } else if ((st.wait -= dt) <= 0) newShot();
+      }
+      // scene: looking out from goal towards the pitch
+      ctx.fillStyle = "#101a30"; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 140; i++) { ctx.fillStyle = ["#e3263b", "#f3f3f3", "#2a4bd8"][i % 3] + "77"; ctx.fillRect((i * 41) % W, 6 + ((i * 29) % 46), 4, 4); }
+      pitch(ctx, W, H, 0, 60);
+      ctx.strokeStyle = "#ffffffaa"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(60, 60); ctx.lineTo(300, 60); ctx.stroke();
+      ctx.beginPath(); ctx.arc(180, 100, 3, 0, TAU); ctx.fillStyle = "#fff"; ctx.fill();
+      // shooter
+      const kickPh = st.shot ? Math.min(1, st.shot.t * 4) : 0;
+      ctx.save(); ctx.translate(st.shot ? st.shot.sx : 180, 84); ctx.scale(.9, .9); player(ctx, 0, 0, OPP, kickPh * 3, "9"); ctx.restore();
+      // net (we see it from behind the keeper)
+      ctx.strokeStyle = "#ffffff26"; ctx.lineWidth = 1;
+      for (let x = FX0; x <= FX1; x += 16) { ctx.beginPath(); ctx.moveTo(x, FY0); ctx.lineTo(x, FY1); ctx.stroke(); }
+      for (let y = FY0; y <= FY1; y += 16) { ctx.beginPath(); ctx.moveTo(FX0, y); ctx.lineTo(FX1, y); ctx.stroke(); }
+      if (st.shot) {
+        const p = ballPos(st.shot);
+        if (st.shot.t > .55) { ctx.strokeStyle = "#ffffff55"; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.arc(st.shot.tx, st.shot.ty, 26, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+        ball(ctx, p.x, p.y, p.r, st.shot.t * 12);
+      }
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(FX0, FY1 + 40); ctx.lineTo(FX0, FY0); ctx.lineTo(FX1, FY0); ctx.lineTo(FX1, FY1 + 40); ctx.stroke();
+      // gloves
+      ctx.globalAlpha = .92;
+      [[-18, 0], [18, 0]].forEach(([ox]) => {
+        ctx.fillStyle = "#ff8a1f"; ctx.beginPath(); ctx.ellipse(st.gx + ox, st.gy, 16, 20, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#1a1a1a"; ctx.fillRect(st.gx + ox - 12, st.gy + 10, 24, 8);
+      });
+      ctx.globalAlpha = 1;
+      if (st.msgT > 0) { ctx.fillStyle = st.msg === "СЕЙВ!" ? "#f2c14e" : "#ff6b7a"; ctx.font = "38px 'Rubik Mono One', Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText(st.msg, 180, 495); }
+    }
+    function aim(e) { const p = pt(cv, e, W); st.gx = clamp(p.x, FX0 + 10, FX1 - 10); st.gy = clamp(p.y - 40, FY0 + 10, FY1); }
+    cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); aim(e); });
+    cv.addEventListener("pointermove", aim);
+    return {
+      open() { ctx = setup(cv, W, H); over.hidden = true; reset(); stop = loop(step); },
+      close() { stop && stop(); },
+      key(k) { const s = 26; if (k === "ArrowLeft") st.gx -= s; if (k === "ArrowRight") st.gx += s; if (k === "ArrowUp") st.gy -= s; if (k === "ArrowDown") st.gy += s; st.gx = clamp(st.gx, FX0 + 10, FX1 - 10); st.gy = clamp(st.gy, FY0 + 10, FY1); },
+    };
+  })();
+
+  /* ---------- Pass ---------- */
+  GAMES.pass = (() => {
+    const W = 360, H = 520, BY = 470, cv = $("#passCv"), over = $("#passOver");
+    let ctx, stop, st;
+    function reset() { st = { n: 0, lives: 3, t: 0, ball: null, msg: "", msgT: 0, mates: [], defs: [], live: true }; layout(); hud(); }
+    function hud() { $("#passScore").textContent = st.n; $("#passLives").textContent = st.lives; }
+    function layout() {
+      const lvl = st.n;
+      st.mates = [70, 180, 290].map((x, i) => ({ bx: x + rand(-15, 15), y: rand(70, 120), amp: rand(20, 45), ph: rand(0, 6), sp: rand(.8, 1.4), x, num: String([10, 9, 11][i]) }));
+      const nd = Math.min(2 + Math.floor(lvl / 2), 7);
+      st.defs = Array.from({ length: nd }, (_, i) => ({ y: 190 + i * (210 / Math.max(1, nd - 1 || 1)), x: rand(40, 320), v: (Math.random() < .5 ? -1 : 1) * rand(70, 110 + lvl * 9) }));
+      if (nd === 1) st.defs[0].y = 290;
+    }
+    function tap(p) {
+      if (st.ball || !st.live || !over.hidden) return;
+      let best = null, bd = 44 * 44;
+      st.mates.forEach((m) => { const d = (m.x - p.x) ** 2 + (m.y - p.y) ** 2; if (d < bd) { bd = d; best = m; } });
+      if (!best) return;
+      const dx = best.x - 180, dy = best.y - BY, L = Math.hypot(dx, dy);
+      st.ball = { x: 180, y: BY, vx: dx / L * 560, vy: dy / L * 560, to: best, tx: best.x, ty: best.y }; kick();
+    }
+    function fail(msg) { st.lives--; st.msg = msg; st.msgT = .9; st.ball = null; beep(150, .3, "sawtooth", .05); hud(); if (st.lives <= 0) { st.live = false; const rec = submit("pass", st.n); overlay(over, "Мяч потерян", `Точных пасов: ${st.n}${rec ? " — новый рекорд!" : ""}`, "Ещё раз", reset); } }
+    function step(dt) {
+      if (over.hidden) st.t += dt;
+      st.mates.forEach((m) => (m.x = m.bx + Math.sin(st.t * m.sp + m.ph) * m.amp));
+      st.defs.forEach((d) => { d.x += d.v * dt; if (d.x < 26) { d.x = 26; d.v *= -1; } if (d.x > W - 26) { d.x = W - 26; d.v *= -1; } });
+      if (st.msgT > 0) st.msgT -= dt;
+      const b = st.ball;
+      if (b) {
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        for (const d of st.defs) if ((d.x - b.x) ** 2 + (d.y - b.y) ** 2 < 24 * 24) { fail("ПЕРЕХВАТ!"); break; }
+        if (st.ball && b.y <= b.ty) {
+          if ((b.to.x - b.x) ** 2 + (b.to.y - b.y) ** 2 < 36 * 36) { st.n++; st.msg = "ТОЧНО!"; st.msgT = .8; st.ball = null; addCoins(2); beep(660, .08); hud(); layout(); }
+          else fail("НЕТОЧНО");
+        }
+      }
+      pitch(ctx, W, H, 0);
+      ctx.strokeStyle = "#ffffff55"; ctx.lineWidth = 2; ctx.strokeRect(60, -2, 240, 50); ctx.beginPath(); ctx.arc(180, H, 60, Math.PI, TAU); ctx.stroke();
+      st.mates.forEach((m) => { player(ctx, m.x, m.y, kit(), st.t * 6 + m.ph, m.num); if (!b) { ctx.strokeStyle = "#f2c14e88"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(m.x, m.y - 2, 26, 0, TAU); ctx.stroke(); } });
+      st.defs.forEach((d, i) => { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(Math.PI); player(ctx, 0, 0, OPP, st.t * 9 + i, String(3 + i)); ctx.restore(); });
+      player(ctx, 180, BY + 6, kit(), 0, "7");
+      if (b) ball(ctx, b.x, b.y, 8, st.t * 20); else ball(ctx, 180, BY - 22, 8);
+      if (st.msgT > 0) { ctx.fillStyle = st.msg === "ТОЧНО!" ? "#f2c14e" : "#ff6b7a"; ctx.font = "30px 'Rubik Mono One', Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText(st.msg, 180, 170); }
+    }
+    cv.addEventListener("pointerdown", (e) => tap(pt(cv, e, W)));
+    return { open() { ctx = setup(cv, W, H); over.hidden = true; reset(); stop = loop(step); }, close() { stop && stop(); } };
+  })();
+
+  /* ---------- Sprint ---------- */
+  GAMES.sprint = (() => {
+    const W = 360, H = 260, X0 = 30, X1 = 330, cv = $("#sprCv"), over = $("#sprOver");
+    const NAMES = ["Ты", "Болт-бот", "Ракета", "Молния"];
+    let ctx, stop, st;
+    function reset() {
+      st = { phase: "count", cd: 3, t: 0, last: null, run: [{ d: 0, v: 0, fin: null, me: true }],
+        place: 0 };
+      for (let i = 1; i < 4; i++) st.run.push({ d: 0, v: 0, top: rand(8.2, 9.6), fin: null, ph: rand(0, 6) });
+      $("#sprTime").textContent = "0.00";
+    }
+    function press(side) {
+      if (!over.hidden) return;
+      $(side === "L" ? "#sprL" : "#sprR").classList.add("on"); setTimeout(() => $(side === "L" ? "#sprL" : "#sprR").classList.remove("on"), 90);
+      if (st.phase !== "run") return;
+      const me = st.run[0];
+      if (me.fin != null) return;
+      if (st.last === side) { me.v *= .55; beep(100, .08, "sawtooth", .05); }
+      else { me.v = Math.min(12, me.v + 1.1); beep(side === "L" ? 400 : 460, .03, "square", .03); }
+      st.last = side;
+    }
+    function step(dt) {
+      if (st.phase === "count" && over.hidden) {
+        const prev = Math.ceil(st.cd); st.cd -= dt;
+        if (Math.ceil(st.cd) !== prev && st.cd > 0) beep(440, .1);
+        if (st.cd <= 0) { st.phase = "run"; beep(880, .25); }
+      } else if (st.phase === "run") {
+        st.t += dt;
+        st.run.forEach((r, i) => {
+          if (r.fin != null) { r.v *= Math.exp(-2 * dt); r.d += r.v * dt; return; }
+          if (r.me) r.v *= Math.exp(-.9 * dt);
+          else r.v += (r.top + Math.sin(st.t * 2 + r.ph) * .4 - r.v) * Math.min(1, dt * 1.2);
+          r.d += r.v * dt;
+          if (r.d >= 100) { r.fin = st.t - (r.d - 100) / Math.max(r.v, .1); r.place = 1 + st.run.filter((q) => q !== r && q.fin != null).length; }
+        });
+        $("#sprTime").textContent = (st.run[0].fin ?? st.t).toFixed(2);
+        if (st.run[0].fin != null && st.phase === "run") {
+          st.phase = "done";
+          const me = st.run[0], place = me.place;
+          addCoins([0, 15, 8, 4, 1][place]);
+          const rec = submit("sprint", Math.round(me.fin * 100) / 100);
+          setTimeout(() => overlay(over, place === 1 ? "Победа!" : `${place}-е место`, `Время: ${me.fin.toFixed(2)} с${rec ? " — новый рекорд!" : ""} · +${[0, 15, 8, 4, 1][place]} ◎`, "Ещё забег", reset), 700);
+        }
+      }
+      // draw track
+      ctx.fillStyle = "#2f8f4e"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#b4483a"; ctx.fillRect(0, 30, W, 200);
+      ctx.strokeStyle = "#ffffffcc"; ctx.lineWidth = 2;
+      for (let i = 0; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(0, 30 + i * 50); ctx.lineTo(W, 30 + i * 50); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(X0, 30); ctx.lineTo(X0, 230); ctx.stroke();
+      for (let y = 30; y < 230; y += 10) { ctx.fillStyle = (y / 10) % 2 ? "#fff" : "#111"; ctx.fillRect(X1, y, 6, 10); }
+      ctx.fillStyle = "#fff"; ctx.font = "800 11px Manrope, sans-serif"; ctx.textAlign = "left";
+      for (let m = 25; m < 100; m += 25) { const x = X0 + (X1 - X0) * m / 100; ctx.fillText(m + "м", x - 8, 24); ctx.fillStyle = "#ffffff30"; ctx.fillRect(x, 30, 1, 200); ctx.fillStyle = "#fff"; }
+      // lane order: you at the bottom
+      [3, 2, 1, 0].forEach((ri, lane) => {
+        const r = st.run[ri], x = X0 + (X1 - X0) * Math.min(r.d, 104) / 100, y = 55 + lane * 50;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2);
+        player(ctx, 0, 0, r.me ? kit() : [OPP, { shirt: "#f6d32b", shorts: "#111", num: "#111" }, { shirt: "#7a2cc7", shorts: "#fff", num: "#fff" }][ri - 1], r.d * 2.2, r.me ? "7" : String(ri), .8);
+        ctx.restore();
+        ctx.fillStyle = r.me ? "#f2c14e" : "#ffffffaa"; ctx.font = "800 10px Manrope, sans-serif"; ctx.textAlign = "left"; ctx.fillText(NAMES[ri] + (r.place ? ` · ${r.place}` : ""), 4, y - 14);
+      });
+      if (st.phase === "count" && over.hidden) { ctx.fillStyle = "#000a"; ctx.fillRect(130, 95, 100, 70); ctx.fillStyle = "#f2c14e"; ctx.font = "44px 'Rubik Mono One', Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText(Math.ceil(st.cd), 180, 148); }
+    }
+    ["L", "R"].forEach((s) => $("#spr" + s).addEventListener("pointerdown", (e) => { e.preventDefault(); press(s); }));
+    return {
+      open() { ctx = setup(cv, W, H); over.hidden = true; reset(); stop = loop(step); },
+      close() { stop && stop(); },
+      key(k) { if (k === "ArrowLeft" || k === "a") press("L"); if (k === "ArrowRight" || k === "d") press("R"); },
+    };
+  })();
+
+  /* ---------- Quiz ---------- */
+  GAMES.quiz = (() => {
+    const Q = [
+      ["Где родился Криштиану Роналду?", "Фуншал, остров Мадейра", "Лиссабон", "Порту", "Брага"],
+      ["В каком году родился Роналду?", "1985", "1987", "1983", "1990"],
+      ["Его первый профессиональный клуб?", "«Спортинг» (Лиссабон)", "«Бенфика»", "«Порту»", "«Брага»"],
+      ["В какой английский клуб Роналду перешёл в 2003 году?", "«Манчестер Юнайтед»", "«Арсенал»", "«Челси»", "«Ливерпуль»"],
+      ["Сколько «Золотых мячей» у Роналду?", "5", "3", "7", "4"],
+      ["Какой турнир сборная Португалии выиграла в 2016 году?", "Чемпионат Европы", "Чемпионат мира", "Кубок конфедераций", "Олимпийские игры"],
+      ["За какой итальянский клуб играл Роналду?", "«Ювентус»", "«Милан»", "«Интер»", "«Рома»"],
+      ["Для какого клуба Роналду — лучший бомбардир в истории?", "«Реал Мадрид»", "«Ювентус»", "«Спортинг»", "«Аль-Наср»"],
+      ["Как называется его фирменное празднование гола?", "«Сиу!»", "«Самолётик»", "«Колыбель»", "«Дэб»"],
+      ["В какой стране находится клуб «Аль-Наср»?", "Саудовская Аравия", "ОАЭ", "Катар", "Египет"],
+      ["Сколько раз Роналду выигрывал Лигу чемпионов?", "5", "3", "4", "6"],
+      ["В каком году Роналду вернулся в «Манчестер Юнайтед»?", "2021", "2019", "2018", "2022"],
+      ["Под каким номером Роналду играет чаще всего?", "7", "9", "10", "11"],
+      ["Кого Португалия обыграла в финале первой Лиги наций (2019)?", "Нидерланды", "Испанию", "Францию", "Англию"],
+      ["Кто из этих футболистов тоже из Португалии?", "Луиш Фигу", "Зинедин Зидан", "Роналдиньо", "Хави"],
+      ["Сколько игроков одной команды на поле?", "11", "10", "9", "12"],
+      ["Как часто проходит чемпионат мира?", "Раз в 4 года", "Каждый год", "Раз в 2 года", "Раз в 3 года"],
+      ["Где прошёл самый первый чемпионат мира (1930)?", "Уругвай", "Бразилия", "Италия", "Англия"],
+      ["С какого расстояния бьют пенальти?", "11 метров", "9 метров", "16 метров", "7 метров"],
+      ["Сколько длится основное время матча?", "90 минут", "80 минут", "100 минут", "60 минут"],
+      ["Какой клуб чаще всех выигрывал Лигу чемпионов?", "«Реал Мадрид»", "«Милан»", "«Бавария»", "«Ливерпуль»"],
+      ["Что такое хет-трик?", "Три гола одного игрока за матч", "Три паса подряд", "Три жёлтые карточки", "Три сейва вратаря"],
+      ["Какую карточку показывает судья при удалении?", "Красную", "Жёлтую", "Синюю", "Зелёную"],
+      ["Сколько очков дают за победу в чемпионате?", "3", "2", "1", "4"],
+      ["Как называется положение, когда нападающий ближе к воротам, чем предпоследний защитник, в момент паса?", "Офсайд", "Аут", "Корнер", "Пенальти"],
+    ];
+    const card = $("#quizCard");
+    let list, i, score, lock;
+    function start() { list = Q.slice().sort(() => Math.random() - .5).slice(0, 10); i = 0; score = 0; $("#quizScore").textContent = 0; show(); }
+    function show() {
+      if (i >= list.length) return finish();
+      const [q, ...ans] = list[i], right = ans[0], opts = ans.slice().sort(() => Math.random() - .5);
+      lock = false;
+      card.innerHTML = `<div class="quiz-bar"><i style="width:${i * 10}%"></i></div><span class="quiz-n">Вопрос ${i + 1} из ${list.length}</span><p class="quiz-q"></p><div class="quiz-opts"></div>`;
+      $(".quiz-q", card).textContent = q;
+      const box = $(".quiz-opts", card);
+      opts.forEach((o) => {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = o;
+        b.onclick = () => {
+          if (lock) return; lock = true;
+          const ok = o === right;
+          if (ok) { score++; $("#quizScore").textContent = score; beep(784, .1, "sine", .08); } else beep(160, .25, "sawtooth", .05);
+          $$("button", box).forEach((x) => { x.disabled = true; if (x.textContent === right) x.classList.add("ok"); else if (x === b) x.classList.add("bad"); });
+          setTimeout(() => { i++; show(); }, ok ? 700 : 1300);
+        };
+        box.appendChild(b);
+      });
+    }
+    function finish() {
+      addCoins(score * 3);
+      const rec = submit("quiz", score);
+      card.innerHTML = `<div class="quiz-bar"><i style="width:100%"></i></div><p class="quiz-q">Правильных ответов: ${score} из ${list.length}${rec ? " — рекорд!" : ""}</p><p class="hint" style="text-align:left">+${score * 3} ◎ · ${score >= 9 ? "Настоящий знаток!" : score >= 6 ? "Хороший результат." : "Попробуй ещё раз — вопросы меняются."}</p>`;
+      const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "Новая викторина"; b.onclick = start; card.appendChild(b);
+    }
+    return { open: start, close() {} };
+  })();
+
+  /* ---------- Memory ---------- */
+  GAMES.memory = (() => {
+    const ICONS = ["🏆", "⚽", "👟", "🧤", "🥅", "⭐", "🥇", "🎽"];
+    const grid = $("#memGrid"), over = $("#memOver");
+    let open, moves, found, lock;
+    function start() {
+      over.hidden = true; open = []; moves = 0; found = 0; lock = false; $("#memMoves").textContent = 0;
+      const deck = ICONS.concat(ICONS).sort(() => Math.random() - .5);
+      grid.innerHTML = "";
+      deck.forEach((ic) => {
+        const b = document.createElement("button"); b.type = "button"; b.dataset.ic = ic; b.innerHTML = `<span class="f">${ic}</span>`; b.setAttribute("aria-label", "Карточка");
+        b.onclick = () => flip(b); grid.appendChild(b);
+      });
+    }
+    function flip(b) {
+      if (lock || b.classList.contains("open") || b.classList.contains("done")) return;
+      b.classList.add("open"); open.push(b); beep(520, .03);
+      if (open.length < 2) return;
+      moves++; $("#memMoves").textContent = moves;
+      const [a, c] = open;
+      if (a.dataset.ic === c.dataset.ic) {
+        a.classList.add("done"); c.classList.add("done"); open = []; found++; beep(880, .08, "sine", .08);
+        if (found === ICONS.length) {
+          const reward = Math.max(5, 40 - moves); addCoins(reward);
+          const rec = submit("memory", moves);
+          setTimeout(() => overlay(over, "Все трофеи!", `Ходов: ${moves}${rec ? " — новый рекорд!" : ""} · +${reward} ◎`, "Ещё раз", start), 400);
+        }
+      } else {
+        lock = true;
+        setTimeout(() => { a.classList.remove("open"); c.classList.remove("open"); open = []; lock = false; }, 750);
+      }
+    }
+    $("#memNew").addEventListener("click", start);
+    return { open: start, close() {} };
+  })();
+
+  /* ---------- Navigation ---------- */
+  let current = null;
+  function show(id) {
+    if (current && GAMES[current]) GAMES[current].close();
+    $$(".app > .screen").forEach((s) => (s.hidden = s.id !== id));
+    current = id;
+    if (id === "kits") renderKits();
+    if (id === "hub") { paintBest(); paintKitHub(); }
+    if (GAMES[id]) GAMES[id].open();
+    window.scrollTo(0, 0);
+  }
+  $$("[data-go]").forEach((el) => el.addEventListener("click", () => show(el.dataset.go)));
+  document.addEventListener("keydown", (e) => {
+    const g = GAMES[current];
+    if (g && g.key && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "a", "d"].includes(e.key)) { e.preventDefault(); if (!e.repeat) g.key(e.key); }
+    if (e.key === "Escape" && current !== "hub") show("hub");
+  });
+
+  paintCoins(); paintBest(); paintKitHub();
+})();
+</script>
+</body>
+</html>
