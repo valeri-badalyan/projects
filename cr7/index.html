@@ -171,6 +171,17 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .mines button[data-n="4"] { color: #b48cff; } .mines button[data-n="5"] { color: #f2c14e; } .mines button[data-n="6"], .mines button[data-n="7"], .mines button[data-n="8"] { color: #ff8a1f; }
 .pad { font-size: 15px; }
 
+/* ---------- Block Blasik ---------- */
+.pads.three { grid-template-columns: 1fr 1.5fr 1fr; }
+.pads.one { grid-template-columns: 1fr; }
+.dlg {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 12px; background: #081a33f0; border: 2px solid var(--gold); border-radius: 12px;
+}
+.dlg b { font-family: var(--display); font-size: 13px; }
+.dlg p { margin: 0; font-size: 14px; line-height: 1.4; }
+.dlg .btn { align-self: flex-end; }
+
 /* ---------- Toast ---------- */
 .toast {
   position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none; z-index: 50;
@@ -190,7 +201,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       <div class="logo" aria-label="CR7">CR7</div>
       <div class="brand-sub">
         <span class="word">GAMES</span>
-        <span class="tag">Одиннадцать игр в одном кармане</span>
+        <span class="tag">Двенадцать игр в одном кармане</span>
       </div>
     </header>
     <div class="player">
@@ -206,6 +217,11 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     </div>
     <p class="lead">Выбери картридж</p>
     <div class="carts">
+      <button class="cart" data-go="blasik" type="button">
+        <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#2a7fc4"/><rect y="50" width="64" height="14" fill="#e8d29a"/><g stroke="#00000040" stroke-width="1"><rect x="6" y="8" width="10" height="10" fill="#e3263b"/><rect x="16" y="8" width="10" height="10" fill="#e3263b"/><rect x="26" y="8" width="10" height="10" fill="#e3263b"/><rect x="36" y="8" width="10" height="10" fill="#e3263b"/><rect x="44" y="22" width="10" height="10" fill="#2a6fe0"/><rect x="44" y="32" width="10" height="10" fill="#2a6fe0"/><rect x="44" y="42" width="10" height="10" fill="#2a6fe0"/><rect x="54" y="42" width="10" height="10" fill="#2a6fe0"/></g><circle cx="24" cy="40" r="6" fill="#6b4226"/><path d="M18 38a6 6 0 0 1 12 0" fill="#1a1a1a"/><ellipse cx="16" cy="40" rx="3" ry="6" fill="#1a1a1a"/><ellipse cx="32" cy="40" rx="3" ry="6" fill="#1a1a1a"/><path d="M14 34l-3-2v4zM34 34l3-2v4z" fill="#ff5aa8"/><rect x="19" y="46" width="10" height="6" fill="#f4f4f4"/></svg></span>
+        <span class="cart-body"><span class="cart-name">Блок Бласик</span><span class="cart-desc">Сиджей в Бикини Боттом против правителей-блоков Шишеля и БлокБластоБлоссика.</span></span>
+        <span class="cart-stat"><span class="stat-label">Испыт.</span><span class="stat-val" data-best="blasik">0</span></span>
+      </button>
       <button class="cart" data-go="penalty" type="button">
         <span class="cart-art" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#0f1512"/><rect y="36" width="64" height="28" fill="#2f8f4e"/><path d="M10 38V14h44v24" fill="none" stroke="#fff" stroke-width="3"/><path d="M14 18h36M14 24h36M14 30h36M20 14v24M30 14v24M40 14v24" stroke="#ffffff40" stroke-width="1"/><circle cx="46" cy="20" r="5" fill="#fff" stroke="#111" stroke-width="1.5"/><circle cx="30" cy="54" r="2" fill="#fff"/></svg></span>
         <span class="cart-body"><span class="cart-name">Пенальти</span><span class="cart-desc">Бей в угол и переиграй вратаря. Три промаха — конец.</span></span>
@@ -286,6 +302,18 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
       <div class="chips"><div class="chip"><b id="keepyScore">0</b><span>Касания</span></div><div class="chip hi"><b data-best="keepy">0</b><span>Рекорд</span></div></div></div>
     <div class="stage"><canvas id="keepyCv"></canvas><div class="overlay" id="keepyOver" hidden></div></div>
     <p class="hint">Нажимай на мяч. Ударишь сбоку — он полетит в другую сторону.</p>
+  </section>
+
+  <!-- ===== Block Blasik ===== -->
+  <section id="blasik" class="screen" hidden>
+    <div class="topbar"><button class="back" data-go="hub" type="button">← Меню</button><span class="gtitle">Блок Бласик</span>
+      <div class="chips"><div class="chip"><b id="blGoal">1</b><span id="blGoalL">Испыт.</span></div><div class="chip hi"><b data-best="blasik">0</b><span>Пройдено</span></div></div></div>
+    <div class="stage"><canvas id="blCv"></canvas>
+      <div class="dlg" id="blDlg" hidden><b id="blWho"></b><p id="blText"></p><button class="btn small" type="button" id="blNext">Дальше ▸</button></div>
+    </div>
+    <div class="pads three" id="blTownPads"><button class="pad" type="button" id="blL">◀</button><button class="pad" type="button" id="blAct">…</button><button class="pad" type="button" id="blR">▶</button></div>
+    <div class="pads one" id="blPuzPads" hidden><button class="pad" type="button" id="blQuit">В город</button></div>
+    <p class="hint">Ходи кнопками или нажми на место в городе. Во Дворце блоков — испытание: перетаскивай фигуры на поле 8×8 и сжигай линии.</p>
   </section>
 
   <!-- ===== Space ===== -->
@@ -1193,6 +1221,416 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
     }
     $("#memNew").addEventListener("click", start);
     return { open: start, close() {} };
+  })();
+
+  /* ---------- Блок Бласик: town walk + block puzzle trials ---------- */
+  GAMES.blasik = (() => {
+    const W = 360, H = 520, GY = 430, WORLD = 1640, cv = $("#blCv");
+    const dlg = $("#blDlg"), who = $("#blWho"), txt = $("#blText"), next = $("#blNext");
+    const townPads = $("#blTownPads"), puzPads = $("#blPuzPads"), act = $("#blAct");
+    const S = store.get("blasik", { lvl: 1, intro: false, talk: {}, krabs: 0 });
+    const save = () => store.set("blasik", S);
+    const COL = { "Шишель": "#ff5a5a", "БлокБластоБлоссик": "#5aa8ff", "Сиджей": "#f2c14e" };
+    let ctx, stop, mode = "town", t = 0, active = false, P = null, keys = { l: false, r: false };
+    const cj = { x: 140, dir: 1, ph: 0, hold: 0, target: null };
+    const BUB = Array.from({ length: 26 }, () => ({ x: rand(0, W), y: rand(0, H), r: rand(2, 6), s: rand(15, 40) }));
+
+    /* ----- people of the town ----- */
+    const NPCS = [
+      { id: "sb", name: "Губка Боб", x: 400, lines: [
+        "Привет, Сиджей! Какая у тебя причёска — хвостики с бантиками! Тебе очень идёт!",
+        "Шишель и БлокБластоБлоссик правят всем миром. Если пройдёшь их испытание во Дворце блоков, они подобреют!",
+        "Я сегодня жарю крабсбургеры. А ты сжигаешь линии. Мы оба при деле!"] },
+      { id: "pat", name: "Патрик", x: 575, lines: [
+        "Я думал, Шишель — это сосиска. А он красная линия из блоков. Сосиска была бы вкуснее.",
+        "Сиджей, а если блоки правят миром, то кто правит блоками? …Ой, голова заболела.",
+        "Я тоже хочу причёску как у тебя. Но у меня нет волос."] },
+      { id: "sq", name: "Сквидвард", x: 760, lines: [
+        "Опять эти блоки командуют. Я просто хочу спокойно поиграть на кларнете.",
+        "Шишель ставит себя только ровно в линию. Зануда. Почти как я.",
+        "Если ты свергнешь блоки, я сыграю тебе концерт. Шучу. Наверное."] },
+      { id: "kr", name: "Мистер Крабс", x: 1250, lines: [
+        "Ар-ар-ар! За каждое испытание правители платят монетами! Деньги, деньги!",
+        "Береги монеты, Сиджей. Новая причёска — это новые расходы!"], coins: true },
+      { id: "pl", name: "Планктон", x: 1405, lines: [
+        "Когда-нибудь я сам буду править блоками! А пока Шишель меня даже не замечает. Он слишком длинный!",
+        "Блоссик сказал, что я помещаюсь в одну клетку. Это оскорбление!",
+        "Помоги мне захватить Дворец блоков… Нет? Ну и ладно."] },
+      { id: "sandy", name: "Сэнди", x: 1535, lines: [
+        "Привет, ковбой… то есть ковбойка! Совет: Блоссик — это три блока в ряд и один сбоку. Оставляй ему уголок!",
+        "Шишель длинный, ему нужна пустая строка или столбец. Не забивай поле!",
+        "Наука говорит: чем больше линий сжигаешь сразу, тем больше очков!"] },
+    ];
+    const PALACE = 990;
+
+    /* ----- drawing helpers ----- */
+    function block(x, y, s, col) {
+      ctx.fillStyle = col; ctx.fillRect(x, y, s, s);
+      ctx.fillStyle = "#ffffff55"; ctx.fillRect(x, y, s, s * .18); ctx.fillRect(x, y, s * .18, s);
+      ctx.fillStyle = "#00000040"; ctx.fillRect(x, y + s * .82, s, s * .18); ctx.fillRect(x + s * .82, y, s * .18, s);
+    }
+    function eyes(x, y, s, look = 0) {
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x - s * .2, y, s * .16, 0, TAU); ctx.arc(x + s * .2, y, s * .16, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(x - s * .2 + look, y + 1, s * .08, 0, TAU); ctx.arc(x + s * .2 + look, y + 1, s * .08, 0, TAU); ctx.fill();
+    }
+    function crown(x, y, s) {
+      ctx.fillStyle = "#f2c14e"; ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x - s, y - s * .9); ctx.lineTo(x - s * .5, y - s * .4); ctx.lineTo(x, y - s * 1.1); ctx.lineTo(x + s * .5, y - s * .4); ctx.lineTo(x + s, y - s * .9); ctx.lineTo(x + s, y); ctx.fill();
+      ctx.fillStyle = "#e3263b"; ctx.beginPath(); ctx.arc(x, y - s * .45, s * .18, 0, TAU); ctx.fill();
+    }
+    // Шишель: a red line of four blocks. БлокБластоБлоссик: three blue blocks in a column and one at the side.
+    function shishel(x, y, s, label = true) {
+      for (let i = 0; i < 4; i++) block(x + i * s, y, s, "#e3263b");
+      eyes(x + s * 1.5, y + s * .42, s * 1.4, Math.sin(t * 1.3) * 2);
+      ctx.strokeStyle = "#5a0b14"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + s * 1.1, y + s * .78); ctx.lineTo(x + s * 1.9, y + s * .78); ctx.stroke();
+      crown(x + s * 2, y, s * .5);
+      if (label) tag("Шишель", x + s * 2, y - s * .9, "#ff8a8a");
+    }
+    function blossik(x, y, s, label = true) {
+      for (let i = 0; i < 3; i++) block(x, y + i * s, s, "#2a6fe0");
+      block(x + s, y + 2 * s, s, "#2a6fe0");
+      eyes(x + s * .5, y + s * .45, s * 1.2, Math.sin(t * 1.1 + 1) * 2);
+      ctx.strokeStyle = "#0b2a5a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + s * .5, y + s * .62, s * .18, .2, Math.PI - .2); ctx.stroke();
+      crown(x + s * .5, y, s * .45);
+      if (label) tag("БлокБластоБлоссик", x + s * .5, y - s * .8, "#8cc4ff");
+    }
+    function tag(s, x, y, col = "#fff") {
+      ctx.font = "800 11px Manrope, sans-serif"; ctx.textAlign = "center";
+      const w = ctx.measureText(s).width + 10; ctx.fillStyle = "#0009"; ctx.fillRect(x - w / 2, y - 12, w, 16);
+      ctx.fillStyle = col; ctx.fillText(s, x, y);
+    }
+    // Сиджей: white tank top, jeans, and a girl's hairstyle — long hair, two pigtails with pink bows
+    function drawCJ(x, y, dir, ph) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+      const sw = Math.sin(ph) * 5;
+      ctx.fillStyle = "#0003"; ctx.beginPath(); ctx.ellipse(0, 0, 16, 4, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#2f4f8f"; ctx.fillRect(-8, -26, 7, 24 + sw * .3); ctx.fillRect(1, -26, 7, 24 - sw * .3);
+      ctx.fillStyle = "#fff"; ctx.fillRect(-9 + sw * .4, -4, 9, 4); ctx.fillRect(1 - sw * .4, -4, 9, 4);
+      ctx.fillStyle = "#1a1a1a"; ctx.fillRect(-10, -50, 3, 26); // long hair behind
+      ctx.fillStyle = "#6b4226"; ctx.fillRect(-13, -46 - sw * .2, 4, 18); ctx.fillRect(9, -46 + sw * .2, 4, 18);
+      ctx.fillStyle = "#f4f4f4"; ctx.fillRect(-9, -50, 18, 25);
+      ctx.fillStyle = "#6b4226"; ctx.fillRect(-4, -50, 8, 4);
+      ctx.fillStyle = "#6b4226"; ctx.beginPath(); ctx.arc(0, -60, 10, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#1a1a1a"; ctx.beginPath(); ctx.arc(0, -63, 10.5, Math.PI * .95, Math.PI * 2.05); ctx.fill();
+      ctx.fillRect(-11, -64, 4, 20); // hair down the back of the head
+      ctx.beginPath(); ctx.ellipse(-14, -56, 5, 11, .3, 0, TAU); ctx.ellipse(13, -56, 5, 11, -.3, 0, TAU); ctx.fill(); // pigtails
+      ctx.fillStyle = "#ff5aa8"; [[-12, -67], [11, -67]].forEach(([bx, by]) => { ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - 6, by - 4); ctx.lineTo(bx - 6, by + 4); ctx.moveTo(bx, by); ctx.lineTo(bx + 6, by - 4); ctx.lineTo(bx + 6, by + 4); ctx.fill(); });
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(4, -60, 2.4, 0, TAU); ctx.fill(); ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(4.8, -60, 1.2, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#2a1508"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(3, -56, 3, .2, Math.PI - .6); ctx.stroke();
+      ctx.restore();
+    }
+    function drawNPC(n, x) {
+      ctx.save(); ctx.translate(x, GY);
+      const bob = Math.sin(t * 2 + x) * 1.5;
+      ctx.fillStyle = "#0003"; ctx.beginPath(); ctx.ellipse(0, 0, 16, 4, 0, 0, TAU); ctx.fill();
+      ctx.translate(0, bob);
+      if (n.id === "sb") {
+        ctx.strokeStyle = "#e8d24a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -12); ctx.lineTo(-6, -3); ctx.moveTo(6, -12); ctx.lineTo(6, -3); ctx.stroke();
+        ctx.fillStyle = "#111"; ctx.fillRect(-10, -4, 8, 4); ctx.fillRect(2, -4, 8, 4);
+        ctx.fillStyle = "#8a5a2b"; ctx.fillRect(-15, -20, 30, 9); ctx.fillStyle = "#fff"; ctx.fillRect(-15, -24, 30, 5);
+        ctx.fillStyle = "#e3263b"; ctx.beginPath(); ctx.moveTo(-2, -24); ctx.lineTo(2, -24); ctx.lineTo(3, -16); ctx.lineTo(0, -13); ctx.lineTo(-3, -16); ctx.fill();
+        ctx.fillStyle = "#f6e04b"; ctx.fillRect(-16, -60, 32, 36);
+        ctx.fillStyle = "#c9b42f"; [[-10, -54], [9, -30], [-11, -34], [11, -50]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(a, b, 2.5, 0, TAU); ctx.fill(); });
+        eyes(0, -46, 30, 1);
+        ctx.strokeStyle = "#7a2a1a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -38, 6, .2, Math.PI - .2); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.fillRect(-3, -34, 3, 3); ctx.fillRect(1, -34, 3, 3);
+      } else if (n.id === "pat") {
+        ctx.fillStyle = "#ff9fb0"; ctx.beginPath();
+        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 11 : 28; ctx.lineTo(Math.cos(a) * r, -30 + Math.sin(a) * r * 1.1); }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#7ac943"; ctx.fillRect(-12, -22, 24, 9); ctx.fillStyle = "#b84dff"; [[-7, -18], [3, -16], [8, -20]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(a, b, 1.8, 0, TAU); ctx.fill(); });
+        eyes(0, -40, 22, 0);
+        ctx.strokeStyle = "#7a2a3a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -33, 4, .2, Math.PI - .2); ctx.stroke();
+      } else if (n.id === "sq") {
+        ctx.strokeStyle = "#8fb5b0"; ctx.lineWidth = 3; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * 5, -16); ctx.quadraticCurveTo(i * 9, -6, i * 7, 0); ctx.stroke(); }
+        ctx.fillStyle = "#8a5a2b"; ctx.fillRect(-9, -34, 18, 18);
+        ctx.fillStyle = "#8fb5b0"; ctx.beginPath(); ctx.ellipse(0, -48, 11, 15, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-3, -46); ctx.quadraticCurveTo(0, -30, 4, -32); ctx.lineTo(3, -46); ctx.fill();
+        ctx.fillStyle = "#fffbe0"; ctx.beginPath(); ctx.ellipse(-4, -50, 3.5, 4, 0, 0, TAU); ctx.ellipse(4, -50, 3.5, 4, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#8fb5b0"; ctx.fillRect(-8, -55, 16, 4);
+        ctx.fillStyle = "#a33"; ctx.beginPath(); ctx.arc(-4, -49, 1.3, 0, TAU); ctx.arc(4, -49, 1.3, 0, TAU); ctx.fill();
+      } else if (n.id === "kr") {
+        ctx.strokeStyle = "#d63a2a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -12); ctx.lineTo(-6, 0); ctx.moveTo(6, -12); ctx.lineTo(6, 0); ctx.stroke();
+        ctx.fillStyle = "#4a77c9"; ctx.fillRect(-14, -26, 28, 14);
+        ctx.fillStyle = "#d63a2a"; ctx.beginPath(); ctx.ellipse(0, -34, 16, 12, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(-24, -30, 8, 0, TAU); ctx.arc(24, -30, 8, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#d63a2a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-5, -44); ctx.lineTo(-6, -56); ctx.moveTo(5, -44); ctx.lineTo(6, -56); ctx.stroke();
+        eyes(0, -58, 34, 0);
+      } else if (n.id === "pl") {
+        ctx.strokeStyle = "#2f7a2f"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-2, -24); ctx.lineTo(-5, -31); ctx.moveTo(2, -24); ctx.lineTo(5, -31); ctx.stroke();
+        ctx.fillStyle = "#3fae3f"; ctx.beginPath(); ctx.ellipse(0, -13, 6, 12, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#f6e04b"; ctx.beginPath(); ctx.arc(0, -16, 3.5, 0, TAU); ctx.fill(); ctx.fillStyle = "#e3263b"; ctx.beginPath(); ctx.arc(0, -16, 1.6, 0, TAU); ctx.fill();
+      } else if (n.id === "sandy") {
+        ctx.fillStyle = "#f4f4f4"; ctx.fillRect(-9, -36, 18, 34); ctx.fillStyle = "#b08050"; ctx.fillRect(-7, -4, 6, 4); ctx.fillRect(1, -4, 6, 4);
+        ctx.fillStyle = "#b47a45"; ctx.beginPath(); ctx.arc(0, -46, 9, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.fillRect(-3, -42, 6, 3);
+        eyes(0, -48, 20, 0);
+        ctx.strokeStyle = "#cfefffcc"; ctx.lineWidth = 2; ctx.fillStyle = "#cfefff33"; ctx.beginPath(); ctx.arc(0, -46, 15, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ff5aa8"; ctx.beginPath(); ctx.arc(0, -62, 3, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    }
+    function buildings() {
+      // Сиджей's house
+      let x = 110; ctx.fillStyle = "#3fa06a"; ctx.fillRect(x - 45, GY - 70, 90, 70);
+      ctx.fillStyle = "#2b6e48"; ctx.beginPath(); ctx.moveTo(x - 55, GY - 70); ctx.lineTo(x, GY - 110); ctx.lineTo(x + 55, GY - 70); ctx.fill();
+      ctx.fillStyle = "#5a3b20"; ctx.fillRect(x - 12, GY - 40, 24, 40); ctx.fillStyle = "#f2c14e"; ctx.fillRect(x - 18, GY - 64, 36, 16);
+      ctx.fillStyle = "#1a1a1a"; ctx.font = "bold 12px Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText("CJ", x, GY - 51);
+      // pineapple
+      x = 330; ctx.fillStyle = "#3f9e3a"; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x + i * 10 - 8, GY - 100); ctx.lineTo(x + i * 16, GY - 150 + Math.abs(i) * 12); ctx.lineTo(x + i * 10 + 8, GY - 100); ctx.fill(); }
+      ctx.fillStyle = "#f0952b"; ctx.beginPath(); ctx.ellipse(x, GY - 52, 42, 56, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#c96f12"; ctx.lineWidth = 2; ctx.save(); ctx.beginPath(); ctx.ellipse(x, GY - 52, 42, 56, 0, 0, TAU); ctx.clip();
+      for (let i = -6; i <= 6; i++) { ctx.beginPath(); ctx.moveTo(x - 60 + i * 14, GY - 110); ctx.lineTo(x + 60 + i * 14, GY + 10); ctx.moveTo(x + 60 + i * 14, GY - 110); ctx.lineTo(x - 60 + i * 14, GY + 10); ctx.stroke(); }
+      ctx.restore();
+      ctx.fillStyle = "#7aa6c2"; ctx.beginPath(); ctx.arc(x, GY - 16, 13, Math.PI, TAU); ctx.fillRect(x - 13, GY - 16, 26, 16); ctx.fill();
+      ctx.fillStyle = "#9fd8ff"; ctx.beginPath(); ctx.arc(x - 18, GY - 62, 8, 0, TAU); ctx.arc(x + 16, GY - 46, 7, 0, TAU); ctx.fill();
+      // rock
+      x = 540; ctx.fillStyle = "#7a5236"; ctx.beginPath(); ctx.ellipse(x, GY, 52, 40, 0, Math.PI, TAU); ctx.fill();
+      ctx.strokeStyle = "#555"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, GY - 40); ctx.lineTo(x, GY - 58); ctx.moveTo(x - 9, GY - 55); ctx.lineTo(x + 9, GY - 55); ctx.stroke();
+      // squid-head house
+      x = 720; ctx.fillStyle = "#6f8fa0"; ctx.fillRect(x - 28, GY - 120, 56, 120);
+      ctx.fillStyle = "#58778a"; ctx.fillRect(x - 30, GY - 98, 60, 8); ctx.fillRect(x - 7, GY - 90, 14, 46);
+      ctx.fillStyle = "#9fd8ff"; ctx.fillRect(x - 22, GY - 86, 12, 14); ctx.fillRect(x + 10, GY - 86, 12, 14);
+      ctx.fillStyle = "#5a3b20"; ctx.fillRect(x - 10, GY - 30, 20, 30);
+      // Palace of Blocks
+      x = PALACE; const s = 24, cols = ["#e3263b", "#2a6fe0", "#f2c14e", "#9be15d"];
+      for (let r = 0; r < 7; r++) for (let c = 0; c < 6; c++) {
+        if (r < 2 && (c === 1 || c === 4)) continue;
+        if (r >= 5 && (c === 2 || c === 3)) continue;
+        block(x - 3 * s + c * s, GY - (r + 1) * s, s, cols[(r * 3 + c) % 2 ? 1 : 0]);
+      }
+      ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.arc(x, GY - 2 * s, s, Math.PI, TAU); ctx.fillRect(x - s, GY - 2 * s, 2 * s, 2 * s); ctx.fill();
+      [x - 3 * s + 8, x + 3 * s - 8].forEach((fx) => { ctx.strokeStyle = "#ddd"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, GY - 7 * s); ctx.lineTo(fx, GY - 7 * s - 26); ctx.stroke(); ctx.fillStyle = fx < x ? "#e3263b" : "#2a6fe0"; ctx.beginPath(); ctx.moveTo(fx, GY - 7 * s - 26); ctx.lineTo(fx + 16 + Math.sin(t * 4) * 2, GY - 7 * s - 20); ctx.lineTo(fx, GY - 7 * s - 14); ctx.fill(); });
+      tag("Дворец блоков", x, GY - 7 * s - 36, "#f2c14e");
+      const fy = Math.sin(t * 1.6) * 6;
+      shishel(x - 104, GY - 260 + fy, 22);
+      blossik(x + 50, GY - 290 - fy, 22);
+      // Krusty Krab
+      x = 1215; ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x - 62, GY - 70, 124, 70);
+      ctx.strokeStyle = "#5a3b20"; ctx.lineWidth = 3; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x - 62 + i * 31, GY - 70); ctx.lineTo(x - 62 + i * 31, GY); ctx.stroke(); }
+      ctx.fillStyle = "#9fd8ff"; ctx.beginPath(); ctx.arc(x - 34, GY - 38, 12, 0, TAU); ctx.arc(x + 34, GY - 38, 12, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#2a6fe0"; ctx.fillRect(x - 60, GY - 98, 120, 24); ctx.fillStyle = "#fff"; ctx.font = "bold 12px Arial Black, sans-serif"; ctx.textAlign = "center"; ctx.fillText("КРАСТИ КРАБС", x, GY - 81);
+      // Chum Bucket
+      x = 1395; ctx.fillStyle = "#8d96a3"; ctx.beginPath(); ctx.moveTo(x - 40, GY - 90); ctx.lineTo(x + 40, GY - 90); ctx.lineTo(x + 30, GY); ctx.lineTo(x - 30, GY); ctx.fill();
+      ctx.strokeStyle = "#5c6470"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, GY - 90, 40, Math.PI, TAU); ctx.stroke();
+      ctx.fillStyle = "#1a1a1a"; ctx.font = "bold 10px Arial Black, sans-serif"; ctx.fillText("ЧАМ БАКЕТ", x, GY - 54);
+      // Sandy's dome
+      x = 1565; ctx.fillStyle = "#cfefff33"; ctx.strokeStyle = "#cfefffaa"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, GY, 64, Math.PI, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#6b4226"; ctx.fillRect(x + 12, GY - 50, 8, 50); ctx.fillStyle = "#3f9e3a"; ctx.beginPath(); ctx.arc(x + 16, GY - 52, 20, 0, TAU); ctx.fill();
+    }
+    function near() {
+      if (Math.abs(cj.x - PALACE) < 70) return { palace: true };
+      let best = null, bd = 60;
+      NPCS.forEach((n) => { const d = Math.abs(n.x - cj.x); if (d < bd) { bd = d; best = n; } });
+      return best ? { npc: best } : null;
+    }
+    function drawTown(dt) {
+      let mv = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + cj.hold;
+      if (!mv && cj.target != null) { const d = cj.target - cj.x; if (Math.abs(d) < 4) cj.target = null; else mv = Math.sign(d); }
+      if (!dlg.hidden) mv = 0;
+      if (mv) { cj.dir = Math.sign(mv); cj.x = clamp(cj.x + Math.sign(mv) * 150 * dt, 30, WORLD - 30); cj.ph += dt * 12; } else cj.ph = 0;
+      const cam = clamp(cj.x - W / 2, 0, WORLD - W);
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#3aa0e0"); g.addColorStop(1, "#155a9c"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // flower-shaped clouds in the water "sky"
+      for (let i = 0; i < 9; i++) {
+        const fx = ((i * 230 - cam * .3) % 1100 + 1100) % 1100 - 120, fy = 40 + (i * 67) % 150;
+        ctx.fillStyle = ["#9fe0ff55", "#c9f5a055", "#ffd0f055"][i % 3];
+        for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; ctx.beginPath(); ctx.arc(fx + Math.cos(a) * 14, fy + Math.sin(a) * 14, 11, 0, TAU); ctx.fill(); }
+      }
+      ctx.save(); ctx.translate(-cam, 0);
+      ctx.fillStyle = "#e8d29a"; ctx.fillRect(cam - 10, GY, W + 20, H - GY);
+      ctx.fillStyle = "#d4bb7d"; for (let i = 0; i < 80; i++) ctx.fillRect((i * 97) % WORLD, GY + 8 + (i * 37) % 70, 3, 2);
+      ctx.fillStyle = "#e9d8a6"; ctx.fillRect(0, GY + 10, WORLD, 20); // road
+      buildings();
+      NPCS.forEach((n) => drawNPC(n, n.x));
+      drawCJ(cj.x, GY + 2, cj.dir, cj.ph);
+      const nb = near();
+      if (nb && dlg.hidden) tag(nb.palace ? "Нажми «Испытание»" : nb.npc.name, nb.palace ? PALACE : nb.npc.x, GY - (nb.palace ? 0 : 76) + (nb.palace ? -190 : 0), "#fff");
+      ctx.restore();
+      BUB.forEach((b) => { b.y -= b.s * dt; if (b.y < -10) { b.y = H + 10; b.x = rand(0, W); } ctx.strokeStyle = "#ffffff88"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x + Math.sin(t + b.r) * 4, b.y, b.r, 0, TAU); ctx.stroke(); });
+      ctx.fillStyle = "#0008"; ctx.fillRect(8, 8, 150, 22); ctx.fillStyle = "#f2c14e"; ctx.font = "800 12px Manrope, sans-serif"; ctx.textAlign = "left"; ctx.fillText(`Бикини Боттом · Исп. ${S.lvl}`, 14, 23);
+      act.textContent = nb ? (nb.palace ? "Испытание" : "Говорить") : "…";
+      act.disabled = !nb;
+    }
+
+    /* ----- dialogue ----- */
+    let queue = [], after = null;
+    function say(lines, done) { queue = lines.slice(); after = done || null; showLine(); }
+    function showLine() {
+      if (!queue.length) { dlg.hidden = true; const f = after; after = null; f && f(); return; }
+      const [w, s] = queue.shift(); who.textContent = w; who.style.color = COL[w] || "#fff"; txt.textContent = s; dlg.hidden = false; beep(600, .03, "sine", .04);
+    }
+    next.addEventListener("click", showLine);
+    function talk() {
+      const nb = near(); if (!nb || !dlg.hidden) return;
+      if (nb.palace) return trialIntro();
+      const n = nb.npc, i = S.talk[n.id] || 0;
+      const lines = [[n.name, n.lines[i % n.lines.length]]];
+      S.talk[n.id] = i + 1;
+      if (n.coins && S.krabs < S.lvl) { S.krabs = S.lvl; addCoins(10); lines.push(["Мистер Крабс", "Держи 10 монет на удачу. Только не трать всё сразу!"]); }
+      save(); say(lines);
+    }
+
+    /* ----- trials: the block puzzle ----- */
+    const goal = () => 2 + S.lvl * 2;
+    function trialIntro() {
+      const L = S.lvl, gl = goal();
+      const intro = L === 1
+        ? [["Шишель", "Стой! Я — Шишель, красная линия из блоков. Мы с Блоссиком правим этим миром."],
+           ["БлокБластоБлоссик", "А я — БлокБластоБлоссик: три синих блока в ряд и один сбоку. Хочешь жить спокойно — пройди испытание."],
+           ["Сиджей", "Ладно. Новая причёска, новый город… и опять какие-то правители."]]
+        : [[L % 2 ? "Шишель" : "БлокБластоБлоссик", ["Снова ты, Сиджей? Посмотрим, как справишься теперь.", "Мы сделали поле сложнее. Блоки правят!", "Твои хвостики тебя не спасут!"][L % 3]]];
+      intro.push(["БлокБластоБлоссик", `Испытание ${L}: сожги ${gl} линий. Если фигуры перестанут помещаться — проиграешь.`]);
+      say(intro, startPuzzle);
+    }
+    const SHAPES = [
+      { c: [[0, 0]], col: "#f2c14e" },
+      { c: [[0, 0], [1, 0]], col: "#9be15d" }, { c: [[0, 0], [0, 1]], col: "#9be15d" },
+      { c: [[0, 0], [1, 0], [2, 0]], col: "#ff8a1f" }, { c: [[0, 0], [0, 1], [0, 2]], col: "#ff8a1f" },
+      { c: [[0, 0], [1, 0], [0, 1], [1, 1]], col: "#b84dff" },
+      { c: [[0, 0], [1, 0], [2, 0], [1, 1]], col: "#5ce1e6" },
+      { c: [[1, 0], [2, 0], [0, 1], [1, 1]], col: "#9be15d" },
+      { c: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]], col: "#f2c14e" },
+      // Шишель pieces (red line of four)
+      { c: [[0, 0], [1, 0], [2, 0], [3, 0]], col: "#e3263b", who: "sh" }, { c: [[0, 0], [0, 1], [0, 2], [0, 3]], col: "#e3263b", who: "sh" },
+      // БлокБластоБлоссик pieces (three in a row + one at the side)
+      { c: [[0, 0], [0, 1], [0, 2], [1, 2]], col: "#2a6fe0", who: "bl" }, { c: [[1, 0], [1, 1], [1, 2], [0, 2]], col: "#2a6fe0", who: "bl" },
+      { c: [[0, 0], [1, 0], [2, 0], [0, 1]], col: "#2a6fe0", who: "bl" }, { c: [[0, 0], [1, 0], [2, 0], [2, 1]], col: "#2a6fe0", who: "bl" },
+    ];
+    const N = 8, CS = 36, BX = 36, BY = 64, TY = 448;
+    function pick() {
+      const r = Math.random();
+      const pool = r < .18 ? SHAPES.filter((s) => s.who === "sh") : r < .4 ? SHAPES.filter((s) => s.who === "bl") : SHAPES.filter((s) => !s.who);
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    const fits = (sh, c0, r0) => sh.c.every(([c, r]) => { const x = c0 + c, y = r0 + r; return x >= 0 && y >= 0 && x < N && y < N && !P.board[y][x]; });
+    const fitsAny = (sh) => { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (fits(sh, c, r)) return true; return false; };
+    function refill() {
+      for (let k = 0; k < 25; k++) { P.tray = [pick(), pick(), pick()]; if (P.tray.some(fitsAny)) break; }
+    }
+    function startPuzzle() {
+      mode = "puzzle"; townPads.hidden = true; puzPads.hidden = false;
+      P = { board: Array.from({ length: N }, () => Array(N).fill(null)), tray: [], lines: 0, goal: goal(), drag: null, fx: [], over: false };
+      // some trials start with junk blocks on the field
+      const junk = Math.min(S.lvl - 1, 6) * 3;
+      for (let i = 0; i < junk; i++) { const r = Math.floor(rand(3, N)), c = Math.floor(rand(0, N)); P.board[r][c] = "#4a5568"; }
+      for (let r = 0; r < N; r++) if (P.board[r].every(Boolean)) P.board[r][0] = null;
+      refill(); hud();
+    }
+    function hud() { $("#blGoal").textContent = mode === "puzzle" ? `${P.lines}/${P.goal}` : `${S.lvl}`; $("#blGoalL").textContent = mode === "puzzle" ? "Линии" : "Испыт."; }
+    function trayRect(i) { return { x: 20 + i * 110, y: TY - 50, w: 100, h: 100 }; }
+    function shapeSize(sh) { return { w: Math.max(...sh.c.map((p) => p[0])) + 1, h: Math.max(...sh.c.map((p) => p[1])) + 1 }; }
+    function dragCell() {
+      const d = P.drag, sh = P.tray[d.i], { w, h } = shapeSize(sh);
+      const left = d.x - w * CS / 2, top = d.y - 80 - h * CS / 2;
+      return { c: Math.round((left - BX) / CS), r: Math.round((top - BY) / CS), left, top };
+    }
+    function place() {
+      const d = P.drag, sh = P.tray[d.i], { c, r } = dragCell();
+      if (!fits(sh, c, r)) { beep(180, .06, "sawtooth", .03); return; }
+      sh.c.forEach(([x, y]) => (P.board[r + y][c + x] = sh.col));
+      P.tray[d.i] = null; beep(330, .05, "triangle", .1);
+      const rows = [], cols = [];
+      for (let i = 0; i < N; i++) { if (P.board[i].every(Boolean)) rows.push(i); if (P.board.every((row) => row[i])) cols.push(i); }
+      const cleared = rows.length + cols.length;
+      rows.forEach((y) => { for (let x = 0; x < N; x++) P.fx.push({ x, y, col: P.board[y][x], t: .5 }); });
+      cols.forEach((x) => { for (let y = 0; y < N; y++) P.fx.push({ x, y, col: P.board[y][x], t: .5 }); });
+      rows.forEach((y) => { for (let x = 0; x < N; x++) P.board[y][x] = null; });
+      cols.forEach((x) => { for (let y = 0; y < N; y++) P.board[y][x] = null; });
+      if (cleared) { P.lines += cleared; beep(660, .08); setTimeout(() => beep(880 + cleared * 80, .12), 80); if (cleared >= 2) toast(cleared >= 3 ? "БЛАСТ!" : "КОМБО!"); }
+      if (P.tray.every((s) => !s)) refill();
+      hud();
+      if (P.lines >= P.goal) return finish(true);
+      if (!P.tray.some((s) => s && fitsAny(s))) finish(false);
+    }
+    function finish(win) {
+      P.over = true;
+      setTimeout(() => {
+        if (win) {
+          const L = S.lvl, reward = 10 + L * 5; addCoins(reward); S.lvl++; save(); submit("blasik", L);
+          const lines = L === 5
+            ? [["Шишель", "Пять испытаний… Такого ещё не было."], ["БлокБластоБлоссик", "Объявляем Сиджей Блок-принцессой Бикини Боттома! Но править мы всё равно будем сами."]]
+            : [["Шишель", ["Хм. Линии исчезли. Ты не так проста, Сиджей.", "Ладно, ладно. Неплохо.", "Ты сожгла мою родню! …Но по правилам."][L % 3]],
+               ["БлокБластоБлоссик", `Держи ${reward} монет. Приходи на испытание ${L + 1} — оно будет сложнее!`]];
+          say(lines, toTown);
+        } else {
+          say([["БлокБластоБлоссик", "Фигуры больше не помещаются! Блоки снова правят миром."], ["Сиджей", "Ничего. Вернусь — и попробую ещё раз."]], toTown);
+        }
+      }, 450);
+    }
+    function toTown() { mode = "town"; townPads.hidden = false; puzPads.hidden = true; cj.x = PALACE + 70; cj.dir = -1; hud(); }
+    function drawPiece(sh, x, y, s, alpha = 1) {
+      ctx.globalAlpha = alpha;
+      sh.c.forEach(([c, r]) => block(x + c * s, y + r * s, s, sh.col));
+      if (sh.who) { const [c, r] = sh.c[0]; eyes(x + c * s + s / 2, y + r * s + s * .45, s, 0); }
+      ctx.globalAlpha = 1;
+    }
+    function drawPuzzle(dt) {
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1b4f8a"); g.addColorStop(1, "#0d2f57"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const fy = Math.sin(t * 2) * 3;
+      shishel(8, 18 + fy, 12, false); blossik(316, 8 - fy, 12, false);
+      ctx.fillStyle = "#fff"; ctx.font = "800 13px Manrope, sans-serif"; ctx.textAlign = "center"; ctx.fillText(`Испытание ${S.lvl} · сожги ${P.goal} линий`, 180, 40);
+      ctx.fillStyle = "#0a2240"; ctx.fillRect(BX - 6, BY - 6, N * CS + 12, N * CS + 12);
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+        const v = P.board[r][c];
+        if (v) block(BX + c * CS + 1, BY + r * CS + 1, CS - 2, v); else { ctx.fillStyle = "#12315a"; ctx.fillRect(BX + c * CS + 1, BY + r * CS + 1, CS - 2, CS - 2); }
+      }
+      if (P.drag && P.tray[P.drag.i]) {
+        const { c, r } = dragCell(), sh = P.tray[P.drag.i];
+        if (fits(sh, c, r)) drawPiece(sh, BX + c * CS + 1, BY + r * CS + 1, CS, .35);
+      }
+      P.fx = P.fx.filter((f) => (f.t -= dt) > 0);
+      P.fx.forEach((f) => { const k = f.t / .5, s = CS * k; ctx.globalAlpha = k; block(BX + f.x * CS + (CS - s) / 2, BY + f.y * CS + (CS - s) / 2 - (1 - k) * 20, s, f.col); ctx.globalAlpha = 1; });
+      // tray
+      P.tray.forEach((sh, i) => {
+        const R = trayRect(i); ctx.fillStyle = "#0a2240aa"; ctx.fillRect(R.x, R.y, R.w, R.h);
+        if (!sh || (P.drag && P.drag.i === i)) return;
+        const { w, h } = shapeSize(sh), s = Math.min(20, 84 / Math.max(w, h));
+        const ok = fitsAny(sh);
+        drawPiece(sh, R.x + (R.w - w * s) / 2, R.y + (R.h - h * s) / 2, s, ok ? 1 : .35);
+      });
+      if (P.drag && P.tray[P.drag.i]) { const { left, top } = dragCell(); drawPiece(P.tray[P.drag.i], left, top, CS - 2); }
+    }
+
+    /* ----- input ----- */
+    cv.addEventListener("pointerdown", (e) => {
+      const p = pt(cv, e, W);
+      if (mode === "town") { if (dlg.hidden) cj.target = clamp(p.x + clamp(cj.x - W / 2, 0, WORLD - W), 30, WORLD - 30); return; }
+      if (!P || P.over || !dlg.hidden) return;
+      for (let i = 0; i < 3; i++) { const R = trayRect(i); if (P.tray[i] && p.x > R.x && p.x < R.x + R.w && p.y > R.y - 10 && p.y < R.y + R.h + 10) { P.drag = { i, x: p.x, y: p.y }; cv.setPointerCapture(e.pointerId); beep(500, .02); } }
+    });
+    cv.addEventListener("pointermove", (e) => { if (P && P.drag) { const p = pt(cv, e, W); P.drag.x = p.x; P.drag.y = p.y; } });
+    cv.addEventListener("pointerup", () => { if (P && P.drag) { place(); P.drag = null; } });
+    cv.addEventListener("pointercancel", () => { if (P) P.drag = null; });
+    const hold = (el, d) => {
+      el.addEventListener("pointerdown", (e) => { e.preventDefault(); cj.hold = d; cj.target = null; });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => el.addEventListener(ev, () => { if (cj.hold === d) cj.hold = 0; }));
+    };
+    hold($("#blL"), -1); hold($("#blR"), 1);
+    act.addEventListener("click", talk);
+    $("#blQuit").addEventListener("click", () => { if (mode === "puzzle" && dlg.hidden) say([["Шишель", "Сбежала? Ха! Возвращайся, когда будешь готова."]], toTown); });
+    document.addEventListener("keydown", (e) => {
+      if (!active) return;
+      if (e.key === "ArrowLeft") keys.l = true; else if (e.key === "ArrowRight") keys.r = true;
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!dlg.hidden) showLine(); else if (mode === "town") talk(); }
+      else return;
+      if (e.key.startsWith("Arrow")) { e.preventDefault(); cj.target = null; }
+    });
+    document.addEventListener("keyup", (e) => { if (e.key === "ArrowLeft") keys.l = false; if (e.key === "ArrowRight") keys.r = false; });
+
+    function step(dt) { t += dt; if (mode === "town") drawTown(dt); else drawPuzzle(dt); }
+    return {
+      open() {
+        ctx = setup(cv, W, H); active = true; mode = "town"; townPads.hidden = false; puzPads.hidden = true; dlg.hidden = true; cj.hold = 0; keys = { l: false, r: false }; hud();
+        stop = loop(step);
+        if (!S.intro) {
+          S.intro = true; save();
+          say([["Сиджей", "Я Сиджей. Новая причёска, новый дом — я теперь живу в Бикини Боттом."],
+               ["Сиджей", "Говорят, этим миром правят двое: Шишель — красная линия из блоков, и БлокБластоБлоссик — три синих блока и один сбоку."],
+               ["Сиджей", "Их Дворец блоков в центре города. Сначала поболтаю с соседями."]]);
+        }
+      },
+      close() { active = false; stop && stop(); dlg.hidden = true; queue = []; },
+    };
   })();
 
   /* ---------- Navigation ---------- */
