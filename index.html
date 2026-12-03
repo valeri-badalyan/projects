@@ -1154,6 +1154,11 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .rv-sw { width: 28px; height: 28px; border-radius: 8px; border: 2px solid rgba(255,255,255,.25); cursor: pointer; } .rv-sw[aria-pressed="true"] { box-shadow: 0 0 0 3px #00b06b; }
 .rv-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .rv-opts small { display: block; font-size: 10px; color: var(--muted); }
 .rv-msg { margin: 0; text-align: center; font-weight: 800; color: #ff9a9a; min-height: 1.2em; }
+.rv-photo { display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 14px; background: var(--panel); }
+.rv-photo img, .rv-ph0 { flex: none; width: 76px; height: 76px; border-radius: 14px; object-fit: cover; border: 3px solid #00b06b; display: grid; place-items: center; font-size: 36px; background: var(--bg); }
+.rv-photo > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; } .rv-photo small { color: var(--muted); font-size: 11px; }
+.rv-up { margin: 0; cursor: pointer; text-align: center; }
+.rv-crop { display: grid; gap: 6px; } .rv-crop label { display: grid; grid-template-columns: 90px 1fr; align-items: center; font-size: 12px; font-weight: 800; color: var(--muted); } .rv-crop input { accent-color: #00b06b; }
 .rv-stage { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 72vh; border-radius: 14px; overflow: hidden; background: #8fd0ff; touch-action: none; user-select: none; -webkit-user-select: none; }
 .rv-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .rv-info { position: absolute; left: 8px; top: 8px; right: 70px; padding: 6px 10px; border-radius: 10px; background: rgba(0,0,0,.45); color: #fff; font-weight: 800; font-size: 12px; pointer-events: none; }
@@ -17156,6 +17161,22 @@ requestAnimationFrame(loop);<\/script></body></html>`;
       if (p === "bolt") return `<path d="M${x + 4} ${y - 14} L${x - 8} ${y + 2} L${x} ${y + 2} L${x - 4} ${y + 16} L${x + 9} ${y - 2} L${x + 1} ${y - 2}Z" fill="#5ce1e6"/>`;
       return "";
     }
+    // «Моё лицо»: a photo cropped to a square and kept only in this browser's storage
+    let facePhoto = store.get("rvFace", "") || "", photoImg = null, crop = { z: 1.3, x: 0, y: 0 };
+    function cropPhoto() {
+      if (!photoImg) return;
+      const c = document.createElement("canvas"); c.width = c.height = 160; const g = c.getContext("2d");
+      const side = Math.min(photoImg.width, photoImg.height) / crop.z, cx = photoImg.width / 2 + (crop.x / 100) * photoImg.width * 0.5, cy = photoImg.height / 2 + (crop.y / 100) * photoImg.height * 0.5;
+      g.drawImage(photoImg, cx - side / 2, cy - side / 2, side, side, 0, 0, 160, 160);
+      facePhoto = c.toDataURL("image/jpeg", 0.85); av.photo = true; store.set("rvFace", facePhoto); save();
+    }
+    function loadPhoto(file) {
+      if (!file || !/^image\//.test(file.type)) return;
+      const r = new FileReader();
+      r.onload = () => { const img = new Image(); img.onload = () => { photoImg = img; crop = { z: 1.3, x: 0, y: 0 }; cropPhoto(); render(); Hero.say("rov3", "good", "Теперь аватар с твоим лицом!"); }; img.src = r.result; };
+      r.readAsDataURL(file);
+    }
+    const usePhoto = (a) => !!(a.photo && facePhoto);
     function avatarSVG(a, size) {
       a = a || av;
       return `<svg viewBox="-10 -10 220 270" width="${size || 160}" height="${(size || 160) * 1.23}" aria-label="Аватар RoV3">
@@ -17164,7 +17185,7 @@ requestAnimationFrame(loop);<\/script></body></html>`;
         <rect x="34" y="100" width="30" height="74" rx="5" fill="${a.arms}" stroke="#000" stroke-opacity=".25"/><rect x="136" y="100" width="30" height="74" rx="5" fill="${a.arms}" stroke="#000" stroke-opacity=".25"/>
         <rect x="66" y="96" width="68" height="96" rx="6" fill="${a.torso}" stroke="#000" stroke-opacity=".25"/>${printSVG(a.shirt, 100, 138)}
         <rect x="86" y="84" width="28" height="14" fill="${a.head}"/>
-        <rect x="70" y="26" width="60" height="62" rx="16" fill="${a.head}" stroke="#000" stroke-opacity=".25"/>${faceSVG(a.face, 100, 58, 1.2)}
+        <rect x="70" y="26" width="60" height="62" rx="16" fill="${a.head}" stroke="#000" stroke-opacity=".25"/>${usePhoto(a) ? (() => { const id = "rvfc" + Math.random().toString(36).slice(2, 8); return `<clipPath id="${id}"><rect x="73" y="29" width="54" height="56" rx="13"/></clipPath><image href="${facePhoto}" x="73" y="29" width="54" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`; })() : faceSVG(a.face, 100, 58, 1.2)}
         ${hatSVG(a.hat)}
       </svg>`;
     }
@@ -17193,7 +17214,10 @@ requestAnimationFrame(loop);<\/script></body></html>`;
     function makeAvatar() {
       const g = new THREE.Group(), box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; return b; };
       const L = (c) => new THREE.MeshLambertMaterial({ color: c });
-      const head = L(av.head), front = new THREE.MeshLambertMaterial({ map: faceTex() });
+      let fmap;
+      if (usePhoto(av)) { const img = new Image(); fmap = new THREE.Texture(img); img.onload = () => { fmap.needsUpdate = true; }; img.src = facePhoto; }
+      else fmap = faceTex();
+      const head = L(av.head), front = new THREE.MeshLambertMaterial({ map: fmap });
       const headM = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), [head, head, head, head, front, head]); headM.position.set(0, 2.45, 0); headM.castShadow = true; g.add(headM);
       const tor = L(av.torso), tf = new THREE.MeshLambertMaterial({ map: shirtTex() });
       const torso = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.55), [tor, tor, tor, tor, tf, tor]); torso.position.set(0, 1.45, 0); torso.castShadow = true; g.add(torso);
@@ -17497,8 +17521,17 @@ requestAnimationFrame(loop);<\/script></body></html>`;
       } else {
         const sw = (part) => PAL.map((c) => `<button type="button" class="rv-sw" style="background:${c}" data-col="${part}" data-c="${c}" aria-pressed="${av[part] === c}" aria-label="${c}"></button>`).join("");
         $("#rvAvatar").innerHTML = `<div class="rv-prev">${avatarSVG(av, 150)}</div>
+          <h3 class="rv-h">📷 Моё лицо</h3>
+          <div class="rv-photo">
+            ${facePhoto ? `<img src="${facePhoto}" alt="Твоё лицо">` : `<span class="rv-ph0">🙂</span>`}
+            <div><label class="btn rv-up">📷 ${facePhoto ? "Другое фото" : "Загрузить фото лица"}<input type="file" id="rvPhoto" accept="image/*" hidden></label>
+            ${facePhoto ? `<div class="rv-opts"><button type="button" data-ph="on" aria-pressed="${!!av.photo}">С фото</button><button type="button" data-ph="off" aria-pressed="${!av.photo}">Без фото</button></div>` : ""}
+            <small>Фото хранится только на этом устройстве и никуда не отправляется.</small></div>
+          </div>
+          ${photoImg ? `<div class="rv-crop"><label>🔍 Масштаб <input type="range" data-crop="z" min="100" max="300" value="${crop.z * 100}"></label><label>↔️ Сдвиг <input type="range" data-crop="x" min="-60" max="60" value="${crop.x}"></label><label>↕️ Сдвиг <input type="range" data-crop="y" min="-60" max="60" value="${crop.y}"></label></div>` : ""}
+          ${facePhoto ? `<button type="button" class="btn ghost" data-ph="del">🗑 Удалить фото</button>` : ""}
           <h3 class="rv-h">🎨 Цвета</h3>${[["head", "Голова"], ["torso", "Футболка"], ["arms", "Руки"], ["legs", "Ноги"]].map(([k, n]) => `<div class="rv-row"><small>${n}</small><div class="rv-pal">${sw(k)}</div></div>`).join("")}
-          <h3 class="rv-h">🙂 Лицо</h3><div class="rv-opts">${Object.entries(FACES).map(([k, n]) => `<button type="button" data-face="${k}" aria-pressed="${av.face === k}">${n}</button>`).join("")}</div>
+          <h3 class="rv-h">🙂 Лицо${usePhoto(av) ? " (когда без фото)" : ""}</h3><div class="rv-opts">${Object.entries(FACES).map(([k, n]) => `<button type="button" data-face="${k}" aria-pressed="${av.face === k}">${n}</button>`).join("")}</div>
           <h3 class="rv-h">👕 Принт</h3><div class="rv-opts">${Object.entries(SHIRTS).map(([k, n]) => `<button type="button" data-shirt="${k}" aria-pressed="${av.shirt === k}">${n}</button>`).join("")}</div>
           <h3 class="rv-h">🎩 Магазин шапок</h3><div class="rv-opts">${Object.entries(HATS).map(([k, [n, pr]]) => `<button type="button" data-hat="${k}" aria-pressed="${av.hat === k}">${n}<small>${owned.includes(k) ? (av.hat === k ? "надето" : "есть") : `🪙 ${pr}`}</small></button>`).join("")}</div>
           <p class="rv-msg" id="rvAvMsg"></p>`;
@@ -17510,6 +17543,9 @@ requestAnimationFrame(loop);<\/script></body></html>`;
       if (d.play) return play(d.play);
       if (d.col) { av[d.col] = d.c; save(); return render(); }
       if (d.face) { av.face = d.face; save(); return render(); }
+      if (d.ph === "on") { av.photo = true; save(); return render(); }
+      if (d.ph === "off") { av.photo = false; save(); return render(); }
+      if (d.ph === "del") { facePhoto = ""; photoImg = null; av.photo = false; store.set("rvFace", ""); save(); return render(); }
       if (d.shirt) { av.shirt = d.shirt; save(); return render(); }
       if (d.hat) {
         const [, pr] = HATS[d.hat];
@@ -17519,6 +17555,8 @@ requestAnimationFrame(loop);<\/script></body></html>`;
       if (d.rv === "exit" || d.rv === "home") { view = "home"; if (raf) cancelAnimationFrame(raf); raf = 0; return render(); }
       if (d.rv === "again" && R) return play(R.id);
     });
+    $("#rvWrap").addEventListener("change", (e) => { if (e.target.id === "rvPhoto") loadPhoto(e.target.files && e.target.files[0]); });
+    $("#rvWrap").addEventListener("input", (e) => { const k = e.target.dataset && e.target.dataset.crop; if (!k) return; crop[k] = +e.target.value / (k === "z" ? 100 : 1); cropPhoto(); const p = $("#rvAvatar .rv-prev"); if (p) p.innerHTML = avatarSVG(av, 150); const im = $("#rvAvatar .rv-photo img"); if (im) im.src = facePhoto; });
     // controls
     const jEl = $("#rvJoy"), knob = jEl.querySelector("i");
     function joyMove(e) { const r = jEl.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2 - 10), y = (e.clientY - r.top - r.height / 2) / (r.height / 2 - 10); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } if (m < 0.12) { x = 0; y = 0; } joy.x = x; joy.y = y; knob.style.transform = `translate(${x * 34}px, ${y * 34}px)`; }
