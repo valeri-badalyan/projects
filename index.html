@@ -828,6 +828,16 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .dc-tile.rare small { color: #ffe1a0; }
 .dc-tile.pk { background: linear-gradient(135deg, #5a0a4a, #14061a 70%); border-color: #ff4fd8; }
 .dc-tile.pk small { color: #ffc6f2; }
+.dc-tile.set { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 10px; background: linear-gradient(135deg, #0a3a4a, #06141a 70%); border-color: #2fd0ff; }
+.dc-tile.set small { color: #bfefff; }
+.dc-set { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.dc-set > small { color: var(--muted); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.dc-set input, .dc-set select { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: 700 14px Manrope, sans-serif; }
+.dc-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.dc-seg button { padding: 8px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: 800 12px Manrope, sans-serif; cursor: pointer; }
+.dc-seg button[aria-pressed="true"] { background: #2fd0ff; color: #06141a; border-color: transparent; }
+.dc-set .dc-cols { margin: 0; }
+.dc-danger { background: #5a1020 !important; color: #fff !important; }
 .dc-ev { border-left: 4px solid var(--rc, #ffb020); }
 .dc-ev.off { opacity: .62; }
 .dc-rar { display: inline-block; align-self: flex-start; padding: 1px 8px; border-radius: 99px; font-size: 10px; font-weight: 900; color: #111; background: var(--rc, #ffb020); }
@@ -3080,7 +3090,7 @@ div.sc-pl { cursor: default; }
       <button class="btn" type="button" id="dcResume" hidden>▶ Продолжить матч</button>
       <div id="dcView"></div>
     </div>
-    <p class="hint">Джойстик — бежать (жёлтый круг — твой игрок, он переключается сам). ⚽ Удар — только на половине соперника; джойстик вверх/вниз — в дальний/ближний угол. 🦵 Выбить — длинный удар, только на своей половине. ➡️ Пас — партнёру по направлению джойстика. ⚡ Вразрез — пас на ход в свободную зону. 🌀 Финт — защитники проваливаются. Без мяча: 🦶 Отбор — игрок очень быстро бежит на соперника и подкатом забирает мяч; Подкат, Смена игрока, Рывок. Матч — 2 тайма по 2,5 минуты. Компьютер: WASD/стрелки, пробел — удар/выбить/отбор, Z — пас, X — вразрез, C — финт.</p>
+    <p class="hint">Джойстик — бежать (жёлтый круг — твой игрок, он переключается сам). ⚽ Удар — только на половине соперника; джойстик вверх/вниз — в дальний/ближний угол. 🦵 Выбить — длинный удар, только на своей половине. ➡️ Пас — партнёру по направлению джойстика. ⚡ Вразрез — пас на ход в свободную зону. 🌀 Финт — защитники проваливаются. Без мяча: 🦶 Отбор — игрок очень быстро бежит на соперника и подкатом забирает мяч; Подкат, Смена игрока, Рывок. Матч — 2 тайма по 2,5 минуты (длину можно поменять в ⚙️ AuthOuth). Компьютер: WASD/стрелки, пробел — удар/выбить/отбор, Z — пас, X — вразрез, C — финт.</p>
   </section>
 
   <!-- ===== MORGER ===== -->
@@ -12082,7 +12092,7 @@ div.sc-pl { cursor: default; }
   const Doccer = (() => {
     const cv = $("#dcCanvas"), ctx = cv.getContext("2d");
     // Pitch in metres: x along the length (0..105), y across (0 = far touchline, 68 = near touchline), z up.
-    const L = 105, WD = 68, GH = 2.44, G0 = 34 - 3.66, G1 = 34 + 3.66, CAMH = 30, BACK = 30, HALF = 150;
+    const L = 105, WD = 68, GH = 2.44, G0 = 34 - 3.66, G1 = 34 + 3.66, CAMH = 30, BACK = 30; let HALF = 150; // HALF changes with the match length in AuthOuth
     const kit = (sh, pa, so, gk, st) => ({ sh, pa, so, gk, st: st || null });
     const TEAMS = [
       { id: "V3", n: "V3 Звёзды", fl: "⭐", f: "145", k: kit("#7b4dff", "#1d1240", "#7b4dff", "#ffd84d"), alt: kit("#ffffff", "#7b4dff", "#ffffff", "#ffd84d"),
@@ -12143,7 +12153,10 @@ div.sc-pl { cursor: default; }
     const FORMS = {
       "433": [[4, 34], [18, 10], [16, 26], [16, 42], [18, 58], [32, 18], [30, 34], [32, 50], [44, 12], [46, 34], [44, 56]],
       "145": [[4, 34], [16, 34], [30, 10], [28, 26], [28, 42], [30, 58], [44, 8], [46, 22], [47, 34], [46, 46], [44, 60]],
+      "442": [[4, 34], [17, 10], [15, 26], [15, 42], [17, 58], [31, 10], [29, 26], [29, 42], [31, 58], [45, 24], [45, 44]],
+      "352": [[4, 34], [16, 18], [15, 34], [16, 50], [31, 6], [29, 22], [28, 34], [29, 46], [31, 62], [45, 24], [45, 44]],
     };
+    const FPOS = { "433": "ВРТ ЗАЩ ЗАЩ ЗАЩ ЗАЩ ПЗ ПЗ ПЗ НАП НАП НАП", "145": "ВРТ ЗАЩ ПЗ ПЗ ПЗ ПЗ НАП НАП НАП НАП НАП", "442": "ВРТ ЗАЩ ЗАЩ ЗАЩ ЗАЩ ПЗ ПЗ ПЗ ПЗ НАП НАП", "352": "ВРТ ЗАЩ ЗАЩ ЗАЩ ПЗ ПЗ ПЗ ПЗ ПЗ НАП НАП" };
     const DIFF = [{ tackle: 0.7, think: 1.4, spd: 0.88 }, { tackle: 1.2, think: 1, spd: 0.96 }, { tackle: 1.9, think: 0.7, spd: 1.04 }];
     const SKIN = ["#f1c7a3", "#e0ac84", "#c68a5e", "#8d5a3b", "#5e3a24"], HAIR = ["#1b1208", "#3a2412", "#6b4a22", "#111111", "#c9a25a"];
     const CROWD = ["#e3263a", "#ffd84d", "#ffffff", "#2f6fd6", "#1d1d1d", "#ff8c1a", "#7b4dff", "#75c3ec"];
@@ -12168,7 +12181,7 @@ div.sc-pl { cursor: default; }
     function cdist(a, b) { const A = hex(a), B = hex(b); return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]); }
 
     // ---------- sound ----------
-    function tone(f, d, type, vol, f2) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime; o.type = type || "sine"; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d); g.gain.setValueAtTime(vol || 0.05, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); o.connect(g); g.connect(AC.destination); o.start(); o.stop(t0 + d + 0.02); } catch (e) { /* sound is optional */ } }
+    function tone(f, d, type, vol, f2) { try { if (club.snd === 0) return; AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime; o.type = type || "sine"; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d); g.gain.setValueAtTime(vol || 0.05, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); o.connect(g); g.connect(AC.destination); o.start(); o.stop(t0 + d + 0.02); } catch (e) { /* sound is optional */ } }
     function whistle(n, long) { for (let i = 0; i < (n || 1); i++) setTimeout(() => tone(2700, long && i === n - 1 ? 0.6 : 0.22, "sine", 0.05, 2500), i * 320); }
     function sfx(k) {
       if (k === "kick") tone(170, 0.08, "triangle", 0.1, 70);
@@ -12183,9 +12196,9 @@ div.sc-pl { cursor: default; }
       teams = [TEAMS[homeI], TEAMS[awayI]];
       kits = [teams[0].k, cdist(teams[0].k.sh, teams[1].k.sh) < 130 ? teams[1].alt : teams[1].k];
       if (cdist(kits[0].sh, kits[1].sh) < 130) kits[1] = teams[1].k === kits[1] ? teams[1].alt : teams[1].k;
-      players = [];
+      players = []; HALF = [60, 150, 240][club.len ?? 1];
       for (let t = 0; t < 2; t++) {
-        const T = teams[t], pos = FORMS[T.f];
+        const mine = (T0) => T0 === TEAMS[MYI()] || (MYI() === FC && T0.id === "V3"), T = teams[t], tac = mine(T) ? [5, 0, -5][club.tac ?? 1] : 0, pos = FORMS[(mine(T) && club.form) || T.f].map(([x, y], k) => [k ? Math.max(8, x + tac) : x, y]);
         T.p.forEach(([n, num, r], i) => {
           const sp = (5.6 + (Math.min(r, 100) - 70) * 0.05 + (r > 100 ? 0.8 : 0)) * (t === 1 ? DIFF[diff].spd : 1) * (i === 0 ? 0.85 : 1);
           players.push({ team: t, i, n, short: n.split(" ").pop(), num, r, gk: i === 0, bx: pos[i][0], by: pos[i][1], x: 0, y: 0, vx: 0, vy: 0, fx: dirT(t), fy: 0, spd: sp,
@@ -12991,7 +13004,8 @@ div.sc-pl { cursor: default; }
     function tourStatus(id) { const T = tours[id]; if (!T) return "Не начат · Kick off"; if (T.stage === "done") return T.champ === T.me ? "🏆 Чемпион!" : "Завершён"; if (T.out) return "Вылет"; return stageName(T); }
 
     // ---------- menu views ----------
-    let view = "main", mctx = null;
+    let view = "main", mctx = null, resetArm = false;
+    const FN = { "145": "1-4-5", "433": "4-3-3", "442": "4-4-2", "352": "3-5-2" };
     const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     const tn = (i) => `${TEAMS[i].fl} ${esc(TEAMS[i].n)}`;
     const back = '<button type="button" class="dc-back" data-v="main">← Главное меню</button>';
@@ -13013,6 +13027,7 @@ div.sc-pl { cursor: default; }
           ${tile("kickoff", "🏁", "Kick off", "Начать турнир")}
           ${tile("centers", "🎪", "Центры событий", `Редкие туры · открыто: ${RARE.filter(isOpen).length}`, "rare")}
           ${tile("pops", "🎈", "Ежедневные проколы", popsLeft() ? `Проколов: ${popsLeft()} 🎁` : "Ультра-редкие награды", "pk")}
+          ${tile("auth", "⚙️", "AuthOuth", "Настройки клуба", "set")}
           ${tile("trailer", "🎬", "Трейлер", "Смотреть ролик Doccer", "wide")}
         </div><div class="mk-diff">${["Лёгкий", "Нормальный", "Сложный"].map((n, i) => `<button type="button" data-diff="${i}" aria-pressed="${i === diff}">${n}</button>`).join("")}</div>`;
       } else if (view === "play") {
@@ -13020,21 +13035,37 @@ div.sc-pl { cursor: default; }
         el.innerHTML = `${back}<h3 class="dc-h">⚽ Товарищеский матч</h3><div class="dc-row"><select id="dcHome" aria-label="Твоя команда">${opts(homeI)}</select><b>VS</b><select id="dcAway" aria-label="Соперник">${opts(awayI)}</select></div><button class="btn" type="button" data-act="start">⚽ Начать матч</button>`;
       } else if (view === "club") {
         const me = MYI(), T = TEAMS[me], own = me === FC, c = own ? CLUBCOL[club.col] || CLUBCOL[0] : T.k.sh;
-        const pos = T.f === "145" ? ["ВРТ", "ЗАЩ", "ПЗ", "ПЗ", "ПЗ", "ПЗ", "НАП", "НАП", "НАП", "НАП", "НАП"] : ["ВРТ", "ЗАЩ", "ЗАЩ", "ЗАЩ", "ЗАЩ", "ПЗ", "ПЗ", "ПЗ", "НАП", "НАП", "НАП"];
+        const pos = FPOS[club.form || T.f].split(" "), cap = club.cap ?? 6;
         const stat = (n, v) => `<div><b>${v}</b><small>${n}</small></div>`, ovr = Math.round(T.p.reduce((x, p) => x + p[2], 0) / T.p.length);
         const clubs = TEAMS.map((t, i) => i).filter((i) => TEAMS[i].club);
         el.innerHTML = `${back}<div class="dc-box"><small>Мой клуб — за него играешь в ЛЧ и Премьер Лиге</small><select id="dcMyClub" aria-label="Мой клуб">${clubs.map((i) => `<option value="${TEAMS[i].id}"${i === me ? " selected" : ""}>${tn(i)}${i === FC ? " (свой клуб)" : ""}</option>`).join("")}</select></div>
-          <div class="dc-club"><div class="dc-badge" style="background:${c};color:${cdist(c, "#ffffff") < 160 ? "#111" : "#fff"}">${esc(T.id === "V3FC" ? "V3" : T.id)}</div><div>${own ? `<input id="dcClubName" maxlength="18" value="${esc(club.name)}" aria-label="Название клуба">` : `<b>${tn(me)}</b>`}<small>${own ? "Бюджет 123 млрд $ · стадион «V3 Арена» · схема 1-4-5" : `Средний рейтинг ${ovr} OVR · схема 4-3-3`}</small></div></div>
+          <div class="dc-club"><div class="dc-badge" style="background:${c};color:${cdist(c, "#ffffff") < 160 ? "#111" : "#fff"}">${esc(T.id === "V3FC" ? "V3" : T.id)}</div><div>${own ? `<input id="dcClubName" maxlength="18" value="${esc(club.name)}" aria-label="Название клуба">` : `<b>${tn(me)}</b>`}<small>${own ? `Бюджет 123 млрд $ · стадион «${esc(club.stad || "V3 Арена")}» · схема ${FN[club.form || "145"]}` : `Средний рейтинг ${ovr} OVR · схема ${FN[club.form || T.f]}`}</small></div></div>
           ${own ? `<div class="dc-cols" aria-label="Цвет формы">${CLUBCOL.map((x, i) => (i === 6 && !loot.items.gold) || (i === 7 && !loot.items.diam) ? "" : `<button type="button" data-col="${i}" style="background:${x}" aria-pressed="${i === club.col}" aria-label="Цвет ${i + 1}"></button>`).join("")}</div>` : ""}
           <div class="dc-stats">${stat("Матчей", club.m)}${stat("Побед", club.w)}${stat("Ничьих", club.d)}${stat("Поражений", club.l)}${stat("Мячи", `${club.gf}:${club.ga}`)}${own ? stat("Голы «Я»", club.me) : stat("Рейтинг", ovr)}</div>
           <div class="dc-box"><small>Трофеи карьеры</small><b>⭐ ЛЧ × ${club.cups.ucl} · 🦁 АПЛ × ${club.cups.epl} · 🌍 ЧМ × ${club.cups.wc}</b><b>${RARE.map((id) => `${TOURS[id].ico} × ${club.cups[id] || 0}`).join(" · ")}${loot.items.cosmos ? " · 🏆 Кубок Вселенной" : ""}</b><small>Достижения</small><b>🏅 Бомбардир Месяца × ${club.ach || 0}</b></div>
-          <table class="dc-tbl"><tr><th>№</th><th>Игрок</th><th>Поз.</th><th>OVR</th></tr>${T.p.map(([n, num, r], i) => `<tr class="${r > 100 ? "me" : ""}"><td>${num}</td><td>${esc(n)}</td><td>${pos[i]}</td><td><b>${r}</b></td></tr>`).join("")}</table>`;
+          <table class="dc-tbl"><tr><th>№</th><th>Игрок</th><th>Поз.</th><th>OVR</th></tr>${T.p.map(([n, num, r], i) => `<tr class="${r > 100 ? "me" : ""}"><td>${num}</td><td>${esc(n)}${i === cap ? " ©" : ""}</td><td>${pos[i]}</td><td><b>${r}</b></td></tr>`).join("")}</table>`;
       } else if (view === "events") {
         const d = today(), plan = dayPlan();
         el.innerHTML = `${back}<h3 class="dc-h">📅 События дня</h3><small class="dc-note">Обновляются каждый день в полночь.</small>
           ${plan.tasks.map((t) => { const v = Math.min(d.c[t.k] || 0, t.n), got = d.got.includes(t.k); return `<div class="dc-task"><div><b>${t.t}</b><small>${v}/${t.n} · +${t.r} ◎</small><i><em style="width:${(v / t.n) * 100}%"></em></i></div>${got ? "✅" : v >= t.n ? `<button class="btn small" type="button" data-claim="${t.k}">Забрать</button>` : ""}</div>`; }).join("")}
           <div class="dc-box"><small>🔥 Матч дня ${d.motd ? "· бонус получен ✅" : "· победа +50 ◎"}</small><b>${tn(plan.motd[0])} — ${tn(plan.motd[1])}</b><button class="btn" type="button" data-act="motd">▶ Сыграть матч дня</button></div>
           <div class="dc-box"><small>📰 Новости дня</small>${plan.news.map((n) => `<div>${n}</div>`).join("")}</div>`;
+      } else if (view === "auth") {
+        const me = MYI(), T = TEAMS[me], own = me === FC, seg = (k, opts, cur) => `<div class="dc-seg">${opts.map(([v, t]) => `<button type="button" data-set="${k}" data-val="${v}" aria-pressed="${String(v) === String(cur)}">${t}</button>`).join("")}</div>`;
+        const clubs = TEAMS.map((t, i) => i).filter((i) => TEAMS[i].club);
+        el.innerHTML = `${back}<h3 class="dc-h">⚙️ AuthOuth · настройки клуба</h3><small class="dc-note">Всё сохраняется сразу и действует в следующем матче.</small>
+          <div class="dc-set"><small>Клуб</small><select id="dcMyClub" aria-label="Мой клуб">${clubs.map((i) => `<option value="${TEAMS[i].id}"${i === me ? " selected" : ""}>${tn(i)}${i === FC ? " (свой клуб)" : ""}</option>`).join("")}</select></div>
+          ${own ? `<div class="dc-set"><small>Название клуба</small><input id="dcClubName" maxlength="18" value="${esc(club.name)}" aria-label="Название клуба"></div>
+          <div class="dc-set"><small>Стадион</small><input id="dcStad" maxlength="22" value="${esc(club.stad || "V3 Арена")}" aria-label="Название стадиона"></div>
+          <div class="dc-set"><small>Цвет формы</small><div class="dc-cols" aria-label="Цвет формы">${CLUBCOL.map((x, i) => (i === 6 && !loot.items.gold) || (i === 7 && !loot.items.diam) ? "" : `<button type="button" data-col="${i}" style="background:${x}" aria-pressed="${i === club.col}" aria-label="Цвет ${i + 1}"></button>`).join("")}</div></div>` : ""}
+          <div class="dc-set"><small>Схема</small>${seg("form", Object.keys(FN).map((f) => [f, FN[f]]), club.form || T.f)}</div>
+          <div class="dc-set"><small>Тактика</small>${seg("tac", [[0, "⚔️ Атака"], [1, "⚖️ Баланс"], [2, "🛡️ Защита"]], club.tac ?? 1)}</div>
+          <div class="dc-set"><small>Капитан</small><select id="dcCap" aria-label="Капитан">${T.p.map(([n, num], i) => `<option value="${i}"${i === (club.cap ?? 6) ? " selected" : ""}>${num} · ${esc(n)}</option>`).join("")}</select></div>
+          <div class="dc-set"><small>Длина тайма</small>${seg("len", [[0, "1 мин"], [1, "2,5 мин"], [2, "4 мин"]], club.len ?? 1)}</div>
+          <div class="dc-set"><small>Сложность</small>${seg("diff", [[0, "Лёгкий"], [1, "Нормальный"], [2, "Сложный"]], diff)}</div>
+          <div class="dc-set"><small>Звук</small>${seg("snd", [[1, "🔊 Вкл"], [0, "🔇 Выкл"]], club.snd ?? 1)}</div>
+          ${loot.items.gball ? `<div class="dc-set"><small>Мяч</small>${seg("gball", [[1, "🌕 Золотой"], [0, "⚪ Обычный"]], loot.gball)}</div>` : ""}
+          <div class="dc-set"><small>Сброс</small><button class="btn ghost${resetArm ? " dc-danger" : ""}" type="button" data-act="reset">${resetArm ? "⚠️ Точно? Нажми ещё раз" : "🗑️ Сбросить статистику клуба"}</button><p class="dc-note" style="font-size:12px">Обнулит матчи, голы и трофеи. Награды из проколов останутся.</p></div>`;
       } else if (view === "centers") {
         const day = new Date().getDay();
         el.innerHTML = `${back}<h3 class="dc-h">🎪 Центры событий</h3><small class="dc-note">Все редкие туры. Каждый открыт только в свои дни недели. 🎟️ Билеты: ${loot.tickets} — билет открывает закрытый тур. Победа в редком туре даёт 🎈 лишний прокол.</small>
@@ -13074,7 +13105,7 @@ div.sc-pl { cursor: default; }
       const b = e.target.closest("button"); if (!b) return;
       const ds = b.dataset;
       if (ds.v === "trailer") return playTrailer();
-      if (ds.v) { $("#dcResult").textContent = ""; return go(ds.v); }
+      if (ds.v) { resetArm = false; $("#dcResult").textContent = ""; return go(ds.v); }
       if (ds.diff) { diff = +ds.diff; store.set("dcDiff", diff); return render(); }
       if (ds.col) { club.col = +ds.col; saveClub(); applyClub(); if (!playing) preview(); return render(); }
       if (ds.claim) {
@@ -13088,7 +13119,18 @@ div.sc-pl { cursor: default; }
         loot.tickets--; saveLoot();
       }
       if (ds.new) { const id = ds.new, me = id === "wc" ? +(($("#dcWcTeam") || {}).value || 0) : MYI(); newTour(id, me); $("#dcResult").textContent = `🏁 Kick off! ${TOURS[id].n} начался.`; return go(id); }
+      if (ds.set) {
+        const k = ds.set, v = ds.val;
+        if (k === "form") club.form = v; else if (k === "diff") { diff = +v; store.set("dcDiff", diff); } else if (k === "gball") { loot.gball = +v; saveLoot(); } else club[k] = +v;
+        saveClub(); if (!playing) preview(); return render();
+      }
       const a = ds.act, T = tours[view];
+      if (a !== "reset") resetArm = false;
+      if (a === "reset") {
+        if (!resetArm) { resetArm = true; return render(); }
+        resetArm = false; Object.assign(club, { m: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, me: 0, ach: 0 }); Object.keys(club.cups).forEach((k) => { club.cups[k] = 0; }); saveClub();
+        $("#dcResult").textContent = "🗑️ Статистика клуба сброшена."; return render();
+      }
       if (a === "gball") { loot.gball = loot.gball ? 0 : 1; saveLoot(); return render(); }
       if (a === "start") { const h = +$("#dcHome").value, w = +$("#dcAway").value; if (h === w) { $("#dcResult").textContent = "Выбери разные команды"; return; } homeI = h; awayI = w; store.set("dcHome", h); store.set("dcAway", w); mctx = { v: "play" }; start(); }
       else if (a === "motd") { const p = dayPlan(); homeI = p.motd[0]; awayI = p.motd[1]; mctx = { v: "events", motd: 1 }; start(); }
@@ -13100,6 +13142,8 @@ div.sc-pl { cursor: default; }
       const t = e.target;
       if (t.id === "dcMyClub") { club.team = t.value; saveClub(); homeI = MYI(); if (homeI === awayI) awayI = TI("RMA") === homeI ? TI("BAR") : TI("RMA"); store.set("dcHome", homeI); store.set("dcAway", awayI); if (!playing) preview(); $("#dcResult").textContent = `Теперь твой клуб — ${TEAMS[MYI()].n}. Начни турнир в Kick off!`; render(); }
       if (t.id === "dcClubName") { club.name = t.value.trim().slice(0, 18) || "V3 FC"; saveClub(); applyClub(); }
+      if (t.id === "dcStad") { club.stad = t.value.trim().slice(0, 22) || "V3 Арена"; saveClub(); }
+      if (t.id === "dcCap") { club.cap = +t.value; saveClub(); $("#dcResult").textContent = `© Капитан: ${TEAMS[MYI()].p[club.cap][0]}`; }
       if (t.id === "dcHome" || t.id === "dcAway") { const h = +$("#dcHome").value, w = +$("#dcAway").value; if (h !== w && !playing) { homeI = h; awayI = w; preview(); } }
     });
     // trailer video: a separate file next to the page (MP4, or WebM where MP4 cannot play)
