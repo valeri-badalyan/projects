@@ -824,6 +824,31 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .dc-task { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
 .dc-task div { flex: 1; min-width: 0; } .dc-task b { display: block; font-size: 13px; } .dc-task small { color: var(--muted); font-size: 11px; font-weight: 700; }
 .dc-task i { display: block; height: 5px; margin-top: 4px; border-radius: 9px; background: var(--line); overflow: hidden; } .dc-task i em { display: block; height: 100%; background: #33c45a; }
+.dc-tile.rare { background: linear-gradient(135deg, #5a3a0a, #1a1206 70%); border-color: #ffb020; }
+.dc-tile.rare small { color: #ffe1a0; }
+.dc-tile.pk { background: linear-gradient(135deg, #5a0a4a, #14061a 70%); border-color: #ff4fd8; }
+.dc-tile.pk small { color: #ffc6f2; }
+.dc-ev { border-left: 4px solid var(--rc, #ffb020); }
+.dc-ev.off { opacity: .62; }
+.dc-rar { display: inline-block; align-self: flex-start; padding: 1px 8px; border-radius: 99px; font-size: 10px; font-weight: 900; color: #111; background: var(--rc, #ffb020); }
+.dc-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 10px; font-weight: 800; color: var(--muted); }
+.dc-week span { padding: 3px 0; border-radius: 6px; background: var(--line); }
+.dc-week span.on { background: var(--rc, #ffb020); color: #111; }
+.dc-week span.today { outline: 2px solid var(--fg); }
+.dc-balls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.dc-ball { position: relative; aspect-ratio: 3 / 4; border-radius: 16px; border: 2px dashed #ff4fd8; background: radial-gradient(circle at 50% 35%, rgba(255,79,216,.25), transparent 70%), var(--bg); font-size: 42px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--fg); animation: dcBob 2.2s ease-in-out infinite; }
+.dc-ball:nth-child(2) { animation-delay: -.7s; } .dc-ball:nth-child(3) { animation-delay: -1.4s; }
+.dc-ball small { font-size: 10px; font-weight: 800; color: var(--muted); }
+.dc-ball[disabled] { cursor: default; animation: none; opacity: .5; }
+.dc-ball.got { border-style: solid; border-color: var(--rc, #ffd84d); opacity: 1; animation: dcPop .5s ease-out; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rc, #ffd84d) 35%, transparent), transparent 75%), var(--bg); }
+.dc-ball.got b { font-size: 11px; text-align: center; padding: 0 4px; line-height: 1.15; }
+@keyframes dcBob { 50% { transform: translateY(-5px); } }
+@keyframes dcPop { 0% { transform: scale(.4); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.dc-coll { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.dc-coll div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 22px; text-align: center; }
+.dc-coll div small { font-size: 9px; font-weight: 800; color: var(--muted); line-height: 1.1; }
+.dc-coll div.no { filter: grayscale(1); opacity: .35; }
+@media (prefers-reduced-motion: reduce) { .dc-ball, .dc-ball.got { animation: none; } }
 .dc-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
 .dc-tbl th, .dc-tbl td { padding: 4px 3px; text-align: center; border-bottom: 1px solid var(--line); }
 .dc-tbl th { color: var(--muted); font-size: 10px; } .dc-tbl td:nth-child(2), .dc-tbl th:nth-child(2) { text-align: left; }
@@ -12724,8 +12749,8 @@ div.sc-pl { cursor: default; }
       const [hx, hy, hs] = proj(ball.x, ball.y, 0);
       c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.ellipse(hx, hy, Math.max(1.6, hs * 0.22), Math.max(0.8, hs * 0.08), 0, 0, 7); c.fill();
       const [sx, sy, s] = proj(ball.x, ball.y, ball.z + 0.11), r = Math.max(2.2, s * 0.11 * 2.4);
-      c.fillStyle = "#fff"; c.strokeStyle = "#222"; c.lineWidth = 0.8; c.beginPath(); c.arc(sx, sy, r, 0, 7); c.fill(); c.stroke();
-      c.fillStyle = "#222"; for (let i = 0; i < 3; i++) { const a = ball.rot + (i * Math.PI * 2) / 3; c.beginPath(); c.arc(sx + Math.cos(a) * r * 0.5, sy + Math.sin(a) * r * 0.5, r * 0.28, 0, 7); c.fill(); }
+      const gold = loot.items.gball && loot.gball; c.fillStyle = gold ? "#ffd23f" : "#fff"; c.strokeStyle = gold ? "#8a5a00" : "#222"; c.lineWidth = 0.8; c.beginPath(); c.arc(sx, sy, r, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = gold ? "#b07800" : "#222"; for (let i = 0; i < 3; i++) { const a = ball.rot + (i * Math.PI * 2) / 3; c.beginPath(); c.arc(sx + Math.cos(a) * r * 0.5, sy + Math.sin(a) * r * 0.5, r * 0.28, 0, 7); c.fill(); }
     }
     function drawHud(c) {
       const T = teams, codes = [T[0].id, T[1].id], m = Math.min(90, Math.floor((clock / (2 * HALF)) * 90) + 1);
@@ -12814,9 +12839,9 @@ div.sc-pl { cursor: default; }
     }
 
     // ---------- my club ----------
-    const CLUBCOL = ["#7b4dff", "#e3263a", "#1f6fd6", "#16a34a", "#1d1d1d", "#ff8c1a"];
+    const CLUBCOL = ["#7b4dff", "#e3263a", "#1f6fd6", "#16a34a", "#1d1d1d", "#ff8c1a", "#d4a017", "#7fe9ff"]; // 6, 7: gold and diamond kits from the daily pops
     const club = Object.assign({ name: "V3 FC", col: 0, m: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, me: 120 }, store.get("dcClub", null) || {});
-    club.cups = Object.assign({ ucl: 0, epl: 0, wc: 0 }, club.cups || {});
+    club.cups = Object.assign({ ucl: 0, epl: 0, wc: 0, cwc: 0, clasico: 0, london: 0, night: 0, legends: 0 }, club.cups || {});
     function saveClub() { store.set("dcClub", club); }
     const MYI = () => { const i = TI(club.team || "V3FC"); return i >= 0 && TEAMS[i].club ? i : FC; };
     function applyClub() {
@@ -12856,6 +12881,52 @@ div.sc-pl { cursor: default; }
       epl: { n: "Премьер Лига", ico: "🦁", type: "league", pool: ["MCI", "LIV", "ARS", "CHE", "MUN", "TOT", "NEW", "AVL", "BHA"], prize: 250, about: "10 клубов Англии, 9 туров. Чемпион — тот, у кого больше очков." },
       wc: { n: "Чемпионат мира", ico: "🌍", type: "cup", pool: null, prize: 300, about: "8 сборных: 2 группы по 4, полуфинал и финал. Выбери свою сборную." },
     };
+    // rare tours: each one opens only on some days of the week (0 = Sunday); shown in the events centre
+    const RAR = { r: ["Редкий", "#4fb3ff"], e: ["Эпический", "#b36bff"], l: ["Легендарный", "#ffb020"], g: ["Гига Ультра", "#ff4fd8"] };
+    Object.assign(TOURS, {
+      cwc: { n: "Клубный чемпионат мира", ico: "🌐", type: "cup", rare: "r", days: [1, 4], pool: ["RMA", "BAR", "BAY", "PSG", "MCI", "LIV", "INT", "ARS"], prize: 400, about: "Лучшие клубы планеты: группы, полуфинал и финал." },
+      clasico: { n: "Кубок Эль Класико", ico: "🔥", type: "cup", rare: "e", days: [2, 6], pool: ["RMA", "BAR", "BAY", "PSG", "INT", "MCI", "LIV", "CHE"], prize: 500, about: "Реал и Барса в одной сетке. Кто возьмёт кубок?" },
+      london: { n: "Лондонское дерби", ico: "💂", type: "cup", rare: "r", days: [3, 0], pool: ["ARS", "CHE", "TOT", "MUN", "MCI", "LIV", "NEW", "AVL"], prize: 400, about: "Арсенал, Челси, Тоттенхэм и гости из Англии." },
+      night: { n: "Ночной Кубок V3", ico: "🌙", type: "cup", rare: "l", days: [5], pool: ["RMA", "BAR", "BAY", "PSG", "MCI", "LIV", "INT", "ARS"], prize: 700, about: "Турнир под прожекторами, только по пятницам." },
+      legends: { n: "Кубок легенд", ico: "👑", type: "cup", rare: "g", days: [0], pool: ["RMA", "BAR", "BAY", "PSG", "MCI", "LIV", "INT", "ARS"], prize: 1000, about: "Самый редкий тур: только по воскресеньям." },
+    });
+    const RARE = Object.keys(TOURS).filter((id) => TOURS[id].rare);
+    const DCWD = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+    const isOpen = (id) => TOURS[id].days.includes(new Date().getDay());
+    const nextOpen = (id) => { const t = new Date().getDay(); for (let k = 1; k <= 7; k++) if (TOURS[id].days.includes((t + k) % 7)) return k; return 7; };
+    // daily pops: ultra-rare rewards hidden in three balloons
+    const LOOT = [
+      { id: "jack", ico: "💰", n: "Джекпот +777 ◎", t: "g", w: 14 },
+      { id: "ticket", ico: "🎟️", n: "Билет в редкий тур", t: "u", w: 22 },
+      { id: "gold", ico: "🥇", n: "Золотая форма клуба", t: "m", w: 12 },
+      { id: "gball", ico: "🌕", n: "Золотой мяч", t: "m", w: 12 },
+      { id: "boots", ico: "👟", n: "Золотые бутсы", t: "u", w: 14 },
+      { id: "diam", ico: "💎", n: "Алмазная форма клуба", t: "g", w: 6 },
+      { id: "card", ico: "🃏", n: "Карта легенды «Я» 120", t: "g", w: 5 },
+      { id: "cosmos", ico: "🏆", n: "Кубок Вселенной", t: "g", w: 3 },
+    ];
+    const TIER = { u: ["Ультра", "#4fb3ff"], m: ["Мега Ультра", "#b36bff"], g: ["Гига Ультра", "#ff4fd8"] };
+    const loot = Object.assign({ items: {}, tickets: 0, extra: 0, gball: 1 }, store.get("dcLoot", null) || {});
+    const saveLoot = () => store.set("dcLoot", loot);
+    function popsLeft() { const d = today(), plan = dayPlan(), all = plan.tasks.every((t) => d.got.includes(t.k)), used = (d.pops || []).length; return Math.min(3 - used, Math.max(0, 1 + (all ? 1 : 0) - used) + loot.extra); }
+    function rollLoot() { let r = Math.random() * LOOT.reduce((a, x) => a + x.w, 0); for (const x of LOOT) { r -= x.w; if (r < 0) return x; } return LOOT[0]; }
+    function pop(slot) {
+      const d = today(); d.pops = d.pops || [];
+      if (d.pops.some((p) => p.s === slot) || popsLeft() <= 0) return null;
+      const plan = dayPlan(), all = plan.tasks.every((t) => d.got.includes(t.k)), freeLeft = 1 + (all ? 1 : 0) - d.pops.length;
+      if (freeLeft <= 0) { loot.extra--; }
+      const x = rollLoot(), dup = !!loot.items[x.id] && !["jack", "ticket"].includes(x.id);
+      loot.items[x.id] = (loot.items[x.id] || 0) + 1;
+      let note = `${x.ico} ${x.n}!`;
+      if (x.id === "jack") Hero.earn(777);
+      else if (x.id === "ticket") { loot.tickets++; note += " Открывает любой закрытый редкий тур."; }
+      else if (dup) { Hero.earn(200); note += " Уже есть — +200 ◎."; }
+      else if (x.id === "gold" || x.id === "diam") note += " Цвет появился в «Клубе».";
+      else if (x.id === "gball") note += " Теперь в матчах золотой мяч.";
+      d.pops.push({ s: slot, id: x.id }); store.set("dcDay", d); saveLoot();
+      Hero.say("doccer", "win", `Ого! ${x.n} — ${TIER[x.t][0]}!`);
+      return note;
+    }
     const RR4 = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
     const tours = store.get("dcTours", null) || {};
     const saveTours = () => store.set("dcTours", tours);
@@ -12912,6 +12983,7 @@ div.sc-pl { cursor: default; }
       if (T.stage === "done" && T.champ === T.me) {
         club.cups[T.id]++; saveClub(); Hero.earn(TOURS[T.id].prize);
         note = `🏆 ${TOURS[T.id].n} — твоя! +${TOURS[T.id].prize} ◎`; Hero.say("doccer", "win", `Мы выиграли турнир «${TOURS[T.id].n}»! 🏆`);
+        if (TOURS[T.id].rare) { loot.extra++; saveLoot(); note += " 🎈 +1 прокол!"; }
       }
       saveTours();
       return note;
@@ -12939,6 +13011,8 @@ div.sc-pl { cursor: default; }
           ${tile("ucl", "⭐", "ЛЧ", tourStatus("ucl"))}
           ${tile("epl", "🦁", "Премьер Лига", tourStatus("epl"))}
           ${tile("kickoff", "🏁", "Kick off", "Начать турнир")}
+          ${tile("centers", "🎪", "Центры событий", `Редкие туры · открыто: ${RARE.filter(isOpen).length}`, "rare")}
+          ${tile("pops", "🎈", "Ежедневные проколы", popsLeft() ? `Проколов: ${popsLeft()} 🎁` : "Ультра-редкие награды", "pk")}
           ${tile("trailer", "🎬", "Трейлер", "Смотреть ролик Doccer", "wide")}
         </div><div class="mk-diff">${["Лёгкий", "Нормальный", "Сложный"].map((n, i) => `<button type="button" data-diff="${i}" aria-pressed="${i === diff}">${n}</button>`).join("")}</div>`;
       } else if (view === "play") {
@@ -12951,9 +13025,9 @@ div.sc-pl { cursor: default; }
         const clubs = TEAMS.map((t, i) => i).filter((i) => TEAMS[i].club);
         el.innerHTML = `${back}<div class="dc-box"><small>Мой клуб — за него играешь в ЛЧ и Премьер Лиге</small><select id="dcMyClub" aria-label="Мой клуб">${clubs.map((i) => `<option value="${TEAMS[i].id}"${i === me ? " selected" : ""}>${tn(i)}${i === FC ? " (свой клуб)" : ""}</option>`).join("")}</select></div>
           <div class="dc-club"><div class="dc-badge" style="background:${c};color:${cdist(c, "#ffffff") < 160 ? "#111" : "#fff"}">${esc(T.id === "V3FC" ? "V3" : T.id)}</div><div>${own ? `<input id="dcClubName" maxlength="18" value="${esc(club.name)}" aria-label="Название клуба">` : `<b>${tn(me)}</b>`}<small>${own ? "Бюджет 123 млрд $ · стадион «V3 Арена» · схема 1-4-5" : `Средний рейтинг ${ovr} OVR · схема 4-3-3`}</small></div></div>
-          ${own ? `<div class="dc-cols" aria-label="Цвет формы">${CLUBCOL.map((x, i) => `<button type="button" data-col="${i}" style="background:${x}" aria-pressed="${i === club.col}" aria-label="Цвет ${i + 1}"></button>`).join("")}</div>` : ""}
+          ${own ? `<div class="dc-cols" aria-label="Цвет формы">${CLUBCOL.map((x, i) => (i === 6 && !loot.items.gold) || (i === 7 && !loot.items.diam) ? "" : `<button type="button" data-col="${i}" style="background:${x}" aria-pressed="${i === club.col}" aria-label="Цвет ${i + 1}"></button>`).join("")}</div>` : ""}
           <div class="dc-stats">${stat("Матчей", club.m)}${stat("Побед", club.w)}${stat("Ничьих", club.d)}${stat("Поражений", club.l)}${stat("Мячи", `${club.gf}:${club.ga}`)}${own ? stat("Голы «Я»", club.me) : stat("Рейтинг", ovr)}</div>
-          <div class="dc-box"><small>Трофеи карьеры</small><b>⭐ ЛЧ × ${club.cups.ucl} · 🦁 АПЛ × ${club.cups.epl} · 🌍 ЧМ × ${club.cups.wc}</b><small>Достижения</small><b>🏅 Бомбардир Месяца × ${club.ach || 0}</b></div>
+          <div class="dc-box"><small>Трофеи карьеры</small><b>⭐ ЛЧ × ${club.cups.ucl} · 🦁 АПЛ × ${club.cups.epl} · 🌍 ЧМ × ${club.cups.wc}</b><b>${RARE.map((id) => `${TOURS[id].ico} × ${club.cups[id] || 0}`).join(" · ")}${loot.items.cosmos ? " · 🏆 Кубок Вселенной" : ""}</b><small>Достижения</small><b>🏅 Бомбардир Месяца × ${club.ach || 0}</b></div>
           <table class="dc-tbl"><tr><th>№</th><th>Игрок</th><th>Поз.</th><th>OVR</th></tr>${T.p.map(([n, num, r], i) => `<tr class="${r > 100 ? "me" : ""}"><td>${num}</td><td>${esc(n)}</td><td>${pos[i]}</td><td><b>${r}</b></td></tr>`).join("")}</table>`;
       } else if (view === "events") {
         const d = today(), plan = dayPlan();
@@ -12961,15 +13035,32 @@ div.sc-pl { cursor: default; }
           ${plan.tasks.map((t) => { const v = Math.min(d.c[t.k] || 0, t.n), got = d.got.includes(t.k); return `<div class="dc-task"><div><b>${t.t}</b><small>${v}/${t.n} · +${t.r} ◎</small><i><em style="width:${(v / t.n) * 100}%"></em></i></div>${got ? "✅" : v >= t.n ? `<button class="btn small" type="button" data-claim="${t.k}">Забрать</button>` : ""}</div>`; }).join("")}
           <div class="dc-box"><small>🔥 Матч дня ${d.motd ? "· бонус получен ✅" : "· победа +50 ◎"}</small><b>${tn(plan.motd[0])} — ${tn(plan.motd[1])}</b><button class="btn" type="button" data-act="motd">▶ Сыграть матч дня</button></div>
           <div class="dc-box"><small>📰 Новости дня</small>${plan.news.map((n) => `<div>${n}</div>`).join("")}</div>`;
+      } else if (view === "centers") {
+        const day = new Date().getDay();
+        el.innerHTML = `${back}<h3 class="dc-h">🎪 Центры событий</h3><small class="dc-note">Все редкие туры. Каждый открыт только в свои дни недели. 🎟️ Билеты: ${loot.tickets} — билет открывает закрытый тур. Победа в редком туре даёт 🎈 лишний прокол.</small>
+          ${RARE.map((id) => { const D = TOURS[id], T = tours[id], live = T && T.stage !== "done", open = isOpen(id), [rn, rc] = RAR[D.rare];
+            const canNew = open || (!live && loot.tickets > 0);
+            return `<div class="dc-box dc-ev${open || live ? "" : " off"}" style="--rc:${rc}"><span class="dc-rar">${rn}</span><b>${D.ico} ${D.n}</b><small>${D.about} Приз ${D.prize} ◎. ${open ? "🟢 Открыт сегодня!" : `🔒 Откроется через ${nextOpen(id)} дн.`}${T ? " · Сейчас: " + tourStatus(id) : ""}</small>
+              <div class="dc-week">${DCWD.map((w, i) => `<span class="${D.days.includes(i) ? "on" : ""}${i === day ? " today" : ""}">${w}</span>`).join("")}</div>
+              <div class="${live && canNew ? "dc-two" : ""}">${live ? `<button class="btn" type="button" data-v="${id}">▶ Продолжить</button>` : ""}${canNew ? `<button class="btn${live ? " ghost" : ""}" type="button" data-new="${id}">${!open ? "🎟️ Войти по билету" : live ? "🔄 Заново" : "🏁 Kick off!"}</button>` : live ? "" : `<button class="btn ghost" type="button" disabled>🔒 Закрыт</button>`}</div></div>`; }).join("")}`;
+      } else if (view === "pops") {
+        const d = today(), got = d.pops || [], left = popsLeft(), have = LOOT.filter((x) => loot.items[x.id]).length;
+        el.innerHTML = `${back}<h3 class="dc-h">🎈 Ежедневные проколы</h3><small class="dc-note">Проколи шарик — внутри ультра-редкая награда. Каждый день 1 прокол бесплатно, +1 за все 3 задания «Событий дня», +1 за победу в редком туре.</small>
+          <div class="dc-box"><b>Проколов сейчас: ${left}</b><small>Шарики обновляются в полночь.${loot.extra ? ` Запасных проколов: ${loot.extra} — они не сгорают.` : ""}</small></div>
+          <div class="dc-balls">${[0, 1, 2].map((i) => { const g = got.find((p) => p.s === i), x = g && LOOT.find((l) => l.id === g.id);
+            return x ? `<button type="button" class="dc-ball got" disabled style="--rc:${TIER[x.t][1]}">${x.ico}<b>${x.n}</b><small>${TIER[x.t][0]}</small></button>` : `<button type="button" class="dc-ball" data-pop="${i}"${left ? "" : " disabled"} aria-label="Проколоть шарик ${i + 1}">🎈<small>${left ? "Проколи!" : "Завтра"}</small></button>`; }).join("")}</div>
+          <div class="dc-box"><small>Коллекция ультра-редких наград · ${have}/${LOOT.length}</small><div class="dc-coll">${LOOT.map((x) => `<div class="${loot.items[x.id] ? "" : "no"}" title="${x.n}">${x.ico}<small>${x.n}</small><small style="color:${TIER[x.t][1]}">${TIER[x.t][0]}${loot.items[x.id] > 1 ? " ×" + loot.items[x.id] : ""}</small></div>`).join("")}</div></div>
+          ${loot.items.gball ? `<button class="btn ghost" type="button" data-act="gball">🌕 Золотой мяч в матчах: ${loot.gball ? "вкл" : "выкл"}</button>` : ""}`;
       } else if (view === "kickoff") {
         el.innerHTML = `${back}<h3 class="dc-h">🏁 Kick off — начало турнира</h3><small class="dc-note">Выбери турнир. Сложность берётся из главного меню.</small>
-          ${Object.entries(TOURS).map(([id, D]) => { const T = tours[id], live = T && T.stage !== "done"; return `<div class="dc-box"><b>${D.ico} ${D.n}</b><small>${D.about} ${id === "wc" ? "" : `Играешь за ${tn(MYI())}.`} ${T ? "Сейчас: " + tourStatus(id) : ""}</small>
+          ${Object.entries(TOURS).filter(([, D]) => !D.rare).map(([id, D]) => { const T = tours[id], live = T && T.stage !== "done"; return `<div class="dc-box"><b>${D.ico} ${D.n}</b><small>${D.about} ${id === "wc" ? "" : `Играешь за ${tn(MYI())}.`} ${T ? "Сейчас: " + tourStatus(id) : ""}</small>
             ${id === "wc" ? `<select id="dcWcTeam" aria-label="Твоя сборная">${NATS.map((i) => `<option value="${i}"${T && T.me === i ? " selected" : ""}>${tn(i)}</option>`).join("")}</select>` : ""}
             <div class="${live ? "dc-two" : ""}">${live ? `<button class="btn" type="button" data-v="${id}">▶ Продолжить</button>` : ""}<button class="btn" type="button" data-new="${id}">${live ? "🔄 Заново" : "🏁 Kick off!"}</button></div></div>`; }).join("")}`;
       } else if (TOURS[view]) {
         const D = TOURS[view], T = tours[view];
-        let h = `${back}<h3 class="dc-h">${D.ico} ${D.n}</h3>`;
+        let h = `${D.rare ? '<button type="button" class="dc-back" data-v="centers">← Центры событий</button>' : back}<h3 class="dc-h">${D.ico} ${D.n}</h3>`;
         if (!T) { el.innerHTML = h + `<p class="dc-note">${D.about}</p><p class="dc-note">Турнир ещё не начат.</p><button class="btn" type="button" data-new="${view}">🏁 Kick off!</button>`; return; }
+        if (D.rare && T.stage === "done") h += `<p class="dc-note">Новый тур — в «Центрах событий», когда он откроется.</p>`;
         if (T.stage === "done") h += `<p class="dc-champ">🏆 Победитель: ${tn(T.champ)}</p><button class="btn" type="button" data-new="${view}">🔄 Новый турнир</button>`;
         else if (T.out) h += `<p class="dc-note">${tn(T.me)} выбывает. Можно досмотреть турнир до конца.</p><button class="btn" type="button" data-act="simall">⏩ Досмотреть</button>`;
         else h += `<div class="dc-box"><small>${stageName(T)} · следующий матч</small><b>${tn(T.me)} — ${tn(opp(T))}</b><div class="dc-two"><button class="btn" type="button" data-act="tplay">▶ Играть</button><button class="btn ghost" type="button" data-act="tsim">⏩ Авто</button></div></div>`;
@@ -12991,8 +13082,14 @@ div.sc-pl { cursor: default; }
         if (t && (d.c[t.k] || 0) >= t.n && !d.got.includes(t.k)) { d.got.push(t.k); store.set("dcDay", d); Hero.earn(t.r); $("#dcResult").textContent = `🎁 +${t.r} ◎ за задание «${t.t}»`; }
         return render();
       }
+      if (ds.pop) { const n = pop(+ds.pop); if (n) $("#dcResult").textContent = `🎈 Бах! ${n}`; return render(); }
+      if (ds.new && TOURS[ds.new].rare && !isOpen(ds.new)) {
+        if (loot.tickets <= 0) { $("#dcResult").textContent = "🔒 Тур закрыт. Нужен 🎟️ билет из Ежедневных проколов."; return render(); }
+        loot.tickets--; saveLoot();
+      }
       if (ds.new) { const id = ds.new, me = id === "wc" ? +(($("#dcWcTeam") || {}).value || 0) : MYI(); newTour(id, me); $("#dcResult").textContent = `🏁 Kick off! ${TOURS[id].n} начался.`; return go(id); }
       const a = ds.act, T = tours[view];
+      if (a === "gball") { loot.gball = loot.gball ? 0 : 1; saveLoot(); return render(); }
       if (a === "start") { const h = +$("#dcHome").value, w = +$("#dcAway").value; if (h === w) { $("#dcResult").textContent = "Выбери разные команды"; return; } homeI = h; awayI = w; store.set("dcHome", h); store.set("dcAway", w); mctx = { v: "play" }; start(); }
       else if (a === "motd") { const p = dayPlan(); homeI = p.motd[0]; awayI = p.motd[1]; mctx = { v: "events", motd: 1 }; start(); }
       else if (a === "tplay" && T) { homeI = T.me; awayI = opp(T); mctx = { v: view, tour: view }; start(); }
@@ -13040,7 +13137,7 @@ div.sc-pl { cursor: default; }
     });
     document.addEventListener("keyup", (e) => { if (KM[e.code]) keys[KM[e.code]] = false; });
     window.addEventListener("resize", () => { if (visible) resize(); });
-    if (/dcdebug/.test(location.hash)) window.__dc = { playTrailer, act, start, get players() { return players; }, get ball() { return ball; }, get score() { return score; }, get phase() { return phase; }, get ctrl() { return ctrl; }, get clock() { return clock; }, set clock(v) { clock = v; }, give, shoot, get playing() { return playing; }, get tours() { return tours; }, tourAdvance, go, get club() { return club; }, today, dayPlan, endMatch, step(n) { for (let i = 0; i < n && playing; i++) update(1 / 60); }, joy };
+    if (/dcdebug/.test(location.hash)) window.__dc = { playTrailer, act, start, get players() { return players; }, get ball() { return ball; }, get score() { return score; }, get phase() { return phase; }, get ctrl() { return ctrl; }, get clock() { return clock; }, set clock(v) { clock = v; }, give, shoot, get playing() { return playing; }, get tours() { return tours; }, tourAdvance, go, get club() { return club; }, get loot() { return loot; }, pop, popsLeft, isOpen, today, dayPlan, endMatch, step(n) { for (let i = 0; i < n && playing; i++) update(1 / 60); }, joy };
 
     return {
       enter() {
