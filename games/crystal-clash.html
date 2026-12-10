@@ -92,6 +92,21 @@ h1 span{color:var(--gem)}
 .pbar{display:block;width:150px;max-width:100%;height:9px;border-radius:5px;background:#15103a;border:2px solid var(--ink);overflow:hidden}
 .pbar u{display:block;height:100%;background:linear-gradient(90deg,#ff7a2a,#ffb02a)}
 .cur{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.mpill{display:flex;align-items:center;gap:6px;background:rgba(13,9,32,.85);border:0;border-radius:10px;padding:4px 10px;font:400 18px/1 var(--display);text-shadow:var(--ol);cursor:pointer;color:#fff}
+.mpill small{font:400 10px/1 var(--display);color:#c9bff5;text-transform:uppercase;letter-spacing:.04em}
+.mpill .mv{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.bars4{display:flex;align-items:flex-end;gap:2px;height:20px}
+.bars4 i{display:block;width:5px;border-radius:1px;background:#4a4470}
+.bars4 i:nth-child(1){height:25%}.bars4 i:nth-child(2){height:50%}.bars4 i:nth-child(3){height:75%}.bars4 i:nth-child(4){height:100%}
+.grade{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;border:2px solid #0d0920;font:400 20px/1 var(--display);text-shadow:0 2px 0 #0d0920}
+.gradeBig{display:flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:18px;border:4px solid #0d0920;font:400 54px/1 var(--display);color:#fff;text-shadow:0 3px 0 #0d0920,2px 0 0 #0d0920,-2px 0 0 #0d0920;box-shadow:0 4px 0 #0d0920}
+.hist{display:flex;align-items:flex-end;gap:4px;height:90px;padding:6px;background:rgba(13,9,32,.5);border-radius:10px}
+.hist span{flex:1;min-width:8px;border-radius:4px 4px 0 0;position:relative}
+.hist span b{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font:400 11px var(--display);color:#fff;text-shadow:0 1px 0 #0d0920}
+.resbo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px 16px}
+.resbo .t{display:flex;flex-direction:column;gap:3px;text-align:left;font-size:13px;color:var(--muted)}
+.resbo .t b{font:400 20px var(--display);color:var(--text)}
+@media (max-width:760px){.mpill{font-size:15px;padding:3px 7px;gap:4px}.bars4{height:16px}.mpill small,.mpill .cnum,#boutTxt{display:none}.cur{gap:5px}}
 .cpill{display:flex;align-items:center;gap:6px;background:rgba(13,9,32,.85);border-radius:10px;padding:4px 12px 4px 6px;font:400 22px/1 var(--display);text-shadow:var(--ol);font-variant-numeric:tabular-nums}
 .cpill .ic{font-size:30px}
 .burger{width:58px;height:50px;border:3px solid var(--ink);border-radius:12px;background:var(--pan2);box-shadow:0 4px 0 var(--ink);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;flex:none}
@@ -172,6 +187,7 @@ h1 span{color:var(--gem)}
 @media (max-width:760px){
   .Ltop{flex-wrap:wrap}
   .cur{order:3;width:100%;justify-content:center}
+  #bigHero{height:min(33vh,300px)}
   .burger{margin-left:auto}
   .Lbot{flex-wrap:wrap;justify-content:center}
   .road{flex:1}
@@ -280,6 +296,8 @@ h1 span{color:var(--gem)}
         <span class="pinfo"><b id="pName">Игрок</b><span class="ptro"><i class="ic" data-ic="trophy"></i><span id="pTro">0</span></span><span class="pbar"><u id="pBar"></u></span></span>
       </button>
       <div class="cur">
+        <button class="mpill" id="bConn" type="button" title="Конекшн — связь с миром"><span class="bars4" id="connBars"><i></i><i></i><i></i><i></i></span><span class="mv"><small>Конекшн</small><span id="connTxt">—</span></span></button>
+        <button class="mpill" id="bBout" type="button" title="БоутАут — рейтинг сражения"><span class="grade" id="boutG">B</span><span class="mv"><small>БоутАут</small><span id="boutTxt">—</span></span></button>
         <span class="cpill" title="Звёздные очки"><i class="ic" data-ic="star"></i><span id="cStar">0</span></span>
         <span class="cpill" title="Монеты"><i class="ic" data-ic="coin"></i><span id="cCoin">0</span></span>
         <span class="cpill" title="Самоцветы"><i class="ic" data-ic="gem"></i><span id="cGem">0</span></span>
@@ -336,6 +354,7 @@ h1 span{color:var(--gem)}
   <div class="card res" id="resCard">
     <h1 id="resT">Победа!</h1>
     <p class="sub" id="resS"></p>
+    <div class="resbo" id="resBo"></div>
     <div class="resrew" id="resRew"></div>
     <div class="tblw"><table class="tbl" id="resTbl"></table></div>
     <div class="row">
@@ -845,7 +864,7 @@ function startMatch(heroId, isDemo) {
   mapRows = isDemo ? MAPS[Math.floor(Math.random() * MAPS.length)].rows : currentMap().rows;
   buildMap();
   units = []; bullets = []; lobs = []; gems = []; turrets = []; parts = []; floats = []; zones = []; feed.length = 0;
-  demo = isDemo; fatal = null; fatalNext = 0; mineT = 3; matchT = 0; cd = null; cdTeam = -1; endInfo = null;
+  demo = isDemo; fatal = null; fatalNext = 0; lagQ = []; matchPing = isDemo ? 0 : pingOf(connection()); mineT = 3; matchT = 0; cd = null; cdTeam = -1; endInfo = null;
   const names = BOT_NAMES.slice().sort(() => Math.random() - .5);
   const pool = HERO_IDS.filter((h) => h !== heroId).sort(() => Math.random() - .5);
   const foes = HERO_IDS.slice().sort(() => Math.random() - .5);
@@ -1113,6 +1132,7 @@ function damage(t, dmg, src, charge = true) {
   if (src && src.lvl) dmg *= lvlMult(src.lvl);
   if (t.shieldT > 0) dmg *= 0.3;
   t.hp -= dmg; t.lastHurt = now; t.flash = 0.1;
+  if (src && src.hero && src.team !== t.team) src.dmgDealt = (src.dmgDealt || 0) + dmg;
   if (t.hero) t.revealT = Math.max(t.revealT, 0.6);
   if (src && src.hero && charge) { src.superC = Math.min(1, src.superC + dmg / HEROES[src.hero].cost); src.fatalC = Math.min(1, src.fatalC + dmg / (HEROES[src.hero].cost * 6)); }
   if (!player || dist(t, player) < 10) floats.push({ x: t.x + rnd(-.2, .2), y: t.y - 1.2, txt: String(Math.round(dmg)), t: 0.8, col: t.team === 0 ? "#ff8a8a" : "#ffffff" });
@@ -1248,8 +1268,8 @@ addEventListener("keydown", (e) => {
   keys[e.code] = true;
   if (state !== "play" || !player) return;
   if (e.code === "Space") { e.preventDefault(); autoAttack(); }
-  if (e.code === "KeyE" || e.code === "KeyQ") { const [a, d] = mouseAim(); useSuper(player, a, d); }
-  if (e.code === "KeyF" || e.code === "KeyR") useFatal(player);
+  if (e.code === "KeyE" || e.code === "KeyQ") { const [a, d] = mouseAim(); lag(() => useSuper(player, a, d)); }
+  if (e.code === "KeyF" || e.code === "KeyR") lag(() => useFatal(player));
 });
 addEventListener("keyup", (e) => { keys[e.code] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
@@ -1264,7 +1284,11 @@ function autoAim(range) {
   if (!best) return [player.face, HEROES[player.hero].range];
   return [isLobber(player.hero) ? Math.atan2(best.y - player.y, best.x - player.x) : leadAim(player, best, HEROES[player.hero].spdB), bd];
 }
-function autoAttack() { const [a, d] = autoAim(HEROES[player.hero].range); attack(player, a, d); }
+function autoAttack() { const [a, d] = autoAim(HEROES[player.hero].range); lag(() => attack(player, a, d)); }
+// the player's commands reach the arena after the ping of their Конекшн
+let lagQ = [], matchPing = 0;
+function lag(fn) { if (matchPing < 45) fn(); else lagQ.push({ at: performance.now() + matchPing, fn }); }
+function runLag() { if (!lagQ.length) return; const t = performance.now(); const due = lagQ.filter((q) => q.at <= t); lagQ = lagQ.filter((q) => q.at > t); for (const q of due) if (state === "play" && player) q.fn(); }
 function supReach(h) { const s = AIM[h].sup; return s[0] === "line" ? s[1] : s[0] === "lob" ? s[2] : 6; }
 function btnPos() {
   const R = clamp(Math.min(W, H) * 0.12, 44, 64);
@@ -1284,11 +1308,11 @@ cv.addEventListener("pointerdown", (e) => {
   mouse.x = e.clientX; mouse.y = e.clientY;
   if (!touchUI) {
     const [a, d] = mouseAim();
-    if (e.button === 1) { e.preventDefault(); useFatal(player); } else if (e.button === 2) useSuper(player, a, d); else attack(player, a, d);
+    if (e.button === 1) { e.preventDefault(); lag(() => useFatal(player)); } else if (e.button === 2) lag(() => useSuper(player, a, d)); else lag(() => attack(player, a, d));
     return;
   }
   const b = btnPos(), s = { id: e.pointerId, ox: e.clientX, oy: e.clientY, cx: e.clientX, cy: e.clientY, t: now };
-  if (Math.hypot(e.clientX - b.fat.x, e.clientY - b.fat.y) < b.fat.R * 1.4) { useFatal(player); return; }
+  if (Math.hypot(e.clientX - b.fat.x, e.clientY - b.fat.y) < b.fat.R * 1.4) { lag(() => useFatal(player)); return; }
   if (Math.hypot(e.clientX - b.atk.x, e.clientY - b.atk.y) < b.atk.R * 1.5 && !sticks.atk) { s.ox = b.atk.x; s.oy = b.atk.y; sticks.atk = s; }
   else if (Math.hypot(e.clientX - b.sup.x, e.clientY - b.sup.y) < b.sup.R * 1.5 && !sticks.sup) { s.ox = b.sup.x; s.oy = b.sup.y; sticks.sup = s; }
   else if (e.clientX < W * 0.55 && !sticks.move) sticks.move = s;
@@ -1305,10 +1329,10 @@ function endStick(e) {
     if (k === "move" || state !== "play" || !player) continue;
     const b = btnPos()[k], v = stickVec(s, b.R * 1.4);
     const aimed = !s.tapOnly && v.d > b.R * 0.28;
-    if (k === "atk") { if (aimed) attack(player, v.a, v.m * HEROES[player.hero].range); else autoAttack(); }
+    if (k === "atk") { if (aimed) lag(() => attack(player, v.a, v.m * HEROES[player.hero].range)); else autoAttack(); }
     else {
       const maxD = supReach(player.hero);
-      if (aimed) useSuper(player, v.a, v.m * maxD); else { const [a, d] = autoAim(maxD); useSuper(player, a, d); }
+      if (aimed) lag(() => useSuper(player, v.a, v.m * maxD)); else { const [a, d] = autoAim(maxD); lag(() => useSuper(player, a, d)); }
     }
   }
 }
@@ -1318,7 +1342,7 @@ cv.addEventListener("pointercancel", (e) => { for (const k in sticks) if (sticks
 /* ---------------- Update ---------------- */
 const cam = { x: MINE.x, y: MINE.y };
 function update(dt) {
-  now += dt;
+  now += dt; runLag();
   if (state === "play" || demo) matchT += dt;
   if (player && !player.dead && state === "play") {
     let mx = 0, my = 0;
@@ -1536,12 +1560,19 @@ function finish(team) {
     else if (q.id === "hero" && chosen === q.hero) q.prog++;
   }
   saveProf();
-  endInfo = { win, draw, delta, tro: h.tro, rew, mvp, skyUp };
+  const connWas = connection(), boWas = boutAvg(), bo = boutScore(player, win, draw, mvp);
+  prof.bouts.push(bo); if (prof.bouts.length > 10) prof.bouts.shift();
+  const connNow = connection(); saveProf();
+  endInfo = { win, draw, delta, tro: h.tro, rew, mvp, skyUp, bo, boWas, boNow: boutAvg(), connWas, connNow };
   setTimeout(() => showResults(), 900);
   beep(win ? 523 : 220, .2, "triangle", .07); setTimeout(() => beep(win ? 784 : 165, .35, "triangle", .07), 180);
 }
 function showResults() {
-  const { win, draw, delta, tro, rew, mvp, skyUp } = endInfo;
+  const { win, draw, delta, tro, rew, mvp, skyUp, bo, boWas, boNow, connWas, connNow } = endInfo;
+  const g = gradeOf(bo), sign = (v) => v > 0 ? `+${v}` : v < 0 ? `${v}` : "±0";
+  $("#resBo").innerHTML = `<span class="gradeBig" style="background:${g[2]}">${g[1]}</span>
+    <span class="t">БоутАут за бой<b>${bo} / 100</b>${prof.bouts.length > 1 ? `Рейтинг: ${boNow} (${sign(boNow - boWas)})` : `Первый бой в рейтинге: ${boNow}`}</span>
+    <span class="t">Конекшн<b style="color:${connCol(connNow)}">${connNow} · ${pingOf(connNow)} мс</b>${sign(connNow - connWas)} · ${connWord(connNow)}</span>`;
   $("#resCard").className = "card res " + (win ? "win" : draw ? "" : "lose");
   $("#resT").textContent = win ? "Победа!" : draw ? "Ничья" : "Поражение";
   $("#resS").textContent = (delta > 0 ? `+${delta}` : delta < 0 ? `${delta}` : "±0") + " кубков. " + (win ? "Кристаллы ваши." : draw ? "Время вышло, кристаллов поровну." : "Соперник удержал кристаллы.");
@@ -1905,6 +1936,14 @@ function drawHud() {
     ctx.font = `900 14px Nunito, sans-serif`; ctx.fillStyle = "#fff";
     ctx.fillText(cdTeam === 0 ? "Держите кристаллы!" : "Отберите кристаллы!", cx, top + 136);
   }
+  if (player && state === "play") {
+    const c = connection(), n = connBars(c), bx = W - 112, by = 58;
+    ctx.fillStyle = "rgba(23,18,13,.8)"; rr(bx, by, 100, 26, 8); ctx.fill();
+    for (let i = 0; i < 4; i++) { const hh = 5 + i * 4; ctx.fillStyle = i < n ? connCol(c) : "#4a4470"; ctx.fillRect(bx + 8 + i * 6, by + 21 - hh, 4, hh); }
+    const jitter = c < 25 ? Math.round(rnd(-15, 15)) : 0;
+    ctx.fillStyle = connCol(c); ctx.font = `900 12px Nunito, sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(`${matchPing + jitter} мс`, bx + 38, by + 13);
+  }
   ctx.textAlign = "left"; ctx.font = `800 13px Nunito, sans-serif`;
   feed.forEach((f, i) => { ctx.globalAlpha = clamp(f.t, 0, 1); ctx.fillStyle = f.team === 0 ? "#9fd4ff" : f.team === 1 ? "#ffa3ad" : "#fff"; ctx.fillText(f.txt, 60, top + 18 + i * 18); });
   ctx.globalAlpha = 1;
@@ -1974,13 +2013,32 @@ function paintIcons(root = document) { root.querySelectorAll("[data-ic]").forEac
 
 /* ---------------- Progress & economy ---------------- */
 // SKY EMERALD: a hero's prestige, like prime ranks. Trophies on one hero unlock three tiers for good, each with a reward and a look.
+// БоутАут: how well you fight. Each match gets a score 0–100 and a grade; the rating is the average of the last 10 matches.
+// Конекшн: your link to the world. It follows your strength (trophies, hero power, БоутАут): the weaker you are, the worse it is,
+// and a bad link means a higher ping, so your shots leave a little later.
+const GRADES = [[85, "S", "#ff4fd8"], [70, "A", "#3fd16b"], [50, "B", "#3fa9ff"], [30, "C", "#ffb02a"], [0, "D", "#e8253a"]];
+const gradeOf = (v) => GRADES.find((g) => v >= g[0]);
+function boutScore(u, win, draw, mvp) {
+  const v = (win ? 30 : draw ? 15 : 0) + u.kills * 9 - u.deaths * 6 + u.gemsTotal * 2 + (u.dmgDealt || 0) / 350 + (u.fatals || 0) * 6 + (mvp ? 10 : 0);
+  return Math.round(clamp(v, 0, 100));
+}
+const boutAvg = () => { const b = prof.bouts || []; return b.length ? Math.round(b.reduce((a, x) => a + x, 0) / b.length) : 50; };
+function connection() {
+  const lv = HERO_IDS.reduce((a, id) => a + prof.heroes[id].lvl, 0) / HERO_IDS.length;
+  const strength = .4 * Math.min(1, totalTro() / 1500) + .25 * (lv - 1) / 10 + .35 * boutAvg() / 100;
+  return Math.round(clamp(10 + 90 * strength, 5, 100));
+}
+const pingOf = (c) => Math.round(18 + (100 - c) * 2.6);
+const connBars = (c) => c >= 70 ? 4 : c >= 45 ? 3 : c >= 25 ? 2 : 1;
+const connCol = (c) => c >= 70 ? "#5df08a" : c >= 45 ? "#ffe14d" : c >= 25 ? "#ffb02a" : "#e8253a";
+const connWord = (c) => c >= 70 ? "Отличная связь" : c >= 45 ? "Нормальная связь" : c >= 25 ? "Слабая связь" : "Очень плохая связь";
 const SKY = [100, 250, 500], ROMAN = ["", "I", "II", "III"];
 const SKY_REW = [null, { gems: 30, coins: 300 }, { gems: 60, coins: 600, star: 60 }, { gems: 120, coins: 1200, star: 150 }];
 const skyOf = (t) => SKY.filter((x) => t >= x).length;
 const RES = { coins: ["coin", "Монеты"], gems: ["gem", "Самоцветы"], star: ["star", "Звёздные очки"], pp: ["power", "Очки силы"] };
 function defaultProf() {
   const heroes = {}; for (const id of HERO_IDS) heroes[id] = { lvl: 1, tro: 0 };
-  return { coins: 150, gems: 20, star: 0, pp: 40, heroes, sky: {}, skyPending: null, road: [], quests: null, giftDay: "", newsSeen: 0, team: [null, null], stats: { g: 0, w: 0, k: 0 } };
+  return { coins: 150, gems: 20, star: 0, pp: 40, heroes, sky: {}, skyPending: null, bouts: [], road: [], quests: null, giftDay: "", newsSeen: 0, team: [null, null], stats: { g: 0, w: 0, k: 0 } };
 }
 function loadProf() {
   const d = defaultProf(), p = store.get("cc-prof", null);
@@ -1994,6 +2052,7 @@ function loadProf() {
   p.stats = Object.assign({ g: 0, w: 0, k: 0 }, p.stats);
   if (!Array.isArray(p.team)) p.team = [null, null];
   if (!p.sky || typeof p.sky !== "object") p.sky = {};
+  if (!Array.isArray(p.bouts)) p.bouts = [];
   return p;
 }
 let prof = loadProf();
@@ -2055,6 +2114,7 @@ const evDouble = () => evIdx() % 2 === 0;
 const currentMap = () => MAPS[evIdx() % MAPS.length];
 
 const NEWS = [
+  { t: "Конекшн и БоутАут", d: "БоутАут — оценка каждого боя от S до D и рейтинг за последние 10 боёв. Конекшн — связь с миром: чем ты слабее, тем выше пинг и тем позже срабатывают выстрелы. Оба показателя наверху главного меню." },
   { t: "Здоровье возвращается", d: "Лечение больше не прерывается выстрелами: понемногу в бою, быстро через 2 секунды без урона и очень быстро у своей базы. Видно по зелёным плюсам и числу на полоске здоровья." },
   { t: "SKY EMERALD", d: "Престиж бойцов, как прайм: 100, 250 и 500 кубков на одном бойце открывают ступени I, II и III — самоцветы, монеты, звёздные очки, изумрудное сияние, искры и небесные крылья на арене." },
   { t: "UbavFatal", d: "У каждого бойца появилось добивание, как два фаталити подряд: Двойной таран, Цепная молния, Бомбы с неба, Огненные столбы и другие. Копится за убийства." },
@@ -2224,6 +2284,8 @@ function showProfile() {
       <div class="card2"><span class="mut">Рекорд</span><span class="trow" style="font-size:26px">${ic("trophy")}${store.get("cc-best", 0)}</span></div>
       <div class="card2"><span class="mut">Боёв · побед</span><span class="k">${st.g} · ${st.w}</span></div>
       <div class="card2"><span class="mut">Убийств</span><span class="k">${st.k}</span></div>
+      <div class="card2"><span class="mut">Конекшн</span><span class="k" style="color:${connCol(connection())}">${connection()} · ${pingOf(connection())} мс</span></div>
+      <div class="card2"><span class="mut">БоутАут</span><span class="k">${(prof.bouts || []).length ? boutAvg() + " · " + gradeOf(boutAvg())[1] : "нет боёв"}</span></div>
       <div class="card2"><span class="mut">SKY EMERALD</span><span class="k">${HERO_IDS.filter((id) => heroSky(id)).length} из ${HERO_IDS.length} бойцов</span></div>
     </div>
     <div class="list">${HERO_IDS.slice().sort((a, b) => prof.heroes[b].tro - prof.heroes[a].tro).map((id) => `<div class="li"><span class="nm"><b>${HEROES[id].name}</b><small>Сила ${prof.heroes[id].lvl} · ранг ${rankOf(prof.heroes[id].tro)}${heroSky(id) ? " · SKY EMERALD " + ROMAN[heroSky(id)] : ""}</small></span><span class="trow">${ic("trophy")}${prof.heroes[id].tro}</span></div>`).join("")}</div>`);
@@ -2236,6 +2298,7 @@ function rulesHtml() {
     <p><b>Бой.</b> У героя 3 заряда, они перезаряжаются сами. Здоровье всегда возвращается: понемногу даже в бою, быстро — если 2 секунды не получать урон (стрелять можно), и очень быстро у своей базы. Зелёные плюсы над бойцом показывают, что он лечится. Попадания копят супер.</p>
     <p><b>Арена.</b> В кустах тебя не видно, пока враг не подойдёт вплотную. Вода не пускает, стены закрывают от пуль. Таран Искры и супер-бомба Бума ломают стены.</p>
     <p><b>UbavFatal.</b> Третий приём, как два фаталити подряд. Копится за убийства и урон: 2 убийства — и он готов. Время замедляется, твой боец по очереди бьёт двух самых слабых врагов в радиусе 8 клеток своим фирменным добиванием и добивает их, если у них остаётся меньше 35% здоровья. ${isTouchDev ? "Кнопка UF над кнопкой выстрела." : "Клавиша F или колесо мыши."}</p>
+    <p><b>Конекшн и БоутАут.</b> БоутАут — оценка каждого боя от 0 до 100 (S, A, B, C, D) и средний рейтинг за 10 боёв: чем хуже играешь, тем он ниже. Конекшн — связь с миром: зависит от кубков, силы бойцов и БоутАут. Чем ты слабее, тем выше пинг и тем позже срабатывают твои выстрелы.</p>
     <p><b>Награды.</b> За бой — кубки бойцу, монеты и очки силы. Лучший по убийствам получает звёздные очки. В событии с удвоенными монетами монеты ×2.</p>
     <p><b>Управление.</b> ${isTouchDev ? "Левый палец — ходить. Оранжевая кнопка: тяни, чтобы прицелиться, или просто нажми — автоприцел. Жёлтая кнопка — супер." : "WASD — ходить, мышь — прицел, клик — выстрел, пробел — выстрел с автоприцелом, E или правая кнопка — супер, Esc — выйти в меню."}</p></div>`;
 }
@@ -2259,7 +2322,26 @@ const OVS = ["lobby", "sheet", "res"];
 function showOnly(id) { for (const o of OVS) $("#" + o).hidden = o !== id; $("#quit").hidden = id !== null; $("#snd").hidden = id !== null; }
 function evLeft() { const ms = EV_LEN - (Date.now() % EV_LEN), h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return `${h} ч. ${m} м.`; }
 function setBadge(id, n) { const el = $(id); el.hidden = !n; el.textContent = n; }
+function refreshMetrics() {
+  const c = connection(), n = connBars(c), b = boutAvg(), g = gradeOf(b);
+  $("#connBars").querySelectorAll("i").forEach((el, i) => { el.style.background = i < n ? connCol(c) : "#4a4470"; });
+  $("#connTxt").innerHTML = `<span class="cnum">${c} · </span>${pingOf(c)} мс`; $("#connTxt").style.color = connCol(c);
+  $("#boutG").textContent = g[1]; $("#boutG").style.background = g[2]; $("#boutTxt").textContent = (prof.bouts || []).length ? `${b}` : "нет боёв";
+}
+function showMetrics() {
+  const c = connection(), b = boutAvg(), g = gradeOf(b), bs = prof.bouts || [];
+  const lv = (HERO_IDS.reduce((a, id) => a + prof.heroes[id].lvl, 0) / HERO_IDS.length).toFixed(1);
+  openSheet("metrics", "Конекшн и БоутАут", `
+    <div class="card2"><div class="row2"><span class="bars4" style="height:34px">${[0, 1, 2, 3].map((i) => `<i style="width:8px;background:${i < connBars(c) ? connCol(c) : "#4a4470"}"></i>`).join("")}</span>
+      <div style="display:flex;flex-direction:column;gap:2px"><span class="k" style="font-size:24px;color:${connCol(c)}">Конекшн ${c} / 100</span><span class="mut">${connWord(c)} · пинг ${pingOf(c)} мс</span></div></div>
+      <span class="mut">Связь с миром. Чем ты слабее в игре, тем хуже Конекшн. Его поднимают кубки (у тебя ${totalTro()} из 1500), средняя сила бойцов (${lv} из 11) и БоутАут (${b}). При слабой связи растёт пинг: твои выстрелы, суперы и UbavFatal срабатывают с задержкой${pingOf(c) >= 45 ? `, сейчас ${pingOf(c)} мс` : ", сейчас задержки нет"}. Ниже 25 пинг ещё и скачет.</span></div>
+    <div class="card2"><div class="row2"><span class="gradeBig" style="background:${g[2]}">${g[1]}</span>
+      <div style="display:flex;flex-direction:column;gap:2px"><span class="k" style="font-size:24px">БоутАут ${bs.length ? b : "—"}</span><span class="mut">Рейтинг сражения: среднее за последние 10 боёв (сейчас в рейтинге: ${bs.length})</span></div></div>
+      <span class="mut">Каждый бой получает оценку от 0 до 100: победа +30 (ничья +15), убийство +9, смерть −6, кристалл +2, урон +1 за 350, UbavFatal +6, звёздный игрок +10. Чем хуже играешь, тем ниже БоутАут. S от 85, A от 70, B от 50, C от 30, D ниже.</span>
+      ${bs.length ? `<div class="hist">${bs.map((v) => `<span style="height:${Math.max(6, v)}%;background:${gradeOf(v)[2]}"><b>${v}</b></span>`).join("")}</div>` : '<p class="mut">Сыграй бой, чтобы получить первую оценку.</p>'}</div>`);
+}
 function refreshLobby() {
+  refreshMetrics();
   const t = totalTro(), h = prof.heroes[chosen], Hh = HEROES[chosen];
   $("#pName").textContent = myName(); $("#pTro").textContent = t.toLocaleString("ru-RU");
   const next = ROAD.find(([m]) => m > t), prev = [...ROAD].reverse().find(([m]) => m <= t);
@@ -2404,6 +2486,8 @@ $("#bSlot0").addEventListener("click", showTeam);
 $("#bSlot1").addEventListener("click", showTeam);
 $("#bClub").addEventListener("click", showClub);
 $("#hSky").addEventListener("click", showSky);
+$("#bConn").addEventListener("click", showMetrics);
+$("#bBout").addEventListener("click", showMetrics);
 $("#bQuests").addEventListener("click", showQuests);
 $("#bRoad").addEventListener("click", showRoad);
 $("#bEvent").addEventListener("click", showEvent);
