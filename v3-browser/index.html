@@ -542,7 +542,7 @@ document.addEventListener("keydown", (e) => {
 function pop() {
   const el = $("#pop"); el.hidden = false;
   if (acct && !signedOut) {
-    el.innerHTML = `<div class="c">${avatar(acct, "ava")}<b style="font-size:18px">${esc(acct.n)}</b><div class="vid">${esc(acct.n.toLowerCase())}@v3</div><div style="margin-top:8px">${syncChip()}</div></div>
+    el.innerHTML = `<div class="c">${avatar(acct, "ava")}<b style="font-size:18px">${esc(acct.n)}</b><div class="vid">${esc(acct.n.toLowerCase())}@v3</div>${M.addr ? `<div class="vid">${esc(M.addr)}</div>` : ""}<div style="margin-top:8px">${syncChip()}</div></div>
       <button class="btn pri" type="button" data-u="v3://account">Управление V3 Аккаунтом</button>
       <button class="btn" type="button" data-act="priv">Новая приватная вкладка</button>
       <button class="btn" type="button" data-u="v3://history">История</button>`;
@@ -572,6 +572,9 @@ const keepMail = () => { if (!M.live) store.set("mail", { addr: M.addr, inbox: M
 const cleanMsg = (id, r) => ({ id: String(id), from: String((r && r.from) || "").slice(0, 80), to: String((r && r.to) || "").slice(0, 300), s: String((r && r.s) || "").slice(0, 150), b: String((r && r.b) || "").slice(0, 5000), t: +(r && r.t) || 0, read: !!(r && r.read), star: !!(r && r.star), bad: !!(r && r.bad) });
 const mid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const unread = () => M.inbox.filter((m) => !m.read).length;
+let mailReadyRes; const mailReady = new Promise((r) => { mailReadyRes = r; });
+const TR = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya" };
+const mailFromNick = (n) => n.toLowerCase().split("").map((c) => TR[c] ?? c).join("").replace(/[^a-z0-9._]/g, "").replace(/^[._]+/, "").slice(0, 24);
 function mailRefresh() { const p = parse(curUrl()); if (p && p.site === "chamail") render(); paint(); }
 const b64 = (buf) => { let s = ""; new Uint8Array(buf).forEach((c) => { s += String.fromCharCode(c); }); return btoa(s); };
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -604,7 +607,7 @@ function mailInit(db, uid) {
   M.db = db; M.uid = uid; M.live = true; M.ready = false; M.addr = ""; M.inbox = []; M.sent = [];
   (async () => {
     try { const r = await dir(uid) || (await db.doc("mailusers/" + uid).get()).data?.(); if (r && typeof r.addr === "string" && await loadKeys(false)) M.addr = r.addr; } catch (e) {}
-    M.ready = true; mailRefresh();
+    M.ready = true; mailReadyRes(); mailRefresh();
     let seq = 0;
     db.collection("letters").where("toUid", "==", uid).limit(200).onSnapshot(async (snap) => {
       const my = ++seq, list = await Promise.all(snap.docs.map((d) => openLetter(d.id, d.data())));
@@ -613,7 +616,7 @@ function mailInit(db, uid) {
     db.collection("data/users/" + uid + "/lists/sent").limit(200).onSnapshot((snap) => { M.sent = snap.docs.map((d) => cleanMsg(d.id, d.data())).sort((a, b) => b.t - a.t); mailRefresh(); }, () => {});
   })();
 }
-setTimeout(() => { if (!M.live) { M.ready = true; mailRefresh(); } }, 4000);
+setTimeout(() => { if (!M.live) { M.ready = true; mailReadyRes(); mailRefresh(); } }, 4000);
 async function lookup(addr) {
   if (addr === M.addr) return { uid: M.uid || "me", pub: M.pub };
   if (!M.db) return null;
@@ -1128,10 +1131,11 @@ const PAGES = {
       if (back) return `<div class="card" style="max-width:520px;margin:0 auto;text-align:center">${avatar(back, "ava")}<h1 style="margin-top:14px">С возвращением!</h1><p class="muted">${esc(back.n.toLowerCase())}@v3</p><div class="btns" style="justify-content:center"><button class="btn pri" type="button" data-signin>Войти как ${esc(back.n)}</button></div></div>`;
       return `<div class="card" style="max-width:560px;margin:0 auto"><h1>Создай V3 Аккаунт</h1><p class="muted">${refs.acct || sync === "wait" ? "Пароль не нужен: аккаунт привязан к твоему входу в Claude, а закладки и история синхронизируются на всех твоих устройствах." : "Сейчас аккаунт сохранится только в этом браузере. Открой V3 Browser на claude.ai, чтобы синхронизировать его между устройствами."}</p>
       <form id="mk"><label class="f">Никнейм<input id="nick" maxlength="20" autocomplete="off" placeholder="например, valera_v3"></label><div class="small muted" id="vidp">Твой V3 ID: …@v3</div>
+      ${M.addr ? `<div class="f" style="margin-top:14px;font-weight:700">Chamail</div><p style="margin:4px 0 0">Твой адрес: <b>${esc(M.addr)}</b></p>` : `<label class="f">Придумай адрес Chamail<span class="chm-addr"><input id="mkMail" autocomplete="off" spellcheck="false" placeholder="например, valera"><b>@chamail.com</b></span></label><div class="small muted">Почта V3: латинские буквы, цифры, точка или «_», от 3 символов.</div>`}
       <div class="f" style="margin-top:14px;font-weight:700">Цвет аватара</div><div class="sw" id="sw">${COLORS.map((c, i) => `<button type="button" data-c="${c}" style="background:${c}" class="${i ? "" : "on"}" aria-label="Цвет ${i + 1}"></button>`).join("")}</div>
       <p class="err" id="er"></p><div class="btns"><button class="btn pri" type="submit">Создать аккаунт</button></div></form></div>`;
     }
-    return `<div class="grid2"><div class="card"><div class="acc">${avatar(acct, "ava")}<div><h1 style="margin:0;font-size:clamp(24px,3vw,34px);overflow-wrap:anywhere">${esc(acct.n)}</h1><div class="vid">V3 ID: <b>${esc(acct.n.toLowerCase())}@v3</b></div><div class="small muted">С нами с ${new Date(acct.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}</div><div style="margin-top:8px">${syncChip()}</div></div></div>
+    return `<div class="grid2"><div class="card"><div class="acc">${avatar(acct, "ava")}<div><h1 style="margin:0;font-size:clamp(24px,3vw,34px);overflow-wrap:anywhere">${esc(acct.n)}</h1><div class="vid">V3 ID: <b>${esc(acct.n.toLowerCase())}@v3</b></div><div class="vid">Chamail: ${M.addr ? `<a data-u="v3://chamail" tabindex="0" style="cursor:pointer"><b>${esc(M.addr)}</b></a>` : `<a data-u="v3://chamail" tabindex="0" style="cursor:pointer">придумать адрес</a>`}</div><div class="small muted">С нами с ${new Date(acct.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}</div><div style="margin-top:8px">${syncChip()}</div></div></div>
       <div class="stats"><div><b>${bm.items.length}</b><span>закладок</span></div><div><b>${hist.items.length}</b><span>в истории</span></div><div><b>${tabs.length}</b><span>вкладок</span></div></div></div>
       <div class="card"><h2>Профиль</h2><form id="ed"><label class="f">Никнейм<input id="nick" maxlength="20" value="${esc(acct.n)}" autocomplete="off"></label><div class="sw" id="sw">${COLORS.map((c, i) => `<button type="button" data-c="${c}" style="background:${c}" class="${c === acct.c ? "on" : ""}" aria-label="Цвет ${i + 1}"></button>`).join("")}</div><p class="err" id="er"></p><div class="btns"><button class="btn pri" type="submit">Сохранить</button></div></form></div>
       <div class="card"><h2>Настройки</h2><label class="tog"><span>Сохранять историю посещений</span><input type="checkbox" id="hs" ${acct.hist !== false ? "checked" : ""}></label><div class="btns"><button class="btn" type="button" data-u="v3://bookmarks">Закладки</button><button class="btn" type="button" data-u="v3://history">История</button><button class="btn bad" type="button" data-clearh>Очистить историю</button></div></div>
@@ -1166,7 +1170,19 @@ function wire() {
   if (sw) { pick = acct && !signedOut ? acct.c : COLORS[0]; sw.addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b) return; pick = b.dataset.c; sw.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); }); }
   const nick = $("#nick"); if (nick && $("#vidp")) nick.addEventListener("input", () => { $("#vidp").textContent = "Твой V3 ID: " + (nick.value.trim().toLowerCase() || "…") + "@v3"; });
   const valid = (n) => /^[\p{L}\d_]{3,20}$/u.test(n) ? "" : "Никнейм — от 3 до 20 букв, цифр или «_», без пробелов.";
-  const mk = $("#mk"); if (mk) mk.addEventListener("submit", (e) => { e.preventDefault(); const n = nick.value.trim(), er = valid(n); $("#er").textContent = er; if (er) return; signedOut = false; store.set("out", false); save("acct", { n, c: pick, at: Date.now(), hist: true, t: 0 }); ["bm", "hist"].forEach((k) => { if (ready[k]) push(k); }); render(); });
+  const mm = $("#mkMail");
+  if (mm && nick) { nick.addEventListener("input", () => { if (!mm.dataset.own) mm.value = mailFromNick(nick.value.trim()); }); mm.addEventListener("input", () => { mm.dataset.own = mm.value ? "1" : ""; }); }
+  const mk = $("#mk"); if (mk) mk.addEventListener("submit", async (e) => {
+    e.preventDefault(); const n = nick.value.trim(), er = valid(n); $("#er").textContent = er; if (er) return;
+    const btn = mk.querySelector("button[type=submit]");
+    if (!M.addr) {
+      if (!mm || !mm.value.trim()) { $("#er").textContent = "Придумай адрес Chamail."; return; }
+      btn.disabled = true; btn.textContent = "Создаю…";
+      await Promise.race([mailReady, new Promise((r) => setTimeout(r, 6000))]);
+      if (M.addr) { $("#er").textContent = "У тебя уже есть Chamail: " + M.addr + ". Аккаунт создаётся с ним."; }
+      else { const me = await createAddr(mm.value); if (me) { $("#er").textContent = me; btn.disabled = false; btn.textContent = "Создать аккаунт"; return; } }
+    }
+    signedOut = false; store.set("out", false); save("acct", { n, c: pick, at: Date.now(), hist: true, t: 0 }); ["bm", "hist"].forEach((k) => { if (ready[k]) push(k); }); render(); });
   const ed = $("#ed"); if (ed) ed.addEventListener("submit", (e) => { e.preventDefault(); const n = nick.value.trim(), er = valid(n); $("#er").textContent = er; if (er) return; save("acct", { ...acct, n, c: pick }); $("#er").textContent = "Сохранено."; render(); });
   const hs = $("#hs"); if (hs) hs.addEventListener("change", () => save("acct", { ...acct, hist: hs.checked }));
 }
