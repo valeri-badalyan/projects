@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>V3 Browser</title>
-<meta name="claude:search" content="V3 Browser is a web browser for the V3 world with tabs, an address bar, back and forward, bookmarks, history and private tabs. It opens built-in v3:// sites such as V3 Search, V3 News and the V3 app catalog, and links out to the real V3 apps. A V3 Account with a nickname and avatar keeps bookmarks and history in sync across devices. Like Chrome or Firefox, in dark navy and violet.">
+<meta name="claude:search" content="V3 Browser is a web browser for the V3 world with tabs, an address bar, back and forward, bookmarks, history and private tabs. It opens built-in v3:// sites such as V3 Search, V3 News and the V3 app catalog, and links out to the real V3 apps. Searches get an answer from Claude plus generated .v3 websites that link to each other and can be visited. A V3 Account with a nickname and avatar keeps bookmarks and history in sync across devices. Like Chrome or Firefox, in dark navy and violet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Manrope:wght@400;600;800&display=swap">
@@ -133,6 +133,23 @@ label.f input{height:48px;border-radius:12px;border:1px solid var(--line);backgr
 .pop .c{text-align:center}
 .pop .btn{width:100%;margin-top:8px}
 .priv-note{display:flex;gap:16px;align-items:center;padding:20px;border-radius:18px;background:#24123f;color:#f1eaff;margin-bottom:24px}
+.ai{margin:6px 0 18px;padding:20px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--vi) 14%,var(--panel)),var(--panel));border:1px solid color-mix(in srgb,var(--vi) 35%,var(--line))}
+.ai .by{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;color:var(--vi);margin-bottom:8px}
+.ai p{margin:0}
+.dots::after{content:"…";animation:dt 1s steps(3) infinite}
+@keyframes dt{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
+.sk{height:14px;border-radius:7px;background:var(--line);margin:10px 0;opacity:.6}
+.site{border-radius:22px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
+.site .top{padding:clamp(22px,4vw,44px);color:#fff}
+.site .top .dom{font-size:13px;font-weight:800;opacity:.85}
+.site .top h1{font-size:clamp(28px,4.5vw,46px);margin:8px 0}
+.site .top p{margin:0;opacity:.9;max-width:60ch}
+.site .bd{padding:clamp(18px,3vw,36px);display:grid;gap:20px}
+.site .bd p{margin:0;max-width:70ch}
+.lk{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.lk a{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+.lk a:hover{border-color:var(--vi)}
+.lk a span.d{display:block;font-weight:600;font-size:12px;color:var(--cy)}
 @media(max-width:600px){.bms{display:none}.bar{gap:2px;padding:6px}.ib.hide-s{display:none}.acc{grid-template-columns:1fr;justify-items:center;text-align:center}.tab{flex-basis:140px}}
 @media(prefers-reduced-motion:reduce){.load.run{animation:none}}
 </style>
@@ -190,22 +207,79 @@ function parse(u) {
   let q = ""; try { q = decodeURIComponent(m[3] || ""); } catch (e) { q = m[3] || ""; }
   return { site: m[1].toLowerCase(), sub: m[2] || "", q };
 }
+
+/* ---------- Claude-powered web: search answers and generated .v3 sites that link to each other ---------- */
+const slugify = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+function hue(sl) { let h = 0; for (const ch of sl) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h} 62% 42%)`; }
+let web = store.get("web", {}); if (!web || typeof web !== "object") web = {};   // slug -> { ti, d, q, from, pg, at }
+function keepWeb() { const ks = Object.keys(web).sort((a, b) => (web[b].at || 0) - (web[a].at || 0)); ks.slice(80).forEach((k) => delete web[k]); store.set("web", web); }
+function meta(sl, ti, d, extra) { if (!sl) return; const w = web[sl] || (web[sl] = { at: Date.now() }); if (ti && !w.ti) w.ti = String(ti).slice(0, 80); if (d && !w.d) w.d = String(d).slice(0, 200); Object.assign(w, extra || {}); }
+let samp = null, sampState = "wait";             // wait | on | off
+(async () => { try { samp = window.claude && typeof window.claude.use === "function" ? await window.claude.use("sample") : null; } catch (e) { samp = null; } sampState = samp ? "on" : "off"; const p = parse(curUrl()); if (p && (p.site === "search" || p.site === "web")) render(); })();
+const OFF = ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"];
+const aiSearch = {}, jobs = {};
+function errText(e) { if (e && OFF.includes(e.code)) { sampState = "off"; return "ИИ недоступен на этой странице."; } return e && e.code === "rate_limited" ? "Слишком много запросов — подожди немного и нажми «Повторить»." : "Не получилось получить ответ."; }
+function cleanSites(a) { return (Array.isArray(a) ? a : []).map((x) => ({ sl: slugify(x && x.slug), ti: String((x && x.title) || "").slice(0, 80), d: String((x && (x.snippet || x.desc)) || "").slice(0, 200) })).filter((x) => x.sl && x.ti).slice(0, 6); }
+function askSearch(q) {
+  if (aiSearch[q] && !aiSearch[q].err) return;
+  aiSearch[q] = { busy: true };
+  samp.json(`Ты — поисковая система V3 Browser во внутреннем интернете V3. Запрос пользователя: «${q}».
+Ответь на языке запроса. Верни ТОЛЬКО JSON без пояснений:
+{"answer":"полезный точный ответ на запрос, 2-5 предложений","sites":[{"slug":"латинские-слова-через-дефис","title":"название сайта","snippet":"одно предложение, что там"}]}
+В sites — ровно 5 разных сайтов зоны .v3 по теме запроса (энциклопедия, гайд, форум, новости, магазин или что подходит).`, { modelTier: "quick" })
+    .then((v) => { const sites = cleanSites(v && v.sites); sites.forEach((x) => meta(x.sl, x.ti, x.d, { q })); keepWeb(); aiSearch[q] = { a: String((v && v.answer) || "").slice(0, 1500), sites }; if (sites[0]) genPage(sites[0].sl); })
+    .catch((e) => { aiSearch[q] = { err: errText(e) }; })
+    .finally(() => { const p = parse(curUrl()); if (p && p.site === "search" && p.q === q) fillAi(q); });
+}
+function genPage(sl) {
+  if (jobs[sl] || (web[sl] && web[sl].pg) || sampState !== "on") return jobs[sl];
+  meta(sl); const w = web[sl], from = w.from && web[w.from] ? `Пользователь пришёл со страницы «${web[w.from].ti || w.from}» (${w.from}.v3).` : "";
+  jobs[sl] = samp.json(`Ты создаёшь страницу сайта ${sl}.v3 во внутреннем интернете V3.
+Название: ${w.ti || "придумай по адресу"}. ${w.d ? "Описание: " + w.d + "." : ""} ${w.q ? "Найден по запросу «" + w.q + "»." : ""} ${from}
+Пиши на русском (или на языке запроса), содержательно и по делу, как настоящий сайт. Верни ТОЛЬКО JSON без пояснений:
+{"title":"название","tagline":"подзаголовок одним предложением","sections":[{"h":"заголовок","p":"абзац 2-4 предложения"}],"links":[{"slug":"латинские-слова-через-дефис","title":"название сайта","snippet":"коротко о нём"}]}
+sections — 3-4 раздела. links — 5 ссылок на другие связанные сайты зоны .v3 (не на этот).`, { modelTier: "quick" })
+    .then((v) => {
+      const links = cleanSites(v && v.links).filter((x) => x.sl !== sl);
+      links.forEach((x) => meta(x.sl, x.ti, x.d, web[x.sl] && web[x.sl].from ? {} : { from: sl, q: w.q }));
+      if (w.from && web[w.from] && !links.some((x) => x.sl === w.from)) links.unshift({ sl: w.from, ti: web[w.from].ti || w.from, d: "Откуда ты пришёл" });
+      const secs = (Array.isArray(v && v.sections) ? v.sections : []).slice(0, 5).map((x) => ({ h: String((x && x.h) || "").slice(0, 100), p: String((x && x.p) || "").slice(0, 900) })).filter((x) => x.p);
+      if (!secs.length) throw { code: "empty" };
+      w.ti = String((v && v.title) || w.ti || sl).slice(0, 80); w.pg = { tg: String((v && v.tagline) || "").slice(0, 200), secs, links }; w.at = Date.now(); keepWeb();
+    })
+    .catch((e) => { w.err = errText(e); })
+    .finally(() => { delete jobs[sl]; const p = parse(curUrl()); if (p && p.site === "web" && p.sub === sl) { render(); paint(); } });
+  return jobs[sl];
+}
+function fillAi(q) {
+  const el = document.getElementById("ai"); if (!el) return;
+  const r = aiSearch[q];
+  if (sampState === "off") { el.hidden = true; return; }
+  if (!r || r.busy) { el.innerHTML = `<div class="by"><span class="fav" style="background:var(--vi)">AI</span><span class="dots">V3AI ищет и собирает сайты</span></div><div class="sk" style="width:92%"></div><div class="sk" style="width:76%"></div><div class="sk" style="width:84%"></div>`; return; }
+  if (r.err) { el.innerHTML = `<div class="by">V3AI</div><p class="muted">${esc(r.err)}</p><div class="btns"><button class="btn" type="button" data-retry>Повторить</button></div>`; return; }
+  el.innerHTML = `<div class="by"><span class="fav" style="background:var(--vi)">AI</span>Ответ V3AI</div><p>${esc(r.a)}</p>`;
+  const box = document.getElementById("aisites");
+  if (box) box.innerHTML = r.sites.map((x) => `<a class="res" data-u="v3://web/${esc(x.sl)}" tabindex="0"><div class="u">${esc(x.sl)}.v3</div><div class="t">${esc(x.ti)}</div><p>${esc(x.d)}</p></a>`).join("");
+}
 function titleOf(u) {
   const p = parse(u);
   if (!p) { try { return new URL(u).hostname; } catch (e) { return u; } }
   if (p.site === "search") return p.q ? p.q + " — V3 Поиск" : "V3 Поиск";
+  if (p.site === "web") { const w = web[p.sub]; return w && w.ti ? w.ti : p.sub + ".v3"; }
   if (p.site === "news" && p.sub) { const n = NEWS.find((x) => x.id === p.sub); if (n) return n.t; }
   return SITES[p.site] || "Страница не найдена";
 }
 function favOf(u) {
   const p = parse(u);
   if (!p) return ["#5d5f86", "↗"];
+  if (p.site === "web") return [hue(p.sub), (p.sub[0] || "v").toUpperCase()];
   return ({ news: ["#e3263a", "N"], apps: ["#1f9a8a", "▦"], account: [acct ? acct.c : "#7b4dff", acct ? acct.n[0].toUpperCase() : "@"], bookmarks: ["#ffb547", "★"], history: ["#2f6fd6", "H"], search: ["#7b4dff", "S"] })[p.site] || ["#7b4dff", "V3"];
 }
 function toUrl(text) {
   const s = text.trim(); if (!s) return null;
   if (/^v3:\/\//i.test(s)) return s.toLowerCase().startsWith("v3://search") ? s : s.toLowerCase();
   if (/^https?:\/\/\S+$/i.test(s)) return s;
+  const v3 = /^([\w-]+)\.v3\/?$/i.exec(s); if (v3) return "v3://web/" + slugify(v3[1]);
   if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s)) return "https://" + s;
   return "v3://search?q=" + encodeURIComponent(s);
 }
@@ -379,12 +453,14 @@ const PAGES = {
       ...NEWS.map((n) => ({ u: "v3://news/" + n.id, t: n.t, d: n.d + " " + n.b })),
       ...APPS.map((a) => ({ u: a.u, t: a.n, d: a.d, ext: true })),
       ...bm.items.map((b) => ({ u: b.u, t: b.ti, d: "Закладка" })),
+      ...Object.keys(web).filter((k) => web[k].pg).map((k) => ({ u: "v3://web/" + k, t: web[k].ti || k, d: web[k].d || web[k].pg.tg })),
     ];
     const words = q.split(/\s+/).filter(Boolean);
     const seen = new Set();
     const hits = pool.filter((x) => { const hay = (x.t + " " + x.d + " " + x.u).toLowerCase(); if (seen.has(x.u) || !words.length || !words.every((w) => hay.includes(w))) return false; seen.add(x.u); return true; });
     return `<form class="big" id="bigq" role="search" style="margin-bottom:20px"><input id="q" type="search" value="${esc(p.q)}" aria-label="Поиск" autocomplete="off"><button class="go" type="submit">Найти</button></form>
-      <p class="muted small">${hits.length ? "Найдено: " + hits.length : "В мире V3 ничего не нашлось по запросу «" + esc(p.q) + "»."}</p>
+      ${p.q ? `<div class="ai" id="ai"></div><div id="aisites"></div>` : ""}
+      <p class="muted small">${hits.length ? "На сайтах V3: " + hits.length : p.q ? "" : "Введи запрос."}</p>
       ${hits.map((x) => `<a class="res" ${x.ext ? `href="${esc(x.u)}" target="_blank" rel="noopener"` : `data-u="${esc(x.u)}" tabindex="0"`}><div class="u">${esc(x.u)}${x.ext ? " ↗" : ""}</div><div class="t">${esc(x.t)}</div><p>${esc(x.d.slice(0, 160))}</p></a>`).join("")}
       ${p.q ? `<p class="small muted" style="margin-top:20px">Не то? <a href="https://duckduckgo.com/?q=${encodeURIComponent(p.q)}" target="_blank" rel="noopener">Искать «${esc(p.q)}» в интернете ↗</a></p>` : ""}`;
   },
@@ -392,6 +468,18 @@ const PAGES = {
     const n = NEWS.find((x) => x.id === p.sub);
     if (n) return `<article class="art"><a data-u="v3://news" tabindex="0" class="small" style="cursor:pointer">← Все новости</a>${pic(n)}<h1>${esc(n.t)}</h1><p class="muted">${esc(n.d)}</p><p>${esc(n.b)}</p></article>`;
     return `<h1>V3 Новости</h1><p class="muted small">Подборка новостей редакции о играх и сервисах V3.</p><div class="news">${NEWS.map((x) => `<div class="nw" data-u="v3://news/${x.id}" tabindex="0" role="link">${pic(x)}<div class="in"><b>${esc(x.t)}</b><p class="muted small">${esc(x.d)}</p></div></div>`).join("")}</div>`;
+  },
+  web(p) {
+    const sl = p.sub, w = web[sl] || {}, c = hue(sl);
+    if (!w.pg) {
+      if (sampState === "off") return `<div class="card" style="text-align:center"><h1>${esc(sl)}.v3</h1><p class="muted">Сайты .v3 создаёт V3AI, а он недоступен в этом окне. Открой V3 Browser на claude.ai.</p></div>`;
+      if (w.err && !jobs[sl]) return `<div class="card" style="text-align:center"><h1>${esc(w.ti || sl + ".v3")}</h1><p class="muted">${esc(w.err)}</p><div class="btns" style="justify-content:center"><button class="btn pri" type="button" data-regen="${esc(sl)}">Повторить</button></div></div>`;
+      return `<div class="site"><div class="top" style="background:linear-gradient(135deg,${c},#14142e)"><div class="dom">${esc(sl)}.v3</div><h1>${esc(w.ti || "Загружаю сайт")}</h1><p class="dots">V3AI собирает страницу</p></div><div class="bd"><div><div class="sk" style="width:40%;height:20px"></div><div class="sk"></div><div class="sk" style="width:88%"></div></div><div><div class="sk" style="width:35%;height:20px"></div><div class="sk" style="width:94%"></div><div class="sk" style="width:70%"></div></div></div></div>`;
+    }
+    return `<article class="site"><div class="top" style="background:linear-gradient(135deg,${c},#14142e)"><div class="dom">${esc(sl)}.v3</div><h1>${esc(w.ti)}</h1><p>${esc(w.pg.tg)}</p></div><div class="bd">
+      ${w.pg.secs.map((x) => `<section>${x.h ? `<h2>${esc(x.h)}</h2>` : ""}<p>${esc(x.p)}</p></section>`).join("")}
+      <section><h2>Связанные сайты</h2><div class="lk">${w.pg.links.map((x) => `<a data-u="v3://web/${esc(x.sl)}" tabindex="0"><span class="fav" style="background:${hue(x.sl)}">${esc(x.sl[0].toUpperCase())}</span><span>${esc(x.ti)}<span class="d">${esc(x.sl)}.v3</span></span></a>`).join("")}</div></section>
+      <p class="small muted">Сайт создан V3AI по запросу и может содержать неточности.</p></div></article>`;
   },
   apps() { return `<h1>Приложения V3</h1><p class="muted">Настоящие приложения V3 открываются в новом окне: браузер не может показывать чужие сайты внутри себя.</p><div class="tiles">${APPS.map((a) => tile(a.n, a.d, a.c, a.l, a.u, true)).join("")}</div>`; },
   bookmarks() {
@@ -402,7 +490,7 @@ const PAGES = {
     const rows = hist.items.map((h, i) => { const d = new Date(h.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }); const head = d !== day ? `<h3 style="margin-top:18px">${esc(d)}</h3>` : ""; day = d; return head + `<div class="row"><time>${new Date(h.at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time><div class="grow" data-u="${esc(h.u)}" tabindex="0"><b>${esc(h.ti)}</b><span>${esc(h.u)}</span></div><button class="ib" type="button" data-delh="${i}" aria-label="Удалить из истории">✕</button></div>`; }).join("");
     return `<h1>История</h1>${acct && acct.hist === false ? `<p class="muted">Запись истории выключена в настройках V3 Аккаунта.</p>` : ""}<div class="card">${rows || `<div class="empty">История пуста.</div>`}</div>${hist.items.length ? `<div class="btns"><button class="btn bad" type="button" data-clearh>Очистить историю</button></div>` : ""}`;
   },
-  about() { return `<h1>О V3 Browser</h1><div class="card"><p><b>V3 Browser 1.0</b> — браузер семьи V3. Встроенные сайты открываются по адресам <b>v3://</b>: v3://start, v3://news, v3://apps, v3://account, v3://bookmarks, v3://history.</p><p class="muted">Внешние сайты открываются в новом окне. Горячие клавиши: Ctrl+L — адресная строка, Alt+← и Alt+→ — назад и вперёд.</p></div>`; },
+  about() { return `<h1>О V3 Browser</h1><div class="card"><p><b>V3 Browser 1.0</b> — браузер семьи V3. Встроенные сайты открываются по адресам <b>v3://</b>: v3://start, v3://news, v3://apps, v3://account, v3://bookmarks, v3://history. Любой адрес вида <b>название.v3</b> — сайт, который V3AI создаёт на лету; его ссылки ведут на другие такие же сайты.</p><p class="muted">Внешние сайты открываются в новом окне. Горячие клавиши: Ctrl+L — адресная строка, Alt+← и Alt+→ — назад и вперёд.</p></div>`; },
   account() {
     if (!acct || signedOut) {
       const back = signedOut && (acct || remoteAcct);
@@ -431,6 +519,9 @@ function render() {
 }
 let pick = COLORS[0];
 function wire() {
+  const p = parse(curUrl());
+  if (p && p.site === "search" && p.q) { if (sampState === "on") askSearch(p.q); fillAi(p.q); }
+  if (p && p.site === "web" && sampState === "on" && !(web[p.sub] && web[p.sub].pg) && !(web[p.sub] && web[p.sub].err)) genPage(p.sub);
   const bq = $("#bigq"); if (bq) bq.addEventListener("submit", (e) => { e.preventDefault(); const u = toUrl($("#q").value); if (u) go(u); });
   const sw = $("#sw");
   if (sw) { pick = acct && !signedOut ? acct.c : COLORS[0]; sw.addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b) return; pick = b.dataset.c; sw.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); }); }
@@ -442,6 +533,8 @@ function wire() {
 }
 $("#view").addEventListener("click", (e) => {
   const a = e.target.closest("[data-u]"); if (a) { e.preventDefault(); go(a.dataset.u); return; }
+  if (e.target.closest("[data-retry]")) { const p = parse(curUrl()); if (p && p.q) { delete aiSearch[p.q]; askSearch(p.q); fillAi(p.q); } return; }
+  const rg = e.target.closest("[data-regen]"); if (rg) { const sl = rg.dataset.regen; if (web[sl]) delete web[sl].err; genPage(sl); render(); return; }
   const db = e.target.closest("[data-delbm]"); if (db) { const items = bm.items.slice(); items.splice(+db.dataset.delbm, 1); save("bm", { items, t: 0 }); render(); return; }
   const dh = e.target.closest("[data-delh]"); if (dh) { const items = hist.items.slice(); items.splice(+dh.dataset.delh, 1); save("hist", { items, t: 0 }); render(); return; }
   if (e.target.closest("[data-clearh]")) { save("hist", { items: [], t: 0 }); render(); return; }
@@ -461,6 +554,8 @@ $("#view").addEventListener("click", (e) => {
     paint(); render();
   }
 });
+const pre = (e) => { const a = e.target.closest && e.target.closest('[data-u^="v3://web/"]'); if (a && sampState === "on") genPage(a.dataset.u.slice(9)); };
+$("#view").addEventListener("pointerover", pre); $("#view").addEventListener("focusin", pre);
 $("#view").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("[data-u]")) go(e.target.dataset.u); });
 
 paint(); render();
