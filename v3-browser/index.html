@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V3 Browser</title>
+<meta name="claude:search" content="V3 Browser is a web browser for the V3 world with tabs, an address bar, back and forward, bookmarks, history and private tabs. It opens built-in v3:// sites such as V3 Search, V3 News and the V3 app catalog, and links out to the real V3 apps. A V3 Account with a nickname and avatar keeps bookmarks and history in sync across devices. Like Chrome or Firefox, in dark navy and violet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Manrope:wght@400;600;800&display=swap">
+<style>
+/* VOICE: a confident, playful product from the V3 family, made to be used every day.
+   IDEA: a real browser window: tab strip, toolbar, bookmarks bar, page below.
+   PICTURE: the start page's V3 orb and wordmark, then the browser itself.
+   COLOUR and TYPE: V3 navy, violet accent, cyan support; Rubik Mono One for the brand, Manrope for everything else.
+   LAYOUT: chrome pinned on top, page fills the rest; account panel slides from the right. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f3fb,#0d0e22);--chrome:light-dark(#dedcf0,#171833);--tabon:light-dark(#f4f3fb,#0d0e22);
+ --panel:light-dark(#ffffff,#1c1e3d);--line:light-dark(#cfcce6,#30335f);--ink:light-dark(#16163a,#eef0ff);
+ --muted:light-dark(#5d5f86,#9a9ec8);--vi:light-dark(#5b2fe6,#8e6bff);--cy:light-dark(#007f87,#5ce1e6);--co:#ff5a6e;
+ --incog:#2a1450;--display:"Rubik Mono One","Arial Black",Impact,sans-serif;--body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+a{color:var(--vi)}
+.chrome{background:var(--chrome);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.chrome.incog{--chrome:#24123f;--tabon:#1a0d30;--line:#43246f;--ink:#f1eaff;--muted:#b9a3e3;color:var(--ink)}
+.tabs{display:flex;align-items:flex-end;gap:4px;padding:8px 8px 0;overflow-x:auto;scrollbar-width:none}
+.tab{flex:0 1 200px;display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 12px;border-radius:12px 12px 0 0;background:transparent;border:0;color:var(--muted);font-size:14px;min-width:96px}
+.tab.on{background:var(--tabon);color:var(--ink)}
+.tab .ti{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
+.tab .x{width:28px;height:28px;border-radius:50%;border:0;background:none;display:grid;place-items:center;color:inherit;flex:none}
+.tab .x:hover{background:var(--line)}
+.tab .dot{width:10px;height:10px;border-radius:3px;background:var(--vi);flex:none}
+.tab.priv .dot{background:#b06bff}
+.newt{flex:none;width:40px;height:36px;border:0;border-radius:10px;background:none;font-size:22px;margin-bottom:2px}
+.newt:hover{background:var(--line)}
+.bar{display:flex;align-items:center;gap:6px;padding:8px;background:var(--tabon)}
+.ib{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:none;display:grid;place-items:center}
+.ib:hover:not(:disabled){background:var(--chrome)}
+.ib:disabled{opacity:.35;cursor:default}
+.ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.star.on svg{fill:#ffc23d;stroke:#ffc23d}
+form.addr{flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 14px;border-radius:22px;background:var(--chrome);border:1px solid var(--line)}
+form.addr:focus-within{border-color:var(--vi)}
+.addr .sch{font-size:13px;font-weight:800;color:var(--vi);white-space:nowrap}
+.chrome.incog .addr .sch{color:#c9a2ff}
+.addr input{flex:1;border:0;background:none;outline:none;font-size:16px;height:100%}
+.me{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;flex:none;background:var(--panel);padding:0}
+.me.in{border-color:transparent;color:#fff}
+.bms{display:flex;gap:4px;padding:0 8px 8px;background:var(--tabon);overflow-x:auto;scrollbar-width:none;min-height:8px}
+.bms button{flex:none;border:0;background:none;border-radius:8px;padding:6px 10px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;max-width:180px}
+.bms button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bms button:hover{background:var(--chrome);color:var(--ink)}
+.fav{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font:700 10px/1 var(--body);color:#fff;flex:none}
+.load{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:linear-gradient(90deg,var(--vi),var(--cy));transform-origin:0 50%;transform:scaleX(0);opacity:0}
+.load.run{animation:ld .45s ease-out}
+@keyframes ld{0%{opacity:1;transform:scaleX(.1)}80%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
+main{flex:1;overflow:auto}
+.pg{max-width:1100px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 64px}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(28px,4vw,44px)}h2{font-size:22px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+/* start page */
+.hero{display:grid;justify-items:center;text-align:center;gap:18px;padding-top:clamp(8px,4vh,40px)}
+.orb{width:min(260px,60vw);aspect-ratio:1}
+.word{font:clamp(34px,7vw,64px)/1 var(--display);letter-spacing:2px}
+.word b{color:var(--vi);font-weight:400}
+.hi{font-size:17px;color:var(--muted);margin:-6px 0 0}
+form.big{width:min(640px,100%);display:flex;gap:8px;padding:6px;border-radius:30px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px -18px #3a1fa8}
+form.big input{flex:1;border:0;background:none;outline:none;padding:0 16px;font-size:17px;height:48px}
+.go{border:0;border-radius:24px;padding:0 22px;height:48px;background:var(--vi);color:#fff;font-weight:800}
+.chrome.incog~main .go{background:#7a3dd6}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:100%;margin-top:28px}
+.tl{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 10px;border-radius:18px;background:var(--panel);border:1px solid var(--line);text-decoration:none;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+.tl:hover{border-color:var(--vi)}
+.tl .fav{width:48px;height:48px;border-radius:14px;font-size:18px}
+.tl small{font-weight:600;color:var(--muted);font-size:13px}
+.ext{font-size:12px;color:var(--muted)}
+/* lists */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
+.res{display:block;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);cursor:pointer}
+.res .u{font-size:13px;color:var(--cy);overflow-wrap:anywhere}
+.res .t{font-size:19px;font-weight:800;color:var(--vi)}
+.res p{margin:4px 0 0;color:var(--muted)}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .grow{flex:1;cursor:pointer}
+.row .grow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .grow span{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.row time{font-size:13px;color:var(--muted);white-space:nowrap}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 16px;font-weight:700}
+.btn.pri{background:var(--vi);border-color:var(--vi);color:#fff}
+.btn.bad{color:var(--co);border-color:color-mix(in srgb,var(--co) 50%,transparent)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.empty{padding:40px 0;text-align:center;color:var(--muted)}
+/* news */
+.news{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.nw{cursor:pointer;border-radius:18px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
+.nw .pic{height:140px}
+.nw div.in{padding:16px}
+.nw b{font-size:18px;line-height:1.25;display:block}
+.art{max-width:720px}
+.art .pic{height:220px;border-radius:18px;margin:16px 0 20px}
+/* account */
+.acc{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+.ava{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:34px/1 var(--display);color:#fff}
+.vid{font-size:15px;color:var(--muted)}
+.vid b{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700;background:var(--chrome)}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.chip.ok::before{background:#2fbf5a}.chip.wait::before{background:#ffb547}.chip.err::before{background:var(--co)}
+label.f{display:grid;gap:6px;font-weight:700;margin-top:14px}
+label.f input{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+.sw{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid transparent}
+.sw button.on{border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.stats div{background:var(--bg);border-radius:14px;padding:12px;text-align:center}
+.stats b{display:block;font-size:26px}
+.stats span{font-size:13px;color:var(--muted)}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tog input{width:22px;height:22px;accent-color:var(--vi)}
+.err{color:var(--co);font-size:14px;min-height:20px;margin:6px 0 0}
+/* account popover */
+.pop{position:fixed;top:64px;right:8px;width:min(340px,calc(100vw - 16px));z-index:9;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 50px -20px #000a}
+.pop .ava{width:64px;height:64px;font-size:22px;margin:0 auto 10px}
+.pop .c{text-align:center}
+.pop .btn{width:100%;margin-top:8px}
+.priv-note{display:flex;gap:16px;align-items:center;padding:20px;border-radius:18px;background:#24123f;color:#f1eaff;margin-bottom:24px}
+@media(max-width:600px){.bms{display:none}.bar{gap:2px;padding:6px}.ib.hide-s{display:none}.acc{grid-template-columns:1fr;justify-items:center;text-align:center}.tab{flex-basis:140px}}
+@media(prefers-reduced-motion:reduce){.load.run{animation:none}}
+</style>
+</head>
+<body>
+<header class="chrome" id="chrome">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Вкладки"></div>
+  <div class="bar">
+    <button class="ib" id="bk" type="button" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="ib" id="fw" type="button" aria-label="Вперёд"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="ib hide-s" id="rl" type="button" aria-label="Обновить"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+    <button class="ib hide-s" id="hm" type="button" aria-label="Домашняя страница"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+    <form class="addr" id="addr" role="search"><span class="sch" id="sch">V3</span><input id="url" type="text" autocomplete="off" spellcheck="false" aria-label="Адрес или поиск" placeholder="Поиск в V3 или адрес"><button class="ib star" id="star" type="button" aria-label="Добавить в закладки"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button></form>
+    <button class="me" id="me" type="button" aria-label="V3 Аккаунт"></button>
+  </div>
+  <nav class="bms" id="bms" aria-label="Закладки"></nav>
+  <div class="load" id="load"></div>
+</header>
+<main id="view" tabindex="-1"></main>
+<div class="pop" id="pop" hidden role="dialog" aria-label="V3 Аккаунт"></div>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const store = { get(k, d) { try { const v = localStorage.getItem("v3b:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem("v3b:" + k, JSON.stringify(v)); } catch (e) {} } };
+const COLORS = ["#7b4dff", "#e3263a", "#ff8c1a", "#1f9a8a", "#2f6fd6", "#ff5ad1", "#2fbf5a", "#14142e"];
+const fmtD = (t) => new Date(t).toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/* ---------- the V3 web: built-in sites and the real V3 apps ---------- */
+const APPS = [
+  { n: "V3 Games", d: "34 игры, персонажи, события", c: "#7b4dff", l: "G", u: "https://claude.ai/artifact/Y2tbWL525tX88PofC6v8N2" },
+  { n: "V3Tube", d: "Видео, Shorts и свой канал", c: "#ff2d55", l: "▶", u: "https://claude.ai/artifact/Vj2QxZi48zdpXNc5G9pmqi" },
+  { n: "V3AI", d: "ИИ-помощник V3", c: "#1f9a8a", l: "AI", u: "https://claude.ai/artifact/CvwZSjdqo3KGJgRokAxrQJ" },
+  { n: "V3A International", d: "Авиакомпания V3", c: "#2f6fd6", l: "A", u: "https://claude.ai/artifact/PfhB1QPUSV879NmQ4iBMJR" },
+  { n: "V3A", d: "Первая версия V3A", c: "#14142e", l: "A", u: "https://claude.ai/artifact/SqpxATCcqVqHBRy7AkKNpm" },
+  { n: "V3", d: "Главная страница V3", c: "#ff8c1a", l: "V3", u: "https://claude.ai/artifact/HZeGT5M4HrJ4wezW8JdgmG" },
+];
+const NEWS = [
+  { id: "everydhot", t: "В RoV3 открылся шутер EveryDhot", c: ["#3a4a2a", "#c9a06a"], d: "Волны роботов, бластер и дробовик, босс каждые пять волн.", b: "На платформе RoV3 появился новый мир — EveryDhot. Игрок держит оборону на арене с укрытиями против волн роботов: обычных, быстрых и тяжёлых танков. Каждую пятую волну выходит босс. В арсенале бластер и дробовик с перезарядкой, по арене разбросаны аптечки, а прицел смотрит через плечо с лёгким автонаведением." },
+  { id: "doccer", t: "Doccer запустил центр событий", c: ["#0f5a2a", "#9be15d"], d: "Редкие турниры и ежедневные награды.", b: "В футбольном симуляторе Doccer теперь есть центр событий: редкие туры с особыми соперниками и ежедневные «попы» с шансом получить ультра-редкую награду. В разделе AuthOuth можно настроить клуб: длительность матча и другие параметры действуют со следующей игры." },
+  { id: "craft", t: "V3 Craft: мультиплеер без кодов", c: ["#2f6fd6", "#5ce1e6"], d: "Отправь ссылку — и друг сразу в твоём мире.", b: "В песочнице V3 Craft кнопка приглашения копирует ссылку. Кто откроет её, пока ты в игре, сразу попадает в твой мир: постройки синхронизируются, игроки видят друг друга. Мир — 160 на 160 блоков и 40 видов блоков, включая фирменный V3-блок." },
+  { id: "cola", t: "V3 Cola теперь можно сварить самому", c: ["#e3263a", "#ffb547"], d: "Новый цех в «Производстве газировки».", b: "В игре «Производство газировки» собери V3 Cola по рецепту: вода, сахар, колер E150d, кислота E338, натуральные ароматизаторы и углекислый газ, затем бутылка, крышка и этикетка. Нужный ингредиент подсвечивается, так что ошибиться трудно." },
+  { id: "morger", t: "MORGER встречает заставкой V3 Original", c: ["#14142e", "#7b4dff"], d: "Пять глав побега к Башне Рассвета.", b: "Сюжетный раннер MORGER теперь открывается заставкой V3 Original. Лесоруб Морджер бежит от монстров Графа Мрака к Башне Рассвета через пять глав с диалогами и поворотами сюжета." },
+];
+const SITES = {
+  start: "Новая вкладка", search: "V3 Поиск", news: "V3 Новости", apps: "Приложения V3", account: "V3 Аккаунт",
+  bookmarks: "Закладки", history: "История", about: "О V3 Browser",
+};
+const KEYS = { news: "новости события игры", apps: "приложения сервисы games tube ai", account: "аккаунт профиль вход войти v3 id синхронизация", bookmarks: "закладки избранное", history: "история посещения", about: "браузер версия о программе" };
+
+function parse(u) {
+  const m = /^v3:\/\/([a-z]+)(?:\/([\w-]+))?(?:\?q=(.*))?$/i.exec(u || "");
+  if (!m) return null;
+  let q = ""; try { q = decodeURIComponent(m[3] || ""); } catch (e) { q = m[3] || ""; }
+  return { site: m[1].toLowerCase(), sub: m[2] || "", q };
+}
+function titleOf(u) {
+  const p = parse(u);
+  if (!p) { try { return new URL(u).hostname; } catch (e) { return u; } }
+  if (p.site === "search") return p.q ? p.q + " — V3 Поиск" : "V3 Поиск";
+  if (p.site === "news" && p.sub) { const n = NEWS.find((x) => x.id === p.sub); if (n) return n.t; }
+  return SITES[p.site] || "Страница не найдена";
+}
+function favOf(u) {
+  const p = parse(u);
+  if (!p) return ["#5d5f86", "↗"];
+  return ({ news: ["#e3263a", "N"], apps: ["#1f9a8a", "▦"], account: [acct ? acct.c : "#7b4dff", acct ? acct.n[0].toUpperCase() : "@"], bookmarks: ["#ffb547", "★"], history: ["#2f6fd6", "H"], search: ["#7b4dff", "S"] })[p.site] || ["#7b4dff", "V3"];
+}
+function toUrl(text) {
+  const s = text.trim(); if (!s) return null;
+  if (/^v3:\/\//i.test(s)) return s.toLowerCase().startsWith("v3://search") ? s : s.toLowerCase();
+  if (/^https?:\/\/\S+$/i.test(s)) return s;
+  if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s)) return "https://" + s;
+  return "v3://search?q=" + encodeURIComponent(s);
+}
+
+/* ---------- V3 Account: profile, bookmarks and history, synced through db ---------- */
+let acct = store.get("acct", null);            // { n: nickname, c: colour, at: created, hist: bool, t }
+let bm = store.get("bm", { items: [], t: 0 });  // items: [{ u, ti }]
+let hist = store.get("hist", { items: [], t: 0 }); // items: [{ u, ti, at }]
+let signedOut = store.get("out", false);
+let sync = "local";                             // local | wait | ok | err
+const refs = {}; const ready = {}; let uid = null;
+const KIND = { acct: () => acct, bm: () => bm, hist: () => hist };
+function put(kind, v) { if (kind === "acct") acct = v; else if (kind === "bm") bm = v; else hist = v; store.set(kind, v); }
+const timers = {};
+function save(kind, v) {
+  v.t = Date.now(); put(kind, v);
+  if (refs[kind] && ready[kind] && !signedOut && acct) { clearTimeout(timers[kind]); timers[kind] = setTimeout(() => push(kind), kind === "hist" ? 1500 : 200); }
+  paint();
+}
+async function push(kind) {
+  const v = KIND[kind](); if (!refs[kind] || !v || !acct || signedOut) return;
+  setSync("wait");
+  try { await refs[kind].set(JSON.parse(JSON.stringify(v))); setSync("ok"); } catch (e) { setSync("err"); }
+}
+function setSync(s) { sync = s; if (curSite() === "account") render(); }
+function clean(kind, r) {
+  if (kind === "acct") return r && typeof r.n === "string" ? { n: r.n.slice(0, 20), c: COLORS.includes(r.c) ? r.c : COLORS[0], at: +r.at || Date.now(), hist: r.hist !== false, t: +r.t || 0 } : null;
+  const items = Array.isArray(r && r.items) ? r.items.filter((x) => x && typeof x.u === "string").slice(0, kind === "hist" ? 200 : 100).map((x) => ({ u: x.u.slice(0, 500), ti: String(x.ti || "").slice(0, 120), at: +x.at || 0 })) : [];
+  return { items, t: +(r && r.t) || 0 };
+}
+(async () => {
+  if (!(window.claude && typeof window.claude.use === "function")) return;
+  let db = null, user = null;
+  try { [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]); } catch (e) { return; }
+  try { uid = user ? await user.id() : null; } catch (e) { uid = null; }
+  if (!db || !uid) return;
+  setSync("wait");
+  const to = setTimeout(() => { if (sync === "wait") setSync("err"); }, 10000);
+  ["acct", "bm", "hist"].forEach((kind) => {
+    refs[kind] = db.doc("data/users/" + uid + "/" + ({ acct: "account", bm: "bookmarks", hist: "history" })[kind]);
+    refs[kind].onSnapshot((snap) => {
+      clearTimeout(to);
+      if (snap.metadata && snap.metadata.fromCache && !snap.exists) return;
+      ready[kind] = true;
+      const r = snap.exists ? clean(kind, snap.data()) : null, mine = KIND[kind]();
+      if (signedOut) { if (kind === "acct") { remoteAcct = r; paint(); } setSync("ok"); return; }
+      if (r && (!mine || r.t > (mine.t || 0))) { put(kind, r); paint(); setSync("ok"); }
+      else if (mine && acct && (!r || (mine.t || 0) > r.t)) push(kind);
+      else setSync("ok");
+    }, () => { refs[kind] = null; setSync("err"); });
+  });
+})();
+let remoteAcct = null;
+
+/* ---------- tabs ---------- */
+let tabs = store.get("tabs", null), act = store.get("act", 0);
+if (!Array.isArray(tabs) || !tabs.length) tabs = [{ id: 1, h: ["v3://start"], i: 0, p: false }];
+tabs = tabs.filter((t) => t && Array.isArray(t.h) && !t.p); if (!tabs.length) tabs = [{ id: 1, h: ["v3://start"], i: 0, p: false }];
+let seq = Math.max(...tabs.map((t) => t.id)) + 1;
+if (!tabs.some((t) => t.id === act)) act = tabs[0].id;
+const tab = () => tabs.find((t) => t.id === act);
+const curUrl = () => { const t = tab(); return t.h[t.i]; };
+const curSite = () => { const p = parse(curUrl()); return p ? p.site : ""; };
+function keepTabs() { store.set("tabs", tabs.filter((t) => !t.p)); store.set("act", act); }
+function newTab(p, u) { const t = { id: seq++, h: [u || "v3://start"], i: 0, p: !!p }; tabs.push(t); act = t.id; visit(t, true); keepTabs(); paint(); render(); if (!u) setTimeout(() => $("#q") ? $("#q").focus() : $("#url").focus(), 0); }
+function closeTab(id) {
+  const i = tabs.findIndex((t) => t.id === id); if (i < 0) return;
+  tabs.splice(i, 1);
+  if (!tabs.length) tabs.push({ id: seq++, h: ["v3://start"], i: 0, p: false });
+  if (act === id) act = tabs[Math.min(i, tabs.length - 1)].id;
+  keepTabs(); paint(); render();
+}
+function go(u) {
+  if (!u) return; const t = tab();
+  if (u === t.h[t.i]) { render(); return; }
+  t.h = t.h.slice(0, t.i + 1); t.h.push(u); t.i = t.h.length - 1;
+  if (t.h.length > 50) { t.h.shift(); t.i--; }
+  visit(t); keepTabs(); paint(); render();
+}
+function visit(t, quiet) {
+  const u = t.h[t.i], p = parse(u);
+  if (t.p || (acct && acct.hist === false) || quiet || (p && p.site === "start")) return;
+  const items = [{ u, ti: titleOf(u), at: Date.now() }, ...hist.items].slice(0, 200);
+  save("hist", { items, t: 0 });
+}
+
+/* ---------- chrome ---------- */
+function avatar(a, cls) { return a ? `<span class="${cls}" style="background:${a.c}">${esc(a.n[0].toUpperCase())}</span>` : ""; }
+function paint() {
+  const t = tab(), u = curUrl(), p = parse(u);
+  $("#chrome").classList.toggle("incog", t.p);
+  $("#tabs").innerHTML = tabs.map((x) => { const xu = x.h[x.i]; return `<div class="tab${x.id === act ? " on" : ""}${x.p ? " priv" : ""}" role="tab" tabindex="0" aria-selected="${x.id === act}" data-t="${x.id}"><span class="dot"></span><span class="ti">${x.p ? "Приватная · " : ""}${esc(titleOf(xu))}</span><button class="x" type="button" data-x="${x.id}" aria-label="Закрыть вкладку">✕</button></div>`; }).join("")
+    + `<button class="newt" type="button" id="nt" aria-label="Новая вкладка">+</button>`;
+  $("#bk").disabled = t.i <= 0; $("#fw").disabled = t.i >= t.h.length - 1;
+  if (document.activeElement !== $("#url")) $("#url").value = p && p.site === "start" ? "" : u;
+  $("#sch").textContent = t.p ? "Приватно" : p ? "V3" : "Внешний";
+  const on = bm.items.some((b) => b.u === u); $("#star").classList.toggle("on", on); $("#star").setAttribute("aria-label", on ? "Убрать из закладок" : "Добавить в закладки");
+  const me = $("#me"); me.classList.toggle("in", !!acct && !signedOut);
+  if (acct && !signedOut) { me.style.background = acct.c; me.textContent = acct.n[0].toUpperCase(); } else { me.style.background = ""; me.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>`; }
+  $("#bms").innerHTML = bm.items.map((b, i) => { const [c, l] = favOf(b.u); return `<button type="button" data-bm="${i}" title="${esc(b.u)}"><span class="fav" style="background:${c}">${esc(l)}</span><span>${esc(b.ti)}</span></button>`; }).join("") || `<span class="small muted" style="padding:6px 10px">Нажми звёздочку, чтобы добавить закладку</span>`;
+  document.title = titleOf(u) + " · V3 Browser";
+  if (!$("#pop").hidden) pop();
+}
+$("#tabs").addEventListener("click", (e) => {
+  const x = e.target.closest("[data-x]"); if (x) { e.stopPropagation(); closeTab(+x.dataset.x); return; }
+  if (e.target.closest("#nt")) { newTab(false); return; }
+  const t = e.target.closest("[data-t]"); if (t) { act = +t.dataset.t; keepTabs(); paint(); render(); }
+});
+$("#tabs").addEventListener("keydown", (e) => { const t = e.target.closest("[data-t]"); if (t && e.key === "Enter") { act = +t.dataset.t; keepTabs(); paint(); render(); } });
+$("#tabs").addEventListener("auxclick", (e) => { const t = e.target.closest("[data-t]"); if (t && e.button === 1) closeTab(+t.dataset.t); });
+$("#bk").onclick = () => { const t = tab(); if (t.i > 0) { t.i--; keepTabs(); paint(); render(); } };
+$("#fw").onclick = () => { const t = tab(); if (t.i < t.h.length - 1) { t.i++; keepTabs(); paint(); render(); } };
+$("#rl").onclick = () => render();
+$("#hm").onclick = () => go("v3://start");
+$("#addr").addEventListener("submit", (e) => { e.preventDefault(); const u = toUrl($("#url").value); $("#url").blur(); if (u) go(u); });
+$("#url").addEventListener("focus", () => $("#url").select());
+$("#url").addEventListener("blur", () => paint());
+$("#star").onclick = () => {
+  const u = curUrl(), i = bm.items.findIndex((b) => b.u === u);
+  const items = bm.items.slice(); if (i >= 0) items.splice(i, 1); else items.push({ u, ti: titleOf(u) });
+  save("bm", { items, t: 0 }); if (curSite() === "bookmarks") render();
+};
+$("#bms").addEventListener("click", (e) => { const b = e.target.closest("[data-bm]"); if (b) go(bm.items[+b.dataset.bm].u); });
+$("#me").onclick = (e) => { e.stopPropagation(); if ($("#pop").hidden) pop(); else $("#pop").hidden = true; };
+document.addEventListener("click", (e) => { if (!$("#pop").hidden && !e.target.closest("#pop")) $("#pop").hidden = true; });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("#pop").hidden = true;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") { e.preventDefault(); $("#url").focus(); }
+  if (e.altKey && e.key === "ArrowLeft") $("#bk").click();
+  if (e.altKey && e.key === "ArrowRight") $("#fw").click();
+});
+function pop() {
+  const el = $("#pop"); el.hidden = false;
+  if (acct && !signedOut) {
+    el.innerHTML = `<div class="c">${avatar(acct, "ava")}<b style="font-size:18px">${esc(acct.n)}</b><div class="vid">${esc(acct.n.toLowerCase())}@v3</div><div style="margin-top:8px">${syncChip()}</div></div>
+      <button class="btn pri" type="button" data-u="v3://account">Управление V3 Аккаунтом</button>
+      <button class="btn" type="button" data-act="priv">Новая приватная вкладка</button>
+      <button class="btn" type="button" data-u="v3://history">История</button>`;
+  } else {
+    const back = signedOut && (acct || remoteAcct);
+    el.innerHTML = `<div class="c"><h2>V3 Аккаунт</h2><p class="muted small">Один аккаунт для закладок и истории на всех устройствах.</p></div>
+      <button class="btn pri" type="button" data-u="v3://account">${back ? "Войти как " + esc((acct || remoteAcct).n) : "Создать V3 Аккаунт"}</button>
+      <button class="btn" type="button" data-act="priv">Новая приватная вкладка</button>`;
+  }
+}
+$("#pop").addEventListener("click", (e) => { const b = e.target.closest("[data-u],[data-act]"); if (!b) return; $("#pop").hidden = true; if (b.dataset.u) go(b.dataset.u); else newTab(true); });
+function syncChip() {
+  if (!refs.acct && sync !== "wait") return `<span class="chip">Только на этом устройстве</span>`;
+  return ({ wait: `<span class="chip wait">Синхронизация…</span>`, ok: `<span class="chip ok">Синхронизировано</span>`, err: `<span class="chip err">Нет связи — сохранено на устройстве</span>`, local: `<span class="chip">Только на этом устройстве</span>` })[sync];
+}
+
+/* ---------- pages ---------- */
+const ORB = `<svg class="orb" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="og" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b9a2ff"/><stop offset=".45" stop-color="#7b4dff"/><stop offset="1" stop-color="#1c0f5c"/></radialGradient><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#5ce1e6" stop-opacity="0"/><stop offset=".5" stop-color="#5ce1e6"/><stop offset="1" stop-color="#5ce1e6" stop-opacity="0"/></linearGradient></defs><ellipse cx="100" cy="186" rx="56" ry="8" fill="#000" opacity=".18"/><circle cx="100" cy="96" r="78" fill="url(#og)"/><g fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"><ellipse cx="100" cy="96" rx="78" ry="28"/><ellipse cx="100" cy="96" rx="30" ry="78"/><ellipse cx="100" cy="96" rx="60" ry="78"/><path d="M22 96h156"/></g><ellipse cx="100" cy="96" rx="96" ry="22" fill="none" stroke="url(#rg)" stroke-width="5" transform="rotate(-18 100 96)"/><text x="100" y="114" text-anchor="middle" font-family="Rubik Mono One,Arial Black,sans-serif" font-size="52" fill="#fff">V3</text><circle cx="72" cy="58" r="14" fill="#fff" opacity=".25"/></svg>`;
+function tile(name, desc, c, l, u, ext) {
+  return ext ? `<a class="tl" href="${esc(u)}" target="_blank" rel="noopener"><span class="fav" style="background:${c}">${esc(l)}</span>${esc(name)}<small>${esc(desc)}</small><span class="ext">Откроется в новом окне ↗</span></a>`
+    : `<a class="tl" data-u="${esc(u)}" tabindex="0"><span class="fav" style="background:${c}">${esc(l)}</span>${esc(name)}<small>${esc(desc)}</small></a>`;
+}
+const pic = (n) => `<div class="pic" style="background:linear-gradient(135deg,${n.c[0]},${n.c[1]})"></div>`;
+const PAGES = {
+  start() {
+    const t = tab(), who = acct && !signedOut ? `Привет, ${esc(acct.n)}! ` : "";
+    return `${t.p ? `<div class="priv-note"><b style="font:28px var(--display)">P</b><div><b>Приватная вкладка</b><br><span class="small">Страницы этой вкладки не попадут в историю, а сама вкладка закроется вместе с браузером.</span></div></div>` : ""}
+    <div class="hero">${ORB}<div class="word">V3 <b>Browser</b></div><p class="hi">${who}Ищи по миру V3 или введи адрес сайта.</p>
+    <form class="big" id="bigq" role="search"><input id="q" type="search" placeholder="Что ищем?" aria-label="Поиск" autocomplete="off"><button class="go" type="submit">Найти</button></form>
+    <div class="tiles">${APPS.slice(0, 4).map((a) => tile(a.n, a.d, a.c, a.l, a.u, true)).join("")}${tile("V3 Новости", "Что нового в V3", "#e3263a", "N", "v3://news")}${tile("Все приложения", "Каталог V3", "#1f9a8a", "▦", "v3://apps")}${tile(acct && !signedOut ? acct.n : "V3 Аккаунт", acct && !signedOut ? "Твой профиль" : "Войти или создать", acct && !signedOut ? acct.c : "#7b4dff", acct && !signedOut ? acct.n[0].toUpperCase() : "@", "v3://account")}${tile("История", hist.items.length + " страниц", "#2f6fd6", "H", "v3://history")}</div></div>`;
+  },
+  search(p) {
+    const q = p.q.trim().toLowerCase();
+    const pool = [
+      ...Object.keys(SITES).filter((k) => k !== "start" && k !== "search").map((k) => ({ u: "v3://" + k, t: SITES[k], d: KEYS[k] || "" })),
+      ...NEWS.map((n) => ({ u: "v3://news/" + n.id, t: n.t, d: n.d + " " + n.b })),
+      ...APPS.map((a) => ({ u: a.u, t: a.n, d: a.d, ext: true })),
+      ...bm.items.map((b) => ({ u: b.u, t: b.ti, d: "Закладка" })),
+    ];
+    const words = q.split(/\s+/).filter(Boolean);
+    const seen = new Set();
+    const hits = pool.filter((x) => { const hay = (x.t + " " + x.d + " " + x.u).toLowerCase(); if (seen.has(x.u) || !words.length || !words.every((w) => hay.includes(w))) return false; seen.add(x.u); return true; });
+    return `<form class="big" id="bigq" role="search" style="margin-bottom:20px"><input id="q" type="search" value="${esc(p.q)}" aria-label="Поиск" autocomplete="off"><button class="go" type="submit">Найти</button></form>
+      <p class="muted small">${hits.length ? "Найдено: " + hits.length : "В мире V3 ничего не нашлось по запросу «" + esc(p.q) + "»."}</p>
+      ${hits.map((x) => `<a class="res" ${x.ext ? `href="${esc(x.u)}" target="_blank" rel="noopener"` : `data-u="${esc(x.u)}" tabindex="0"`}><div class="u">${esc(x.u)}${x.ext ? " ↗" : ""}</div><div class="t">${esc(x.t)}</div><p>${esc(x.d.slice(0, 160))}</p></a>`).join("")}
+      ${p.q ? `<p class="small muted" style="margin-top:20px">Не то? <a href="https://duckduckgo.com/?q=${encodeURIComponent(p.q)}" target="_blank" rel="noopener">Искать «${esc(p.q)}» в интернете ↗</a></p>` : ""}`;
+  },
+  news(p) {
+    const n = NEWS.find((x) => x.id === p.sub);
+    if (n) return `<article class="art"><a data-u="v3://news" tabindex="0" class="small" style="cursor:pointer">← Все новости</a>${pic(n)}<h1>${esc(n.t)}</h1><p class="muted">${esc(n.d)}</p><p>${esc(n.b)}</p></article>`;
+    return `<h1>V3 Новости</h1><p class="muted small">Подборка новостей редакции о играх и сервисах V3.</p><div class="news">${NEWS.map((x) => `<div class="nw" data-u="v3://news/${x.id}" tabindex="0" role="link">${pic(x)}<div class="in"><b>${esc(x.t)}</b><p class="muted small">${esc(x.d)}</p></div></div>`).join("")}</div>`;
+  },
+  apps() { return `<h1>Приложения V3</h1><p class="muted">Настоящие приложения V3 открываются в новом окне: браузер не может показывать чужие сайты внутри себя.</p><div class="tiles">${APPS.map((a) => tile(a.n, a.d, a.c, a.l, a.u, true)).join("")}</div>`; },
+  bookmarks() {
+    return `<h1>Закладки</h1><div class="card">${bm.items.length ? bm.items.map((b, i) => { const [c, l] = favOf(b.u); return `<div class="row"><span class="fav" style="background:${c}">${esc(l)}</span><div class="grow" data-u="${esc(b.u)}" tabindex="0"><b>${esc(b.ti)}</b><span>${esc(b.u)}</span></div><button class="ib" type="button" data-delbm="${i}" aria-label="Удалить закладку">✕</button></div>`; }).join("") : `<div class="empty">Закладок пока нет. Открой страницу и нажми звёздочку в адресной строке.</div>`}</div>`;
+  },
+  history() {
+    let day = "";
+    const rows = hist.items.map((h, i) => { const d = new Date(h.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long" }); const head = d !== day ? `<h3 style="margin-top:18px">${esc(d)}</h3>` : ""; day = d; return head + `<div class="row"><time>${new Date(h.at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time><div class="grow" data-u="${esc(h.u)}" tabindex="0"><b>${esc(h.ti)}</b><span>${esc(h.u)}</span></div><button class="ib" type="button" data-delh="${i}" aria-label="Удалить из истории">✕</button></div>`; }).join("");
+    return `<h1>История</h1>${acct && acct.hist === false ? `<p class="muted">Запись истории выключена в настройках V3 Аккаунта.</p>` : ""}<div class="card">${rows || `<div class="empty">История пуста.</div>`}</div>${hist.items.length ? `<div class="btns"><button class="btn bad" type="button" data-clearh>Очистить историю</button></div>` : ""}`;
+  },
+  about() { return `<h1>О V3 Browser</h1><div class="card"><p><b>V3 Browser 1.0</b> — браузер семьи V3. Встроенные сайты открываются по адресам <b>v3://</b>: v3://start, v3://news, v3://apps, v3://account, v3://bookmarks, v3://history.</p><p class="muted">Внешние сайты открываются в новом окне. Горячие клавиши: Ctrl+L — адресная строка, Alt+← и Alt+→ — назад и вперёд.</p></div>`; },
+  account() {
+    if (!acct || signedOut) {
+      const back = signedOut && (acct || remoteAcct);
+      if (back) return `<div class="card" style="max-width:520px;margin:0 auto;text-align:center">${avatar(back, "ava")}<h1 style="margin-top:14px">С возвращением!</h1><p class="muted">${esc(back.n.toLowerCase())}@v3</p><div class="btns" style="justify-content:center"><button class="btn pri" type="button" data-signin>Войти как ${esc(back.n)}</button></div></div>`;
+      return `<div class="card" style="max-width:560px;margin:0 auto"><h1>Создай V3 Аккаунт</h1><p class="muted">${refs.acct || sync === "wait" ? "Пароль не нужен: аккаунт привязан к твоему входу в Claude, а закладки и история синхронизируются на всех твоих устройствах." : "Сейчас аккаунт сохранится только в этом браузере. Открой V3 Browser на claude.ai, чтобы синхронизировать его между устройствами."}</p>
+      <form id="mk"><label class="f">Никнейм<input id="nick" maxlength="20" autocomplete="off" placeholder="например, valera_v3"></label><div class="small muted" id="vidp">Твой V3 ID: …@v3</div>
+      <div class="f" style="margin-top:14px;font-weight:700">Цвет аватара</div><div class="sw" id="sw">${COLORS.map((c, i) => `<button type="button" data-c="${c}" style="background:${c}" class="${i ? "" : "on"}" aria-label="Цвет ${i + 1}"></button>`).join("")}</div>
+      <p class="err" id="er"></p><div class="btns"><button class="btn pri" type="submit">Создать аккаунт</button></div></form></div>`;
+    }
+    return `<div class="grid2"><div class="card"><div class="acc">${avatar(acct, "ava")}<div><h1 style="margin:0;font-size:clamp(24px,3vw,34px);overflow-wrap:anywhere">${esc(acct.n)}</h1><div class="vid">V3 ID: <b>${esc(acct.n.toLowerCase())}@v3</b></div><div class="small muted">С нами с ${new Date(acct.at).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}</div><div style="margin-top:8px">${syncChip()}</div></div></div>
+      <div class="stats"><div><b>${bm.items.length}</b><span>закладок</span></div><div><b>${hist.items.length}</b><span>в истории</span></div><div><b>${tabs.length}</b><span>вкладок</span></div></div></div>
+      <div class="card"><h2>Профиль</h2><form id="ed"><label class="f">Никнейм<input id="nick" maxlength="20" value="${esc(acct.n)}" autocomplete="off"></label><div class="sw" id="sw">${COLORS.map((c, i) => `<button type="button" data-c="${c}" style="background:${c}" class="${c === acct.c ? "on" : ""}" aria-label="Цвет ${i + 1}"></button>`).join("")}</div><p class="err" id="er"></p><div class="btns"><button class="btn pri" type="submit">Сохранить</button></div></form></div>
+      <div class="card"><h2>Настройки</h2><label class="tog"><span>Сохранять историю посещений</span><input type="checkbox" id="hs" ${acct.hist !== false ? "checked" : ""}></label><div class="btns"><button class="btn" type="button" data-u="v3://bookmarks">Закладки</button><button class="btn" type="button" data-u="v3://history">История</button><button class="btn bad" type="button" data-clearh>Очистить историю</button></div></div>
+      <div class="card"><h2>Выход</h2><p class="muted small">Выход прячет аккаунт на этом устройстве. Удаление стирает профиль, закладки и историю везде.</p><div class="btns"><button class="btn" type="button" data-out>Выйти</button><button class="btn bad" type="button" data-del>Удалить V3 Аккаунт</button></div><p class="err" id="dq"></p></div></div>`;
+  },
+};
+function render() {
+  const u = curUrl(), p = parse(u), v = $("#view");
+  let html;
+  if (!p) html = `<div class="card" style="max-width:560px;margin:0 auto;text-align:center"><h1>Внешний сайт</h1><p class="muted" style="overflow-wrap:anywhere">${esc(u)}</p><p>V3 Browser открывает внешние сайты в новом окне.</p><div class="btns" style="justify-content:center">${/^https?:\/\//i.test(u) ? `<a class="btn pri" style="display:inline-grid;place-items:center;text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener">Открыть ${esc(titleOf(u))} ↗</a>` : ""}<button class="btn" type="button" data-u="v3://start">На главную</button></div></div>`;
+  else if (PAGES[p.site]) html = PAGES[p.site](p);
+  else html = `<div style="text-align:center"><div class="word" style="color:var(--vi)">404</div><h1 style="margin-top:12px">Такого сайта в V3 нет</h1><p class="muted">${esc(u)}</p><div class="btns" style="justify-content:center"><button class="btn pri" type="button" data-u="v3://start">На главную</button><button class="btn" type="button" data-u="v3://about">Все адреса v3://</button></div></div>`;
+  v.innerHTML = `<div class="pg">${html}</div>`; v.scrollTop = 0;
+  const ld = $("#load"); ld.classList.remove("run"); void ld.offsetWidth; ld.classList.add("run");
+  wire();
+}
+let pick = COLORS[0];
+function wire() {
+  const bq = $("#bigq"); if (bq) bq.addEventListener("submit", (e) => { e.preventDefault(); const u = toUrl($("#q").value); if (u) go(u); });
+  const sw = $("#sw");
+  if (sw) { pick = acct && !signedOut ? acct.c : COLORS[0]; sw.addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b) return; pick = b.dataset.c; sw.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); }); }
+  const nick = $("#nick"); if (nick && $("#vidp")) nick.addEventListener("input", () => { $("#vidp").textContent = "Твой V3 ID: " + (nick.value.trim().toLowerCase() || "…") + "@v3"; });
+  const valid = (n) => /^[\p{L}\d_]{3,20}$/u.test(n) ? "" : "Никнейм — от 3 до 20 букв, цифр или «_», без пробелов.";
+  const mk = $("#mk"); if (mk) mk.addEventListener("submit", (e) => { e.preventDefault(); const n = nick.value.trim(), er = valid(n); $("#er").textContent = er; if (er) return; signedOut = false; store.set("out", false); save("acct", { n, c: pick, at: Date.now(), hist: true, t: 0 }); ["bm", "hist"].forEach((k) => { if (ready[k]) push(k); }); render(); });
+  const ed = $("#ed"); if (ed) ed.addEventListener("submit", (e) => { e.preventDefault(); const n = nick.value.trim(), er = valid(n); $("#er").textContent = er; if (er) return; save("acct", { ...acct, n, c: pick }); $("#er").textContent = "Сохранено."; render(); });
+  const hs = $("#hs"); if (hs) hs.addEventListener("change", () => save("acct", { ...acct, hist: hs.checked }));
+}
+$("#view").addEventListener("click", (e) => {
+  const a = e.target.closest("[data-u]"); if (a) { e.preventDefault(); go(a.dataset.u); return; }
+  const db = e.target.closest("[data-delbm]"); if (db) { const items = bm.items.slice(); items.splice(+db.dataset.delbm, 1); save("bm", { items, t: 0 }); render(); return; }
+  const dh = e.target.closest("[data-delh]"); if (dh) { const items = hist.items.slice(); items.splice(+dh.dataset.delh, 1); save("hist", { items, t: 0 }); render(); return; }
+  if (e.target.closest("[data-clearh]")) { save("hist", { items: [], t: 0 }); render(); return; }
+  if (e.target.closest("[data-out]")) { signedOut = true; store.set("out", true); paint(); render(); return; }
+  if (e.target.closest("[data-signin]")) {
+    signedOut = false; store.set("out", false);
+    if (remoteAcct && (!acct || remoteAcct.t > acct.t)) put("acct", remoteAcct);
+    ["acct", "bm", "hist"].forEach((k) => { if (refs[k]) refs[k].get().then((s) => { const r = s.exists ? clean(k, s.data()) : null; const mine = KIND[k](); if (r && (!mine || r.t > (mine.t || 0))) { put(k, r); paint(); render(); } else if (mine) push(k); }).catch(() => setSync("err")); });
+    paint(); render(); return;
+  }
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "Нажми ещё раз, чтобы удалить навсегда"; $("#dq").textContent = "Это сотрёт профиль, закладки и историю на всех устройствах."; return; }
+    ["acct", "bm", "hist"].forEach((k) => { if (refs[k]) refs[k].delete().catch(() => setSync("err")); });
+    acct = null; remoteAcct = null; bm = { items: [], t: Date.now() }; hist = { items: [], t: Date.now() };
+    store.set("acct", null); store.set("bm", bm); store.set("hist", hist); signedOut = false; store.set("out", false);
+    paint(); render();
+  }
+});
+$("#view").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("[data-u]")) go(e.target.dataset.u); });
+
+paint(); render();
+}
+</script>
+</body>
+</html>
