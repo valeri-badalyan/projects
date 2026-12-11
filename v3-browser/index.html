@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>V3 Browser</title>
-<meta name="claude:search" content="V3 Browser is a web browser for the V3 world with tabs, an address bar, back and forward, bookmarks, history and private tabs. It opens built-in v3:// sites such as V3 Search, V3 News and the V3 app catalog, and links out to the real V3 apps. Searches get an answer from Claude plus generated .v3 websites that link to each other and can be visited. There is also Chamail, a V3 mail service where people get an @chamail.com address and send letters to each other. Every search also lists Championa, a site whose working tools (calculator, translator, unit converter, timer, random numbers, password generator, word counter) open for tool-like queries. A V3 Account with a nickname and avatar keeps bookmarks and history in sync across devices. Like Chrome or Firefox, in dark navy and violet.">
+<meta name="claude:search" content="V3 Browser is a web browser for the V3 world with tabs, an address bar, back and forward, bookmarks, history and private tabs. It opens built-in v3:// sites such as V3 Search, V3 News and the V3 app catalog, and links out to the real V3 apps. Searches get an answer from Claude plus generated .v3 websites that link to each other and can be visited. There is also Chamail, a V3 mail service where people get an @chamail.com address and send letters to each other, or to Gmail and other outside addresses through the viewer's own connected Gmail. Every search also lists Championa, a site whose working tools (calculator, translator, unit converter, timer, random numbers, password generator, word counter) open for tool-like queries. A V3 Account with a nickname and avatar keeps bookmarks and history in sync across devices. Like Chrome or Firefox, in dark navy and violet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Manrope:wght@400;600;800&display=swap">
@@ -211,6 +211,8 @@ label.f input{height:48px;border-radius:12px;border:1px solid var(--line);backgr
 .chm-body{white-space:pre-wrap;overflow-wrap:anywhere;max-width:70ch}
 .chm-comp textarea,.chm-comp input{width:100%}
 .chm-comp textarea{border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:14px;font:16px/1.5 var(--body);resize:vertical}
+.chm-conf{padding:16px;border-radius:14px;border:2px solid #ff6a3d;background:color-mix(in srgb,#ff6a3d 8%,var(--panel));margin:8px 0}
+.chm-conf p{margin:6px 0 0}
 .chm-note{padding:10px 14px;border-radius:12px;background:color-mix(in srgb,#2fbf5a 16%,var(--panel));font-weight:700;margin:0 0 12px}
 @media(max-width:700px){.chm-grid{grid-template-columns:1fr}.chm-nav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}.chm-nav .btn{margin:0;width:100%}.chm-nav a{flex:1;justify-content:center;gap:6px}}
 @media(max-width:600px){.bms{display:none}.bar{gap:2px;padding:6px}.ib.hide-s{display:none}.acc{grid-template-columns:1fr;justify-items:center;text-align:center}.tab{flex-basis:140px}}
@@ -591,18 +593,39 @@ async function createAddr(name) {
   try { await deliver({ uid: M.uid || "me", pub: M.pub }, { id: mid(), from: TEAM, to: addr, t: Date.now(), s: "Добро пожаловать в Chamail!", b: `Привет! Твой адрес — ${addr}.\n\nЧто можно делать:\n• писать письма всем, у кого есть адрес @chamail.com;\n• отвечать и пересылать письма, помечать важные звёздочкой;\n• написать на ${BOT} — помощник V3AI ответит на любой вопрос.\n\nПисьма шифруются: прочитать их можешь только ты и тот, кто их написал.\n\nКоманда Chamail` }); } catch (e) {}
   return "";
 }
-async function sendMail(toRaw, s, b) {
+// Letters to Gmail (or any other outside address) go through the viewer's own Gmail connector,
+// so they leave from the viewer's real Gmail address; the page asks before each such send.
+let gmailApi = null, gmailState = "wait";
+(async () => { await null; try { const m = window.claude && typeof window.claude.use === "function" ? await window.claude.use("mcp") : null; gmailApi = m ? await m.server("Gmail") : null; } catch (e) { gmailApi = null; } gmailState = gmailApi ? "on" : "off"; })();
+const isChamail = (a) => /^[a-z0-9._]+@chamail\.com$/.test(a), isEmail = (a) => /^[^\s@<>(),;:"]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(a);
+async function sendMail(toRaw, s, b, confirmed) {
   const list = [...new Set(toRaw.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))].slice(0, 5);
   if (!list.length) return "Укажи получателя.";
-  for (const a of list) if (!/^[a-z0-9._]+@chamail\.com$/.test(a)) return `«${a}» — не адрес Chamail. Адреса заканчиваются на ${DOMAIN}.`;
+  for (const a of list) if (!isEmail(a)) return `«${a}» — это не адрес почты.`;
   if (!s.trim() && !b.trim()) return "Письмо пустое.";
+  const ext = list.filter((a) => !isChamail(a));
+  if (ext.length) {
+    if (gmailState !== "on") return `Чтобы писать на ${ext.join(", ")}, подключи Gmail в настройках Claude (Connectors) и открой V3 Browser на claude.ai.`;
+    if (!confirmed) return { confirm: ext };
+  }
   const targets = [];
-  for (const a of list) { if (a === BOT) { targets.push("bot"); continue; } let u = null; try { u = await lookup(a); } catch (e) { return "Нет связи с Chamail. Попробуй ещё раз."; } if (!u || (M.live && !u.pub)) return `Адрес ${a} не найден.${M.live ? "" : " Без входа в Claude письма доходят только до тебя самого и до " + BOT + "."}`; targets.push(u); }
+  for (const a of list.filter(isChamail)) { if (a === BOT) { targets.push("bot"); continue; } let u = null; try { u = await lookup(a); } catch (e) { return "Нет связи с Chamail. Попробуй ещё раз."; } if (!u || (M.live && !u.pub)) return `Адрес ${a} не найден.${M.live ? "" : " Без входа в Claude письма доходят только до тебя самого и до " + BOT + "."}`; targets.push(u); }
   const msg = { id: mid(), from: M.addr, to: list.join(", "), s: s.trim().slice(0, 150) || "(без темы)", b: b.slice(0, 5000), t: Date.now() };
   try { for (const u of targets) if (u !== "bot") await deliver(u, { ...msg, id: targets.length > 1 ? mid() : msg.id }); } catch (e) { return "Письмо не отправлено: нет прав или связи. Отправлять могут участники страницы с правом изменять данные."; }
+  if (ext.length) {
+    try {
+      const r = await gmailApi.send_message({ to: ext, subject: msg.s, body: msg.b + `\n\n—\nОтправлено через Chamail${M.addr ? " · " + M.addr : ""}` });
+      const pl = r && (r.payload || r); msg.gm = pl && typeof pl.viewUrl === "string" && pl.viewUrl.startsWith("https://") ? pl.viewUrl : "";
+    } catch (e) {
+      const why = e && (e.code === "not_granted" || e.code === "server_not_connected") ? "Gmail не подключён или доступ не разрешён." : e && e.retryable ? "Gmail временно недоступен — попробуй ещё раз." : "Gmail отклонил письмо" + (e && e.message ? ": " + String(e.message).slice(0, 120) : ".");
+      if (!targets.length) return "Письмо не отправлено. " + why;
+      msg.gmErr = "Письмо в Chamail ушло, но на " + ext.join(", ") + " — нет. " + why;
+    }
+  }
   if (M.live) { try { await M.db.doc("data/users/" + M.uid + "/lists/sent/" + msg.id).set({ from: msg.from, to: msg.to, s: msg.s, b: msg.b, t: msg.t }); } catch (e) {} } else { M.sent.unshift(cleanMsg(msg.id, { ...msg, read: true })); keepMail(); }
   if (targets.includes("bot")) botReply(msg);
-  return "";
+  if (msg.gmErr) return msg.gmErr;
+  return { ok: true, ext };
 }
 async function botReply(msg) {
   let text = "Спасибо за письмо! Сейчас V3AI недоступен в этом окне, поэтому ответить подробно не получится. Открой V3 Browser на claude.ai.";
@@ -623,7 +646,7 @@ function chamailPage(p) {
   let main;
   if (f === "compose") {
     const d = M.draft || { to: "", s: "", b: "" };
-    main = `<form id="chmSend" class="chm-comp"><h2>Новое письмо</h2><label class="f">Кому<input id="cTo" autocomplete="off" spellcheck="false" placeholder="name${DOMAIN}" value="${esc(d.to)}"></label><label class="f">Тема<input id="cS" maxlength="150" value="${esc(d.s)}"></label><label class="f">Письмо<textarea id="cB" rows="10" maxlength="5000">${esc(d.b)}</textarea></label><p class="err" id="cEr"></p><div class="btns"><button class="btn pri chm-pri" type="submit">Отправить</button><button class="btn" type="button" data-u="v3://chamail">Отмена</button></div><p class="small muted">Подсказка: напиши на ${BOT} — ответит помощник V3AI.</p></form>`;
+    main = `<form id="chmSend" class="chm-comp"><h2>Новое письмо</h2><label class="f">Кому<input id="cTo" autocomplete="off" spellcheck="false" placeholder="name${DOMAIN} или адрес Gmail" value="${esc(d.to)}"></label><label class="f">Тема<input id="cS" maxlength="150" value="${esc(d.s)}"></label><label class="f">Письмо<textarea id="cB" rows="10" maxlength="5000">${esc(d.b)}</textarea></label><p class="err" id="cEr"></p><div class="chm-conf" id="cConf" hidden></div><div class="btns"><button class="btn pri chm-pri" type="submit">Отправить</button><button class="btn" type="button" data-u="v3://chamail">Отмена</button></div><p class="small muted">Подсказка: напиши на ${BOT} — ответит помощник V3AI. ${gmailState === "on" ? "Письма на Gmail и другие почты уйдут через твой Gmail." : "Чтобы писать на Gmail, подключи Gmail в Claude."}</p></form>`;
   } else {
     const box = f === "sent" ? M.sent : f === "starred" ? M.inbox.filter((m) => m.star) : M.inbox;
     const m = M.open && box.find((x) => x.id === M.open);
@@ -643,7 +666,15 @@ function wireMail() {
   const sd = $("#chmSend"); if (sd) {
     const keep = () => { M.draft = { to: $("#cTo").value, s: $("#cS").value, b: $("#cB").value }; };
     sd.addEventListener("input", keep);
-    sd.addEventListener("submit", async (e) => { e.preventDefault(); keep(); const b = sd.querySelector("button"); b.disabled = true; b.textContent = "Отправляю…"; const er = await sendMail(M.draft.to, M.draft.s, M.draft.b); b.disabled = false; b.textContent = "Отправить"; if (er) { $("#cEr").textContent = er; return; } M.draft = null; M.note = "Письмо отправлено."; setTimeout(() => { M.note = ""; }, 3000); go("v3://chamail/sent"); });
+    const send = async (ok) => {
+      keep(); const b = sd.querySelector("button[type=submit]"), cf = $("#cConf"); b.disabled = true; b.textContent = "Отправляю…"; $("#cEr").textContent = ""; cf.hidden = true;
+      const r = await sendMail(M.draft.to, M.draft.s, M.draft.b, ok); b.disabled = false; b.textContent = "Отправить";
+      if (typeof r === "string") { $("#cEr").textContent = r; return; }
+      if (r.confirm) { cf.hidden = false; cf.innerHTML = `<b>Отправить через твой Gmail?</b><p>Письмо на <b>${esc(r.confirm.join(", "))}</b> уйдёт с твоего аккаунта Gmail: получатель увидит твой настоящий адрес Gmail, а не ${esc(M.addr)}.</p><div class="btns"><button class="btn pri chm-pri" type="button" id="cYes">Да, отправить через Gmail</button><button class="btn" type="button" id="cNo">Отмена</button></div>`; $("#cYes").onclick = () => send(true); $("#cNo").onclick = () => { cf.hidden = true; }; return; }
+      M.draft = null; M.note = r.ext.length ? "Письмо отправлено, на " + r.ext.join(", ") + " — через Gmail." : "Письмо отправлено."; setTimeout(() => { M.note = ""; }, 4000); go("v3://chamail/sent");
+    };
+    sd.addEventListener("submit", (e) => { e.preventDefault(); send(false); });
+    sd.addEventListener("input", () => { $("#cConf").hidden = true; });
     if (!$("#cTo").value) $("#cTo").focus();
   }
 }
