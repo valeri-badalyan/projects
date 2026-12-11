@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>V3 Browser</title>
-<meta name="claude:search" content="V3 Browser is a web browser for the V3 world with tabs, an address bar, back and forward, bookmarks, history and private tabs. It opens built-in v3:// sites such as V3 Search, V3 News and the V3 app catalog, and links out to the real V3 apps. Searches get an answer from Claude plus generated .v3 websites that link to each other and can be visited. There is also Chamail, a V3 mail service where people get an @chamail.com address and send letters to each other, or to Gmail and other outside addresses through the viewer's own connected Gmail. Study questions also bring up Champorg, a study site with a lesson, a worked example, a quiz and a tutor. Every search also lists Championa, a site whose working tools (calculator, translator, unit converter, timer, random numbers, password generator, word counter) open for tool-like queries. A V3 Account with a nickname and avatar keeps bookmarks and history in sync across devices. Like Chrome or Firefox, in dark navy and violet.">
+<meta name="claude:search" content="V3 Browser is a web browser for the V3 world with tabs, an address bar, back and forward, bookmarks, history and private tabs. It opens built-in v3:// sites such as V3 Search, V3 News and the V3 app catalog, and links out to the real V3 apps. Searches get an answer from Claude plus generated .v3 websites that link to each other and can be visited. There is also Chamail, a V3 mail service where people get an @chamail.com address and send letters to each other, or to Gmail and other outside addresses through the viewer's own connected Gmail. Study questions also bring up Champorg, a study site with a lesson, a worked example, a quiz and a tutor. Sports questions bring up Chamsport, with facts, history highlights, training plans and a sports quiz. Every search also lists Championa, a site whose working tools (calculator, translator, unit converter, timer, random numbers, password generator, word counter) open for tool-like queries. A V3 Account with a nickname and avatar keeps bookmarks and history in sync across devices. Like Chrome or Firefox, in dark navy and violet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Manrope:wght@400;600;800&display=swap">
@@ -246,6 +246,28 @@ label.f input{height:48px;border-radius:12px;border:1px solid var(--line);backgr
 .org-score{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px;padding:16px;border-radius:14px;background:color-mix(in srgb,#1b6fb3 12%,var(--panel))}
 .org-score b{font-size:24px}
 .res.org .t{color:#1b6fb3}
+.sp-top{background:linear-gradient(125deg,#08200f,#0d5c2e 55%,#3aa845);color:#fff;padding:clamp(20px,3.5vw,36px);position:relative}
+.sp-top::after{content:"";position:absolute;inset:auto 0 0 0;height:6px;background:repeating-linear-gradient(90deg,#c8ff4d 0 40px,transparent 40px 80px)}
+.sp-top>p{margin:10px 0 0;opacity:.9}
+.sp-go{background:#c8ff4d!important;color:#08200f!important}
+.sp-pri{background:#0d5c2e!important;border-color:#0d5c2e!important}
+.sp-kind{display:inline-block;font-size:13px;font-weight:800;padding:4px 12px;border-radius:20px;background:#c8ff4d;color:#08200f;margin-bottom:10px}
+.sp-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;margin-top:12px}
+.sp-grid p{max-width:70ch}
+.sp-facts{border-radius:16px;padding:16px 18px;background:color-mix(in srgb,#0d5c2e 10%,var(--panel));border:1px solid var(--line)}
+.sp-facts h3{margin:0 0 6px}
+.sp-facts table{width:100%;border-collapse:collapse;font-size:14px}
+.sp-facts th,.sp-facts td{text-align:start;padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.sp-facts th{color:var(--muted);font-weight:600;padding-inline-end:12px;width:45%}
+.sp-facts td{font-weight:700}
+.sp-box{background:color-mix(in srgb,#3aa845 10%,var(--panel))}
+.sp-tl{list-style:none;padding:0;margin:0;border-inline-start:3px solid #3aa845}
+.sp-tl li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;padding:8px 0 8px 16px;position:relative}
+.sp-tl li::before{content:"";position:absolute;left:-8px;top:14px;width:13px;height:13px;border-radius:50%;background:#c8ff4d;border:3px solid #0d5c2e}
+.sp-plan{display:grid;gap:8px}
+.sp-plan div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;padding:10px 12px;border-radius:12px;background:var(--panel)}
+.res.sp .t{color:#0d7a3a}
+@media(max-width:760px){.sp-grid{grid-template-columns:1fr}.sp-plan div,.sp-tl li{grid-template-columns:1fr;gap:2px}}
 @media(max-width:600px){.bms{display:none}.bar{gap:2px;padding:6px}.ib.hide-s{display:none}.acc{grid-template-columns:1fr;justify-items:center;text-align:center}.tab{flex-basis:140px}}
 @media(prefers-reduced-motion:reduce){.load.run{animation:none}}
 </style>
@@ -294,7 +316,7 @@ const NEWS = [
 ];
 const SITES = {
   start: "Новая вкладка", search: "V3 Поиск", news: "V3 Новости", apps: "Приложения V3", account: "V3 Аккаунт",
-  championa: "Championa", champorg: "Champorg", chamail: "Chamail", bookmarks: "Закладки", history: "История", about: "О V3 Browser",
+  championa: "Championa", champorg: "Champorg", chamsport: "Chamsport", chamail: "Chamail", bookmarks: "Закладки", history: "История", about: "О V3 Browser",
 };
 const KEYS = { news: "новости события игры", apps: "приложения сервисы games tube ai", account: "аккаунт профиль вход войти v3 id синхронизация", bookmarks: "закладки избранное", history: "история посещения", about: "браузер версия о программе" };
 
@@ -312,7 +334,7 @@ let web = store.get("web", {}); if (!web || typeof web !== "object") web = {};  
 function keepWeb() { const ks = Object.keys(web).sort((a, b) => (web[b].at || 0) - (web[a].at || 0)); ks.slice(80).forEach((k) => delete web[k]); store.set("web", web); }
 function meta(sl, ti, d, extra) { if (!sl) return; const w = web[sl] || (web[sl] = { at: Date.now() }); if (ti && !w.ti) w.ti = String(ti).slice(0, 80); if (d && !w.d) w.d = String(d).slice(0, 200); Object.assign(w, extra || {}); }
 let samp = null, sampState = "wait";             // wait | on | off
-(async () => { await null; try { samp = window.claude && typeof window.claude.use === "function" ? await window.claude.use("sample") : null; } catch (e) { samp = null; } sampState = samp ? "on" : "off"; const p = parse(curUrl()); if (p && (p.site === "search" || p.site === "web" || p.site === "championa" || p.site === "champorg")) render(); })();
+(async () => { await null; try { samp = window.claude && typeof window.claude.use === "function" ? await window.claude.use("sample") : null; } catch (e) { samp = null; } sampState = samp ? "on" : "off"; const p = parse(curUrl()); if (p && (p.site === "search" || p.site === "web" || p.site === "championa" || p.site === "champorg" || p.site === "chamsport")) render(); })();
 const OFF = ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"];
 const aiSearch = {}, jobs = {};
 function errText(e) { if (e && OFF.includes(e.code)) { sampState = "off"; return "ИИ недоступен на этой странице."; } return e && e.code === "rate_limited" ? "Слишком много запросов — подожди немного и нажми «Повторить»." : "Не получилось получить ответ."; }
@@ -362,6 +384,7 @@ function titleOf(u) {
   const p = parse(u);
   if (!p) { try { return new URL(u).hostname; } catch (e) { return u; } }
   if (p.site === "search") return p.q ? p.q + " — V3 Поиск" : "V3 Поиск";
+  if (p.site === "chamsport") { const P = sportPages[p.q.trim()]; return "Chamsport — " + (P && P.ti ? P.ti : p.q || "спорт"); }
   if (p.site === "champorg") { const L = lessons[p.q.trim()]; return "Champorg — " + (L && L.ti ? L.ti : p.q || "учёба"); }
   if (p.site === "chamail") { const n = unread(); return "Chamail" + (n ? " (" + n + ")" : "") + (M.addr ? " — " + M.addr : ""); }
   if (p.site === "championa") { const id = p.sub || detectTool(p.q); return "Championa — " + (id ? toolName(id, p.q) : p.q || "инструменты"); }
@@ -375,6 +398,7 @@ function favOf(u) {
   if (p.site === "championa") return ["#d49a0c", "C"];
   if (p.site === "chamail") return ["#ff6a3d", "@"];
   if (p.site === "champorg") return ["#1b6fb3", "O"];
+  if (p.site === "chamsport") return ["#0d5c2e", "S"];
   if (p.site === "web") return [hue(p.sub), (p.sub[0] || "v").toUpperCase()];
   return ({ news: ["#e3263a", "N"], apps: ["#1f9a8a", "▦"], account: [acct ? acct.c : "#7b4dff", acct ? acct.n[0].toUpperCase() : "@"], bookmarks: ["#ffb547", "★"], history: ["#2f6fd6", "H"], search: ["#7b4dff", "S"] })[p.site] || ["#7b4dff", "V3"];
 }
@@ -796,6 +820,82 @@ $("#view").addEventListener("click", (e) => {
   if (e.target.closest("[data-orgretry]")) { delete lessons[q]; genLesson(q); render(); }
 });
 
+/* ---------- Chamsport: the sports site; shown for sports queries ---------- */
+// The page cannot fetch live data, so Chamsport gives profiles, facts, history and training plans from V3AI's
+// knowledge and says plainly that fresh scores and fixtures live on official sites.
+const SPORT = /спорт|футбол|баскетбол|хокке|теннис|волейбол|гандбол|регби|бейсбол|крикет|бокс|\bмма\b|\bufc\b|борьб|дзюдо|карате|тхэквондо|самбо|формул[аы] ?1|\bf1\b|ралли|велоспорт|олимпи|чемпионат|лиг[аиу] чемпион|\bлч\b|кубок|\bматч|турнир|сборн|футболист|хоккеист|теннисист|баскетболист|боксёр|боксер|тренировк|трениров|фитнес|качалк|отжиман|подтягиван|присед|пресс\b|кардио|марафон|\bбег\b|бегать|плавани|гимнаст|лыж|биатлон|фигурн|сноуборд|скейт|шахмат|киберспорт|dota|cs ?2|стадион|гол[аы]? |пенальти|офсайд|трансфер|месси|роналду|мбаппе|холанд|неймар|овечкин|джокович|леброн|реал|барселон|спартак|зенит|цска|локомотив|динамо|арарат|пюник|манчестер|ливерпул|челси|арсенал|бавари|боруссия|ювентус|милан|интер|\bпсж\b|\bnba\b|\bнба\b|\bнхл\b|\bnhl\b|\bкхл\b|\bрпл\b|\bапл\b|ла лига|серия а|бундеслиг|football|soccer|basketball|hockey|tennis|sport|workout|fitness/i;
+const isSport = (q) => SPORT.test(" " + (q || "") + " ");
+const SPORTS = [["Футбол", "#0d7a3a"], ["Баскетбол", "#e8701a"], ["Хоккей", "#2f6fd6"], ["Теннис", "#b8c93a"], ["Бокс и ММА", "#c4202f"], ["Формула 1", "#14142e"], ["Олимпийские игры", "#d49a0c"], ["Тренировки дома", "#7b4dff"]];
+let sportPages = store.get("sport", {}); if (!sportPages || typeof sportPages !== "object") sportPages = {};
+const sportJobs = {}, sportQuiz = {};
+function keepSport() { const ks = Object.keys(sportPages).sort((a, b) => (sportPages[b].at || 0) - (sportPages[a].at || 0)); ks.slice(40).forEach((k) => delete sportPages[k]); store.set("sport", sportPages); }
+function genSport(q) {
+  if (!q || sportJobs[q] || (sportPages[q] && sportPages[q].ti) || sampState !== "on") return;
+  sportJobs[q] = samp.json(`Ты — редакция спортивного сайта Chamsport. Запрос: «${q}».
+Сделай страницу по запросу на языке запроса: про команду, спортсмена, вид спорта, турнир или тренировку. Только проверенные факты; не выдумывай свежие счета, результаты и расписание — у тебя нет живых данных, для меняющихся фактов пиши «по последним известным данным». Верни ТОЛЬКО JSON без пояснений:
+{"title":"название","kind":"команда | спортсмен | вид спорта | турнир | тренировка | другое","tagline":"одно предложение","facts":[{"k":"факт","v":"значение"}],"about":["абзац","абзац"],"highlights":[{"y":"год или этап","t":"событие"}],"plan":[{"d":"день или упражнение","t":"что делать"}],"trivia":["интересный факт","интересный факт"],"quiz":[{"q":"вопрос","options":["","","",""],"answer":0,"why":"пояснение"}]}
+facts — 4-8 строк; highlights — до 6 (для тренировки можно пусто); plan — только если запрос про тренировки, иначе пусто; quiz — 3 вопроса.`, { modelTier: "quick" })
+    .then((v) => {
+      const S = (x, n) => String(x || "").slice(0, n), A = (x) => Array.isArray(x) ? x : [];
+      const P = { ti: S(v && v.title, 120) || q, kd: S(v && v.kind, 40), tg: S(v && v.tagline, 240),
+        fa: A(v && v.facts).slice(0, 8).map((x) => ({ k: S(x && x.k, 60), v: S(x && x.v, 160) })).filter((x) => x.k && x.v),
+        ab: A(v && v.about).slice(0, 4).map((x) => S(x, 1200)).filter(Boolean),
+        hl: A(v && v.highlights).slice(0, 6).map((x) => ({ y: S(x && x.y, 30), t: S(x && x.t, 300) })).filter((x) => x.t),
+        pl: A(v && v.plan).slice(0, 8).map((x) => ({ d: S(x && x.d, 60), t: S(x && x.t, 400) })).filter((x) => x.t),
+        tr: A(v && v.trivia).slice(0, 4).map((x) => S(x, 300)).filter(Boolean),
+        qz: A(v && v.quiz).map((x) => ({ q: S(x && x.q, 300), o: A(x && x.options).slice(0, 4).map((o) => S(o, 160)), a: Math.max(0, Math.min(3, +(x && x.answer) || 0)), w: S(x && x.why, 300) })).filter((x) => x.q && x.o.length >= 2 && x.a < x.o.length).slice(0, 4), at: Date.now() };
+      if (!P.ab.length && !P.fa.length) throw { code: "empty" };
+      sportPages[q] = P; keepSport();
+    })
+    .catch((e) => { sportPages[q] = { err: errText(e), at: Date.now() }; })
+    .finally(() => { delete sportJobs[q]; const p = parse(curUrl()); if (p && p.site === "chamsport" && p.q.trim() === q) { render(); paint(); } });
+}
+const SPLOGO = `<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="#fff"/><path d="M24 14l7 5-3 8h-8l-3-8z" fill="#0d2a16"/><path d="M24 6v8M31 19l9-3M28 27l5 8M20 27l-5 8M17 19l-9-3" stroke="#0d2a16" stroke-width="2"/><path d="M40 10l4-4" stroke="#c8ff4d" stroke-width="3" stroke-linecap="round"/></svg>`;
+function chamsportPage(p) {
+  const q = p.q.trim(), P = sportPages[q];
+  const chips = SPORTS.map(([n, c]) => `<a data-u="v3://chamsport?q=${esc(encodeURIComponent(n))}" tabindex="0"><span class="fav" style="background:${c}">${esc(n[0])}</span>${esc(n)}</a>`).join("");
+  let body;
+  if (!q) body = `<h2>Выбери вид спорта или найди команду, спортсмена, турнир</h2><p class="muted">Chamsport расскажет историю, главные факты и составит план тренировки.</p>`;
+  else if (sampState === "off") body = `<p class="muted">Страницы Chamsport пишет V3AI, а он недоступен в этом окне. Открой V3 Browser на claude.ai.</p>`;
+  else if (!P || (!P.ti && !P.err)) body = `<p class="muted dots">Chamsport собирает материал</p><div class="sk" style="width:55%;height:22px"></div><div class="sk"></div><div class="sk" style="width:85%"></div><div class="sk" style="width:92%"></div>`;
+  else if (P.err) body = `<p class="muted">${esc(P.err)}</p><div class="btns"><button class="btn pri sp-pri" type="button" data-spretry>Повторить</button></div>`;
+  else {
+    const qs = sportQuiz[q] || (sportQuiz[q] = {}), done = Object.keys(qs).length, right = P.qz.filter((x, i) => qs[i] === x.a).length;
+    body = `<div class="sp-hero"><div>${P.kd ? `<span class="sp-kind">${esc(P.kd)}</span>` : ""}<h2 class="org-h">${esc(P.ti)}</h2>${P.tg ? `<p class="muted" style="margin:0">${esc(P.tg)}</p>` : ""}</div></div>
+      <div class="sp-grid"><div>${P.ab.map((x) => `<p>${esc(x)}</p>`).join("")}
+        ${P.pl.length ? `<div class="org-box sp-box"><h3>План тренировки</h3><div class="sp-plan">${P.pl.map((x) => `<div><b>${esc(x.d)}</b><span>${esc(x.t)}</span></div>`).join("")}</div><p class="small muted" style="margin:10px 0 0">Разомнись перед началом; при боли или плохом самочувствии остановись.</p></div>` : ""}
+        ${P.hl.length ? `<h3 style="margin-top:24px">Главные моменты</h3><ol class="sp-tl">${P.hl.map((x) => `<li><b>${esc(x.y)}</b><span>${esc(x.t)}</span></li>`).join("")}</ol>` : ""}
+      </div>${P.fa.length ? `<aside class="sp-facts"><h3>Факты</h3><table>${P.fa.map((x) => `<tr><th>${esc(x.k)}</th><td>${esc(x.v)}</td></tr>`).join("")}</table></aside>` : ""}</div>
+      ${P.tr.length ? `<div class="org-box sp-box"><h3>Знаешь ли ты?</h3><ul>${P.tr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      ${P.qz.length ? `<h3 style="margin-top:28px">Спортивная викторина</h3>${P.qz.map((x, i) => `<div class="org-q"><p><b>${i + 1}. ${esc(x.q)}</b></p><div class="org-opts">${x.o.map((o, j) => `<button type="button" data-spq="${i}:${j}" ${qs[i] != null ? "disabled" : ""} class="${qs[i] != null ? (j === x.a ? "ok" : j === qs[i] ? "no" : "") : ""}">${esc(o)}</button>`).join("")}</div>${qs[i] != null ? `<p class="small ${qs[i] === x.a ? "org-good" : "org-bad"}">${qs[i] === x.a ? "Верно!" : "Мимо."} ${esc(x.w)}</p>` : ""}</div>`).join("")}${done === P.qz.length ? `<div class="org-score"><b>${right} из ${P.qz.length}</b>${right === P.qz.length ? " — настоящий эксперт!" : " — неплохо!"}<button class="btn" type="button" data-spqreset>Ещё раз</button></div>` : ""}` : ""}
+      <div class="org-box sp-box"><h3>Спроси эксперта</h3><form id="spAsk" class="org-ask"><input id="spQ" autocomplete="off" placeholder="Например: кто лучший бомбардир?" aria-label="Вопрос эксперту"><button class="go sp-go" type="submit">Спросить</button></form><div class="tout" id="spA" aria-live="polite" hidden></div></div>
+      <p class="small muted">Материал подготовил V3AI по последним известным ему данным. Свежие счета, таблицы и расписание смотри на официальных сайтах лиг и клубов.</p>`;
+  }
+  return `<div class="org sp"><div class="sp-top"><div class="org-brand">${SPLOGO}Chamsport</div><p>Команды, звёзды, турниры и тренировки</p><form id="spSearch" class="org-ask"><input id="spSq" type="search" value="${esc(q)}" placeholder="Команда, спортсмен, турнир или тренировка" aria-label="Поиск по Chamsport" autocomplete="off"><button class="go sp-go" type="submit">Найти</button></form></div><nav class="tl2 org-subj" aria-label="Виды спорта">${chips}</nav><div class="org-bd" style="max-width:1000px">${body}</div></div>`;
+}
+function wireSport(p) {
+  const q = p.q.trim();
+  if (q && sampState === "on" && !(sportPages[q] && (sportPages[q].ti || sportPages[q].err))) genSport(q);
+  const sf = $("#spSearch"); if (sf) sf.addEventListener("submit", (e) => { e.preventDefault(); const v = $("#spSq").value.trim(); if (v) go("v3://chamsport?q=" + encodeURIComponent(v)); });
+  const af = $("#spAsk"); if (af) {
+    let ac = null;
+    af.addEventListener("submit", async (e) => {
+      e.preventDefault(); const v = $("#spQ").value.trim(), out = $("#spA"), P = sportPages[q]; if (!v || !P) return;
+      if (sampState !== "on") { out.hidden = false; out.textContent = "Эксперт недоступен в этом окне."; return; }
+      if (ac) ac.abort(); ac = new AbortController(); out.hidden = false; out.textContent = "…";
+      try { const r = await samp(`Ты — спортивный эксперт сайта Chamsport. Тема страницы: «${P.ti}». Вопрос читателя: ${v}\n\nОтветь точно и коротко (2-5 предложений) на языке вопроса. Не выдумывай свежие результаты: если вопрос про текущие счета или расписание, скажи, что это нужно смотреть на официальном сайте, и дай последние известные тебе данные с оговоркой. Только ответ.`, { modelTier: "quick", signal: ac.signal, onText: ({ text }) => { out.textContent = text; } }); out.textContent = r.text; }
+      catch (err) { if (!(err && err.name === "AbortError")) out.textContent = errText(err); }
+    });
+    stopTool = () => { if (ac) ac.abort(); };
+  }
+}
+$("#view").addEventListener("click", (e) => {
+  const p = parse(curUrl()); if (!p || p.site !== "chamsport") return; const q = p.q.trim();
+  const b = e.target.closest("[data-spq]"); if (b) { const [i, j] = b.dataset.spq.split(":").map(Number); (sportQuiz[q] || (sportQuiz[q] = {}))[i] = j; const y = $("#view").scrollTop; render(); $("#view").scrollTop = y; return; }
+  if (e.target.closest("[data-spqreset]")) { sportQuiz[q] = {}; render(); return; }
+  if (e.target.closest("[data-spretry]")) { delete sportPages[q]; genSport(q); render(); }
+});
+
 /* ---------- Championa: the first result of every search; tool queries open a working tool ---------- */
 const TOOLS = [
   { id: "calc", n: "Калькулятор", d: "Скобки, степени, корни, проценты, синусы", c: "#2f6fd6", k: /калькул|посчита|вычисл|calc|сколько будет|математ/i },
@@ -967,6 +1067,7 @@ const PAGES = {
       ...NEWS.map((n) => ({ u: "v3://news/" + n.id, t: n.t, d: n.d + " " + n.b })),
       ...APPS.map((a) => ({ u: a.u, t: a.n, d: a.d + (a.in ? " почта письма email mail" : ""), ext: !a.in })),
       ...TOOLS.map((t) => ({ u: "v3://championa/" + t.id, t: "Championa — " + t.n, d: t.d })),
+      { u: "v3://chamsport", t: "Chamsport — спорт", d: "спорт футбол хоккей теннис команды спортсмены тренировки" },
       { u: "v3://champorg", t: "Champorg — учёба", d: "уроки школа предметы тесты объяснения задачи" },
       ...bm.items.map((b) => ({ u: b.u, t: b.ti, d: "Закладка" })),
       ...Object.keys(web).filter((k) => web[k].pg).map((k) => ({ u: "v3://web/" + k, t: web[k].ti || k, d: web[k].d || web[k].pg.tg })),
@@ -977,6 +1078,7 @@ const PAGES = {
     return `<form class="big" id="bigq" role="search" style="margin-bottom:20px"><input id="q" type="search" value="${esc(p.q)}" aria-label="Поиск" autocomplete="off"><button class="go" type="submit">Найти</button></form>
       ${p.q ? (() => { const id = detectTool(p.q); return `<a class="res cmp" data-u="v3://championa?q=${esc(encodeURIComponent(p.q))}" tabindex="0"><div class="u">championa.v3</div><div class="t">Championa — ${esc(id ? toolName(id, p.q) : p.q)}</div><p>${id ? "Рабочий инструмент прямо на странице — открой и пользуйся." : "Ответ V3AI, подборка сайтов и инструменты Championa."}</p></a>`; })() : ""}
       ${p.q && isStudy(p.q) ? `<a class="res org" data-u="v3://champorg?q=${esc(encodeURIComponent(p.q))}" tabindex="0"><div class="u">champorg.v3</div><div class="t">Champorg — урок: ${esc(p.q)}</div><p>Объяснение простыми словами, пример с решением по шагам, тест и учитель, которому можно задать вопрос.</p></a>` : ""}
+      ${p.q && isSport(p.q) ? `<a class="res sp" data-u="v3://chamsport?q=${esc(encodeURIComponent(p.q))}" tabindex="0"><div class="u">chamsport.v3</div><div class="t">Chamsport — ${esc(p.q)}</div><p>Главные факты, история и лучшие моменты, викторина и спортивный эксперт.</p></a>` : ""}
       ${p.q ? `<div class="ai" id="ai"></div><div id="aisites"></div>` : ""}
       <p class="muted small">${hits.length ? "На сайтах V3: " + hits.length : p.q ? "" : "Введи запрос."}</p>
       ${hits.map((x) => `<a class="res" ${x.ext ? `href="${esc(x.u)}" target="_blank" rel="noopener"` : `data-u="${esc(x.u)}" tabindex="0"`}><div class="u">${esc(x.u)}${x.ext ? " ↗" : ""}</div><div class="t">${esc(x.t)}</div><p>${esc(x.d.slice(0, 160))}</p></a>`).join("")}
@@ -997,6 +1099,7 @@ const PAGES = {
   },
   chamail: (p) => chamailPage(p),
   champorg: (p) => champorgPage(p),
+  chamsport: (p) => chamsportPage(p),
   web(p) {
     const sl = p.sub, w = web[sl] || {}, c = hue(sl);
     if (!w.pg) {
@@ -1049,9 +1152,9 @@ function render() {
 let pick = COLORS[0];
 function wire() {
   wireMail();
-  { const p = parse(curUrl()); if (p && p.site === "champorg") wireOrg(p); }
+  { const p = parse(curUrl()); if (p && p.site === "champorg") wireOrg(p); if (p && p.site === "chamsport") wireSport(p); }
   const p = parse(curUrl());
-  if (p && p.site === "search" && p.q) { if (sampState === "on") { askSearch(p.q); if (isStudy(p.q)) genLesson(p.q.trim()); } fillAi(p.q); }
+  if (p && p.site === "search" && p.q) { if (sampState === "on") { askSearch(p.q); if (isStudy(p.q)) genLesson(p.q.trim()); if (isSport(p.q)) genSport(p.q.trim()); } fillAi(p.q); }
   if (p && p.site === "championa") {
     const id = p.sub || detectTool(p.q);
     if (id) mountTool(id, p.q); else if (p.q) { if (sampState === "on") askSearch(p.q); fillAi(p.q); }
