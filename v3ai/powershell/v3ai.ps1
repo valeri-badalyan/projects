@@ -36,7 +36,7 @@ if ($script:IsWinPS) {
   Remove-TypeData -TypeName System.Array -ErrorAction SilentlyContinue
 }
 
-$script:Version = '1.4'
+$script:Version = '1.5'
 $script:Root = Join-Path $HOME '.v3ai'
 $script:Paths = @{
   Config = Join-Path $script:Root 'config.json'
@@ -726,8 +726,9 @@ function Invoke-V3ClaudeCode([string]$System, [string]$Prompt, [scriptblock]$OnT
   $input2 = "<instructions>`n$System`n</instructions>`n`n$Prompt"
   for ($try = 1; $try -le 2; $try++) {
     $ccArgs = @('-p', '--output-format', 'stream-json', '--verbose', '--model', $alias,
-      '--system-prompt', 'Ты V3AI, дружелюбный ИИ-помощник. Следуй инструкциям в сообщении пользователя и отвечай только текстом.',
-      '--disallowedTools', 'Bash,Edit,Write,MultiEdit,NotebookEdit,Read,Glob,Grep,LS,WebFetch,WebSearch,Task,TodoWrite')
+      '--system-prompt', $(if ($script:CcReadDir) { 'Ты V3AI, дружелюбный ИИ-помощник. Следуй инструкциям в сообщении пользователя. Можно только смотреть указанное фото инструментом Read; ответ — только текстом.' } else { 'Ты V3AI, дружелюбный ИИ-помощник. Следуй инструкциям в сообщении пользователя и отвечай только текстом.' }),
+      '--disallowedTools', $(if ($script:CcReadDir) { 'Bash,Edit,Write,MultiEdit,NotebookEdit,Glob,Grep,LS,WebFetch,WebSearch,Task,TodoWrite' } else { 'Bash,Edit,Write,MultiEdit,NotebookEdit,Read,Glob,Grep,LS,WebFetch,WebSearch,Task,TodoWrite' }))
+    if ($script:CcReadDir) { $ccArgs += @('--add-dir', $script:CcReadDir, '--allowedTools', 'Read') }   # редактор фото: только чтение папки с фото
     if ($script:CcPartial) { $ccArgs += '--include-partial-messages' }
     $sb = [Text.StringBuilder]::new(); $final = ''; $errText = [Text.StringBuilder]::new(); $isErr = $false
     $input2 | & $script:CcCmd @ccArgs 2>&1 | ForEach-Object {
@@ -2047,6 +2048,250 @@ const BOARD = /*V3AI_LOGOS*/null;
 '@
 
 # ── Фото, голос, буфер обмена ──────────────────────────────────────────────────────────────────
+# ── V3AI Design: редактирование фото. ИИ смотрит на фото и пишет правки, страница применяет их к оригиналу ──
+# Размер фото в пикселях — из заголовка файла (PNG, JPEG, GIF, WEBP), с учётом поворота из EXIF.
+function Get-V3ImageSize([byte[]]$B) {
+  $n = $B.Length
+  if ($n -gt 24 -and $B[0] -eq 0x89 -and $B[1] -eq 0x50) { return @{ w = [long]$B[16] * 16777216 + [long]$B[17] * 65536 + [long]$B[18] * 256 + $B[19]; h = [long]$B[20] * 16777216 + [long]$B[21] * 65536 + [long]$B[22] * 256 + $B[23] } }
+  if ($n -gt 10 -and $B[0] -eq 0x47 -and $B[1] -eq 0x49) { return @{ w = [int]$B[6] + 256 * [int]$B[7]; h = [int]$B[8] + 256 * [int]$B[9] } }
+  if ($n -gt 30 -and $B[0] -eq 0x52 -and $B[8] -eq 0x57) {   # RIFF....WEBP
+    $tag = [Text.Encoding]::ASCII.GetString($B, 12, 4)
+    if ($tag -eq 'VP8 ') { return @{ w = ([int]$B[26] + 256 * [int]$B[27]) -band 0x3FFF; h = ([int]$B[28] + 256 * [int]$B[29]) -band 0x3FFF } }
+    if ($tag -eq 'VP8L') { return @{ w = 1 + ((([int]$B[22] -band 0x3F) * 256) + $B[21]); h = 1 + ((([int]$B[24] -band 0x0F) * 1024) + ([int]$B[23] * 4) + (([int]$B[22] -band 0xC0) / 64)) } }
+    if ($tag -eq 'VP8X') { return @{ w = 1 + [int]$B[24] + 256 * [int]$B[25] + 65536 * [int]$B[26]; h = 1 + [int]$B[27] + 256 * [int]$B[28] + 65536 * [int]$B[29] } }
+  }
+  if ($n -gt 4 -and $B[0] -eq 0xFF -and $B[1] -eq 0xD8) {
+    $i = 2; $rot = $false
+    while ($i + 9 -lt $n) {
+      if ($B[$i] -ne 0xFF) { $i++; continue }
+      $mk = $B[$i + 1]
+      if ($mk -eq 0xD8 -or $mk -eq 0x01 -or ($mk -ge 0xD0 -and $mk -le 0xD7) -or $mk -eq 0xFF) { $i += $(if ($mk -eq 0xFF) { 1 } else { 2 }); continue }
+      $len = [int]$B[$i + 2] * 256 + $B[$i + 3]
+      if ($mk -eq 0xE1 -and $len -gt 20 -and [Text.Encoding]::ASCII.GetString($B, $i + 4, 4) -eq 'Exif') {   # поворот из EXIF (5–8: стороны меняются местами)
+        $t = $i + 10; $le = $B[$t] -eq 0x49
+        $u16 = { param($o) if ($le) { [int]$B[$o] + 256 * [int]$B[$o + 1] } else { 256 * [int]$B[$o] + [int]$B[$o + 1] } }
+        $u32 = { param($o) if ($le) { [long]$B[$o] + 256 * [long]$B[$o + 1] + 65536 * [long]$B[$o + 2] + 16777216 * [long]$B[$o + 3] } else { 16777216 * [long]$B[$o] + 65536 * [long]$B[$o + 1] + 256 * [long]$B[$o + 2] + [long]$B[$o + 3] } }
+        try {
+          $ifd = $t + (& $u32 ($t + 4)); $cnt = & $u16 $ifd
+          for ($e = 0; $e -lt $cnt -and $e -lt 64; $e++) { $o = $ifd + 2 + 12 * $e; if ((& $u16 $o) -eq 0x0112) { $rot = (& $u16 ($o + 8)) -ge 5; break } }
+        } catch { }
+      }
+      if ($mk -ge 0xC0 -and $mk -le 0xCF -and $mk -ne 0xC4 -and $mk -ne 0xC8 -and $mk -ne 0xCC) {
+        $h = [int]$B[$i + 5] * 256 + $B[$i + 6]; $w = [int]$B[$i + 7] * 256 + $B[$i + 8]
+        if ($rot) { return @{ w = $h; h = $w } } else { return @{ w = $w; h = $h } }
+      }
+      $i += 2 + $len
+    }
+  }
+  return @{ w = 1000; h = 1000 }
+}
+# путь к фото в начале слов команды (путь может быть с пробелами и в кавычках) и остаток — просьба
+function Find-V3ImageArg([string[]]$Words) {
+  for ($k = $Words.Count; $k -ge 1; $k--) {
+    $cand = ($Words[0..($k - 1)] -join ' ').Trim('"', "'")
+    if ($cand -and [IO.Path]::GetExtension($cand).ToLower() -in @('.jpg', '.jpeg', '.png', '.gif', '.webp') -and (Test-Path -LiteralPath $cand -PathType Leaf)) {
+      return @{ Path = (Resolve-Path -LiteralPath $cand).Path; Rest = $(if ($k -lt $Words.Count) { ($Words[$k..($Words.Count - 1)] -join ' ') } else { '' }) }
+    }
+  }
+  return $null
+}
+function Invoke-V3PhotoEdit($Chat, [string]$Q, [string]$Path) {
+  if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { Write-V3Note "Фото не найдено: $Path" Yellow; return }
+  if ((Get-Item -LiteralPath $Path).Length -gt 5242880) { Write-V3Note 'Фото больше 5 МБ — уменьши его и попробуй снова.' Yellow; return }
+  if (-not (Request-V3Permission 'photo' "Файл: $Path")) { return }
+  $bytes = [IO.File]::ReadAllBytes($Path); $sz = Get-V3ImageSize $bytes
+  $type = @{ '.jpg' = 'image/jpeg'; '.jpeg' = 'image/jpeg'; '.png' = 'image/png'; '.gif' = 'image/gif'; '.webp' = 'image/webp' }[[IO.Path]::GetExtension($Path).ToLower()]
+  $prev = Get-V3Prop $Chat 'lastEdit' $null
+  if ($prev -and [string](Get-V3Prop $prev 'path' '') -ne $Path) { $prev = $null }
+  $prompt = @(
+    "Ты — V3AI Design, редактор фото. Пользователь прислал фото ($($sz.w)×$($sz.h) пикселей) и просит его отредактировать. Ты не рисуешь фото заново — ты составляешь список правок, а V3AI сам применит их к этому фото.",
+    'Что умеют правки: цвет и свет (adjust), размытие или пикселизация частей фото (areas — например, скрыть лицо или номер), цветной тон (tint), виньетка, рисунок поверх фото (overlay: надписи, рамки, стикеры, шапки, очки, усы, сердечки, стрелки, мемный текст), обрезка (crop), поворот и отражение.',
+    'Чего правки НЕ умеют: стереть или заменить объект, поменять фон, дорисовать то, чего нет на фото, изменить лицо или позу. Если просят такое — сделай лучшее приближение (например, закрой предмет стикером или размой фон вокруг) и честно скажи об этом в note.',
+    'Юмор приветствуется, в том числе мультяшный туалетный: какашка-смайлик 💩, пуки, лужи — смешно и без натурализма. Нельзя: кровь, жестокость, взрослые темы и насмешки или унижение конкретных людей по имени, а также издевательские подписи к людям на фото (это может обидеть настоящего человека). Если в просьбе есть такое — сделай смешную добрую версию и ОБЯЗАТЕЛЬНО коротко и честно скажи в note, что изменил и почему. Никогда не меняй просьбу молча.',
+    'Ответь ТОЛЬКО JSON: {"adjust":{"brightness":1,"contrast":1,"saturate":1,"hue":0,"warmth":0,"grayscale":0,"sepia":0,"invert":0,"blur":0},"areas":[{"x":0,"y":0,"w":0.2,"h":0.2,"blur":12}],"tint":{"color":"#ff8800","alpha":0.3,"mode":"soft"},"vignette":0,"overlay":"<svg ...>…</svg>","crop":{"x":0,"y":0,"w":1,"h":1},"rotate":0,"flip":"","note":"одна-две фразы по-русски: что сделано; если что-то сделать нельзя или пришлось изменить — честно скажи здесь"}',
+    'Пиши только нужные поля. adjust: brightness/contrast 0.2–3 (1 — без изменений), saturate 0–4, hue −180…180 (градусы), warmth −1…1 (теплее/холоднее), grayscale/sepia/invert 0–1, blur 0–30 (всё фото). areas: x, y, w, h — доли от 0 до 1 от ширины и высоты фото, и blur (2–40) или pixelate (4–80, размер квадратиков). tint.mode: soft, overlay, multiply, screen или color. vignette 0–1. crop — доли 0–1. rotate — 90, 180 или 270 по часовой. flip — "h" (зеркально) или "v".',
+    "overlay — ОДНО SVG <svg xmlns=`"http://www.w3.org/2000/svg`" viewBox=`"0 0 $($sz.w) $($sz.h)`"> с прозрачным фоном, в координатах этого фото (до ~4000 символов). Располагай рисунок точно по тому, что видишь на фото: шапку — на голове, очки — на глазах, подпись — где есть свободное место. Текст — крупный, системными шрифтами (Arial, `"Arial Black`", Georgia, Impact), с обводкой (stroke) для читаемости. Запрещено: script, foreignObject, image, ссылки, анимация.",
+    $(if ($prev) { "Это доработка. Прошлые правки этого фото (JSON): $($prev.json)`nВерни ПОЛНЫЙ новый JSON: прошлые правки плюс новая просьба (если новая просьба им противоречит — побеждает новая)." } else { '' }),
+    "Просьба: $Q"
+  ) -join "`n"
+  $sys = 'Ты — V3AI Design, редактор фото. Отвечай только JSON.'
+  if ($script:Backend -eq 'claude-code') {
+    # Claude Code смотрит на фото сам: ему разрешено только чтение папки с этим фото
+    Write-Host '  ◌ ✒ смотрю на фото…' -ForegroundColor DarkGray
+    $script:CcReadDir = Split-Path -Parent $Path
+    try { $text = Invoke-V3ClaudeCode $sys ("Сначала открой и посмотри фото инструментом Read: $Path`n`n" + $prompt) $null } finally { $script:CcReadDir = $null }
+  } else {
+    $msgs = New-V3List
+    $msgs.Add([ordered]@{ role = 'user'; content = @([ordered]@{ type = 'image'; source = [ordered]@{ type = 'base64'; media_type = $type; data = [Convert]::ToBase64String($bytes) } }, [ordered]@{ type = 'text'; text = $prompt }) })
+    $text = (Invoke-V3Turn -Messages $msgs -System $sys -Quiet -Waiting '✒ смотрю на фото…').Text
+  }
+  $m = [regex]::Match([string]$text, '\{[\s\S]*\}')
+  $obj = $null; if ($m.Success) { try { $obj = $m.Value | ConvertFrom-Json } catch { } }
+  if (-not $obj) { Write-V3Note 'Правки не получились — попробуй сказать по-другому или выбери модель посильнее (/model).' Yellow; return }
+  $note = [string](Get-V3Prop $obj 'note' 'Готово! Вот отредактированное фото ✒')
+  $title = $(if ($Q.Length -gt 40) { $Q.Substring(0, 40) } else { $Q })
+  $name = 'V3AI-photo-' + (Get-V3SafeName $title)
+  $data = '{"title":' + (ConvertTo-V3Json $title) + ',"note":' + (ConvertTo-V3Json $note) + ',"file":' + (ConvertTo-V3Json $name) + ',"src":"data:' + $type + ';base64,' + [Convert]::ToBase64String($bytes) + '","edit":' + $m.Value + '}'
+  $html = $script:PhotoTemplate.Replace('/*V3AI_PHOTO*/null', $data.Replace('</', '<\/'))
+  $page = Save-V3File $script:Paths.Design ($name + '.html') $html
+  $lines = @($note, "Фото: $Path")
+  $lines += $(if ($page) { "Страница: $page" } else { 'Страница не сохранена (EngineSecure).' })
+  $lines += 'На странице: 👀 До / После и 💾 Скачать JPG или PNG. Доработка: «а теперь добавь рамку».'
+  Write-V3Box "✒ $title" $lines Magenta
+  if ($page) { Open-V3File $page }
+  $Chat['lastEdit'] = [ordered]@{ path = $Path; json = $m.Value; q = $Q }
+  $Chat.messages.Add([ordered]@{ role = 'user'; content = $Q })
+  $Chat.messages.Add([ordered]@{ role = 'assistant'; content = "(V3AI Design отредактировал фото $([IO.Path]::GetFileName($Path)) по просьбе «$Q».) $note" })
+}
+
+# Страница отредактированного фото: правки применяются к оригиналу прямо в браузере.
+$script:PhotoTemplate = @'
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V3AI Design — фото</title>
+<style>
+:root { --bg: #0f1115; --panel: #171a21; --line: #2a2f3a; --fg: #f2f4f8; --muted: #8a92a0; --acc: #e8a15b; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.logo { font: 800 18px/1 ui-monospace, Consolas, monospace; color: var(--acc); }
+h1 { margin: 0; font-size: 18px; }
+p { margin: 0; color: var(--muted); }
+.pic { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: repeating-conic-gradient(#222 0 25%, #2c2c2c 0 50%) 0 0 / 24px 24px; display: flex; justify-content: center; }
+.pic img { display: block; max-width: 100%; max-height: 75vh; }
+.tag { position: absolute; top: 10px; left: 10px; padding: 3px 10px; border-radius: 8px; background: #000b; color: #fff; font-weight: 800; font-size: 13px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+button { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: inherit; font-weight: 700; cursor: pointer; }
+button:hover, button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><span class="logo">◆ V3AI Design</span><h1 id="t"></h1></header>
+  <p id="n"></p>
+  <div class="pic"><img id="im" alt="Отредактированное фото"><span class="tag" id="tag" hidden>До</span></div>
+  <div class="row"><button type="button" id="cmp" aria-pressed="false">👀 До / После</button><button type="button" id="jpg">💾 Скачать JPG</button><button type="button" id="png">💾 Скачать PNG</button></div>
+  <p>Доработать: напиши в V3AI Terminal, например «а теперь добавь рамку».</p>
+</main>
+<script>
+const DATA = /*V3AI_PHOTO*/null;
+(() => {
+  "use strict";
+  const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+  const svgUrl = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  function cleanOverlay(src, W, H) {
+    const m = String(src).match(/<svg[\s\S]*<\/svg>/i); if (!m) return "";
+    const doc = new DOMParser().parseFromString(m[0], "image/svg+xml"), root = doc.documentElement;
+    if (!root || root.nodeName.toLowerCase() !== "svg" || doc.getElementsByTagName("parsererror").length) return "";
+    const BAD = ["script", "foreignobject", "iframe", "a", "audio", "video", "animate", "set", "animatetransform", "animatemotion", "image"];
+    Array.from(root.getElementsByTagName("*")).forEach((n) => {
+      if (BAD.includes(n.nodeName.toLowerCase())) { n.remove(); return; }
+      Array.from(n.attributes).forEach((a) => { const k = a.name.toLowerCase(), v = a.value; if (k.startsWith("on") || /javascript:|data:text|@import/i.test(v) || ((k === "href" || k === "xlink:href") && !v.startsWith("#")) || /url\(\s*['"]?(?!#)/i.test(v)) n.removeAttribute(a.name); });
+    });
+    root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    if (!root.getAttribute("viewBox")) root.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    root.setAttribute("width", W); root.setAttribute("height", H); root.setAttribute("preserveAspectRatio", "none");
+    return new XMLSerializer().serializeToString(root);
+  }
+    const num = (v, d, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  const frac = (r) => { if (!r || typeof r !== "object") return null; const x = num(r.x, 0, 0, 1), y = num(r.y, 0, 0, 1); const w = num(r.w, 1 - x, 0.01, 1 - x), h = num(r.h, 1 - y, 0.01, 1 - y); return { x, y, w, h }; };
+  const isColor = (c) => typeof c === "string" && /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]{3,20})$/i.test(c.trim());
+  // colour work per pixel, so it looks the same in every browser
+  function colorPass(g, W, H, A) {
+    const br = num(A.brightness, 1, 0.2, 3), ct = num(A.contrast, 1, 0.2, 3), sa = num(A.saturate, 1, 0, 4), hue = num(A.hue, 0, -180, 180);
+    const gr = num(A.grayscale, 0, 0, 1), se = num(A.sepia, 0, 0, 1), inv = num(A.invert, 0, 0, 1), tw = num(A.warmth, 0, -1, 1);
+    if (br === 1 && ct === 1 && sa === 1 && !hue && !gr && !se && !inv && !tw) return;
+    const d = g.getImageData(0, 0, W, H), p = d.data;
+    const a = (hue * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
+    const hm = [0.213 + cs * 0.787 - sn * 0.213, 0.715 - cs * 0.715 - sn * 0.715, 0.072 - cs * 0.072 + sn * 0.928,
+      0.213 - cs * 0.213 + sn * 0.143, 0.715 + cs * 0.285 + sn * 0.14, 0.072 - cs * 0.072 - sn * 0.283,
+      0.213 - cs * 0.213 - sn * 0.787, 0.715 - cs * 0.715 + sn * 0.715, 0.072 + cs * 0.928 + sn * 0.072];
+    for (let i = 0; i < p.length; i += 4) {
+      let r = p[i] * br, gg = p[i + 1] * br, b = p[i + 2] * br;
+      r = (r - 128) * ct + 128; gg = (gg - 128) * ct + 128; b = (b - 128) * ct + 128;
+      if (hue) { const r2 = hm[0] * r + hm[1] * gg + hm[2] * b, g2 = hm[3] * r + hm[4] * gg + hm[5] * b, b2 = hm[6] * r + hm[7] * gg + hm[8] * b; r = r2; gg = g2; b = b2; }
+      let l = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+      if (sa !== 1) { r = l + (r - l) * sa; gg = l + (gg - l) * sa; b = l + (b - l) * sa; }
+      if (gr) { l = 0.2126 * r + 0.7152 * gg + 0.0722 * b; r += (l - r) * gr; gg += (l - gg) * gr; b += (l - b) * gr; }
+      if (se) { const sr = 0.393 * r + 0.769 * gg + 0.189 * b, sg = 0.349 * r + 0.686 * gg + 0.168 * b, sb = 0.272 * r + 0.534 * gg + 0.131 * b; r += (sr - r) * se; gg += (sg - gg) * se; b += (sb - b) * se; }
+      if (tw) { r += 28 * tw; b -= 28 * tw; }
+      if (inv) { r += (255 - 2 * r) * inv; gg += (255 - 2 * gg) * inv; b += (255 - 2 * b) * inv; }
+      p[i] = r; p[i + 1] = gg; p[i + 2] = b; // Uint8ClampedArray clamps
+    }
+    g.putImageData(d, 0, 0);
+  }
+  function blurArea(g, src, W, H, R, px) {
+    const x = Math.round(R.x * W), y = Math.round(R.y * H), w = Math.max(1, Math.round(R.w * W)), h = Math.max(1, Math.round(R.h * H));
+    if ("filter" in g) {
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.filter = `blur(${px}px)`; g.drawImage(src, 0, 0); g.restore();
+    } else pixelArea(g, W, H, R, Math.max(6, px * 2));
+  }
+  function pixelArea(g, W, H, R, size) {
+    const x = Math.round(R.x * W), y = Math.round(R.y * H), w = Math.max(1, Math.round(R.w * W)), h = Math.max(1, Math.round(R.h * H));
+    const sw = Math.max(1, Math.round(w / size)), sh = Math.max(1, Math.round(h / size));
+    const t = document.createElement("canvas"); t.width = sw; t.height = sh; t.getContext("2d").drawImage(g.canvas, x, y, w, h, 0, 0, sw, sh);
+    g.save(); g.imageSmoothingEnabled = false; g.drawImage(t, 0, 0, sw, sh, x, y, w, h); g.restore();
+  }
+  // applies the edit list to a picture; returns a JPEG data URL
+  async function applyEdit(src, E) {
+    const im = await loadImg(src), W = im.naturalWidth, H = im.naturalHeight, k = Math.max(W, H) / 1000;
+    let cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    let g = cv.getContext("2d");
+    const A = E.adjust && typeof E.adjust === "object" ? E.adjust : {};
+    const bl = num(A.blur, 0, 0, 30);
+    if (bl && "filter" in g) { g.filter = `blur(${bl * k}px)`; g.drawImage(im, 0, 0); g.filter = "none"; } else g.drawImage(im, 0, 0);
+    colorPass(g, W, H, A);
+    const shot = document.createElement("canvas"); shot.width = W; shot.height = H; shot.getContext("2d").drawImage(cv, 0, 0);
+    (Array.isArray(E.areas) ? E.areas.slice(0, 8) : []).forEach((a) => {
+      const R = frac(a); if (!R) return;
+      if (a.pixelate) pixelArea(g, W, H, R, num(a.pixelate, 16, 4, 80) * k);
+      else blurArea(g, shot, W, H, R, num(a.blur, 12, 2, 40) * k);
+    });
+    if (E.tint && isColor(E.tint.color)) {
+      const md = { overlay: "overlay", multiply: "multiply", screen: "screen", color: "color", soft: "soft-light" }[E.tint.mode] || "soft-light";
+      g.save(); g.globalCompositeOperation = md; g.globalAlpha = num(E.tint.alpha, 0.35, 0, 1); g.fillStyle = E.tint.color; g.fillRect(0, 0, W, H); g.restore();
+    }
+    const vg = num(E.vignette, 0, 0, 1);
+    if (vg) { const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) / 2); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(0,0,0,${0.85 * vg})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+    const ov = E.overlay ? cleanOverlay(String(E.overlay), W, H) : "";
+    if (ov) { try { const o = await loadImg(svgUrl(ov)); g.drawImage(o, 0, 0, W, H); } catch (e) { /* a broken drawing is skipped */ } }
+    const C = frac(E.crop);
+    if (C && (C.w < 0.995 || C.h < 0.995)) {
+      const n = document.createElement("canvas"); n.width = Math.max(8, Math.round(C.w * W)); n.height = Math.max(8, Math.round(C.h * H));
+      n.getContext("2d").drawImage(cv, Math.round(C.x * W), Math.round(C.y * H), n.width, n.height, 0, 0, n.width, n.height); cv = n;
+    }
+    const rot = ((Math.round(num(E.rotate, 0, -360, 360) / 90) * 90) % 360 + 360) % 360, fl = String(E.flip || "");
+    if (rot || /h|v/.test(fl)) {
+      const n = document.createElement("canvas"), sw = rot % 180 ? cv.height : cv.width, sh = rot % 180 ? cv.width : cv.height;
+      n.width = sw; n.height = sh; const t = n.getContext("2d");
+      t.translate(sw / 2, sh / 2); t.rotate((rot * Math.PI) / 180); t.scale(/h/.test(fl) ? -1 : 1, /v/.test(fl) ? -1 : 1); t.drawImage(cv, -cv.width / 2, -cv.height / 2); cv = n;
+    }
+    return cv.toDataURL("image/jpeg", 0.92);
+  }
+
+  const $ = (s) => document.querySelector(s), im = $("#im");
+  $("#t").textContent = DATA.title || "Фото"; $("#n").textContent = DATA.note || "";
+  let out = DATA.src;
+  applyEdit(DATA.src, DATA.edit || {}).then((u) => { out = u; im.src = u; }).catch(() => { im.src = DATA.src; $("#n").textContent = "Не получилось применить правки — показан оригинал."; });
+  $("#cmp").addEventListener("click", (e) => { const b = e.currentTarget, before = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(before)); im.src = before ? DATA.src : out; $("#tag").hidden = !before; });
+  const save = async (type, ext) => {
+    const i = await loadImg(out), c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0);
+    c.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (DATA.file || "V3AI-photo") + "." + ext; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, type, 0.92);
+  };
+  $("#jpg").addEventListener("click", () => save("image/jpeg", "jpg"));
+  $("#png").addEventListener("click", () => save("image/png", "png"));
+  im.addEventListener("click", () => window.open(out, "_blank"));
+})();
+</script>
+</body>
+</html>
+'@
+
 function Get-V3Photo([string[]]$Words) {
   for ($k = $Words.Count; $k -ge 1; $k--) {
     $cand = ($Words[0..($k - 1)] -join ' ').Trim('"', "'")
@@ -2272,6 +2517,7 @@ function Show-V3Help {
     @('/watt <описание>', 'WattAI: сделать игру (без описания — режим WattAI)'),
     @('/gif <описание>', 'анимированный GIF'),
     @('/design <описание>', 'V3AI Design: 3 варианта логотипа (то же: /logo)'),
+    @('/edit <фото> <что>', 'V3AI Design: отредактировать фото (то же: /design <фото> <что>)'),
     @('/photo <файл> [вопрос]', 'спросить ИИ о фото'),
     @('/again', 'ещё вариант последнего запроса'),
     @('/say', 'озвучить последний ответ (/say stop — замолчать)   /copy — скопировать его'),
@@ -2452,7 +2698,16 @@ while ($true) {
         if ($rest.Count) { $forced = 'chat'; $line = $rest -join ' ' } else { Write-V3Note 'Обычный чат: просто пиши вопрос.' }
       }
       'image' { if ($rest.Count) { $forced = 'art'; $line = $rest -join ' ' } else { Switch-V3Mode 'art' } }
-      'design' { if ($rest.Count) { $forced = 'design'; $line = $rest -join ' ' } else { Switch-V3Mode 'design' } }
+      'design' {
+        $ia = $(if ($rest.Count) { Find-V3ImageArg $rest } else { $null })
+        if ($ia) { $forced = 'photoedit'; $script:EditPath = $ia.Path; $line = $(if ($ia.Rest) { $ia.Rest } else { 'Сделай фото красивее: свет, цвет и контраст' }) }
+        elseif ($rest.Count) { $forced = 'design'; $line = $rest -join ' ' } else { Switch-V3Mode 'design' }
+      }
+      'edit' {
+        $ia = $(if ($rest.Count) { Find-V3ImageArg $rest } else { $null })
+        if ($ia) { $forced = 'photoedit'; $script:EditPath = $ia.Path; $line = $(if ($ia.Rest) { $ia.Rest } else { 'Сделай фото красивее: свет, цвет и контраст' }) }
+        else { Write-V3Note 'Пример: /edit C:\Фото\кот.jpg сделай винтаж и подпиши «Лето 2026»' }
+      }
       'logo' { if ($rest.Count) { $forced = 'design'; $line = $rest -join ' ' } else { Switch-V3Mode 'design' } }
       'gif' { if ($rest.Count) { $forced = 'gif'; $line = $rest -join ' ' } else { Write-V3Note 'Пример: /gif кот машет лапой' } }
       'photo' {
@@ -2520,18 +2775,24 @@ while ($true) {
   $script:Cfg.asked = [int]$script:Cfg.asked + 1; Save-V3Config
 
   $cm = $(if ($forced) { $forced } else { $chat.mode })
+  if (-not $forced -and $cm -eq 'design' -and -not $chat.agent) {
+    $ia = Find-V3ImageArg @($line -split '\s+' | Where-Object { $_ })
+    $le = Get-V3Prop $chat 'lastEdit' $null
+    if ($ia) { $cm = 'photoedit'; $script:EditPath = $ia.Path; $line = $(if ($ia.Rest) { $ia.Rest } else { 'Сделай фото красивее: свет, цвет и контраст' }) }
+    elseif ($le -and $line -notmatch '(?i)логотип|(^|\s)лого(\s|$)|logo|эмблем') { $cm = 'photoedit'; $script:EditPath = [string]$le.path }
+  }
   if ($cm -eq 'video' -and $line -match '^(2d|2д)\s+(.+)$') { $cm = 'video2d'; $line = $Matches[2] }
   if ($cm -eq 'photo' -and $script:Backend -eq 'claude-code') { Write-V3Note '📷 Фото пока работает только с ключом API (/key).' Yellow; Write-Host ''; continue }
   if ($script:Backend -eq 'offline') {
     Write-Host ''
-    if ($cm -in @('art', 'design', 'game', 'game-new', 'gif', 'photo', 'video', 'video2d', 'agents')) { Write-V3Note 'Для этого нужен ИИ: установи Claude Code (claude.ai/code) и войди — ключ не нужен. Или /key.' Yellow } else { Write-V3Line (Get-V3Offline $line) }
+    if ($cm -in @('art', 'design', 'photoedit', 'game', 'game-new', 'gif', 'photo', 'video', 'video2d', 'agents')) { Write-V3Note 'Для этого нужен ИИ: установи Claude Code (claude.ai/code) и войди — ключ не нужен. Или /key.' Yellow } else { Write-V3Line (Get-V3Offline $line) }
     Write-Host ''
     continue
   }
   Write-Host ''
-  $kind = $(if ($cm -eq 'photo') { 'photo' } elseif (($chat.agent -and -not $forced) -or $cm -notin @('art', 'design', 'game', 'game-new', 'gif', 'video', 'video2d', 'agents')) { 'chat' } else { $cm })
+  $kind = $(if ($cm -eq 'photo') { 'photo' } elseif (($chat.agent -and -not $forced) -or $cm -notin @('art', 'design', 'photoedit', 'game', 'game-new', 'gif', 'video', 'video2d', 'agents')) { 'chat' } else { $cm })
   # тариф V3AI: хватает ли сообщений, картинок, видео
-  $gk = @{ photo = 'photo'; art = 'pic'; gif = 'pic'; design = 'pic'; game = 'game'; 'game-new' = 'game'; video = 'video'; video2d = 'video' }[$kind]
+  $gk = @{ photo = 'photo'; art = 'pic'; gif = 'pic'; design = 'pic'; photoedit = 'pic'; game = 'game'; 'game-new' = 'game'; video = 'video'; video2d = 'video' }[$kind]
   $why = Get-V3PlanBlock 'msg'
   if (-not $why -and $gk) { $why = Get-V3PlanBlock $gk }
   if ($why) { Write-V3Note ('💳 ' + $why) Yellow; Write-V3Note "Тарифы: $script:StoreUrl   ·   включить купленный: /activate <код>"; Write-Host ''; continue }
@@ -2543,6 +2804,7 @@ while ($true) {
       'art'      { Invoke-V3Art $chat $line }
       'gif'      { Invoke-V3Gif $chat $line }
       'design'   { Invoke-V3Logo $chat $line }
+      'photoedit' { Invoke-V3PhotoEdit $chat $line $script:EditPath }
       'game'     { Invoke-V3Game $chat $line }
       'game-new' { Invoke-V3Game $chat $line -Fresh }
       'video'    { Invoke-V3Video $chat $line $true }

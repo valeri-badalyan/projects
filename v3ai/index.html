@@ -154,6 +154,13 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 .vi-files button:first-child { border-top: 0; } .vi-files button small { margin-left: auto; color: var(--muted); font-size: 11px; } .vi-files .crumb { background: rgba(0,0,0,.25); font-weight: 800; }
 .vi-readme { max-height: 220px; overflow: auto; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.22); font-size: 13px; }
 .vi-commits { margin: 0; padding-left: 18px; font-size: 12.5px; } .vi-commits a { color: var(--fg); } .vi-commits small { color: var(--muted); }
+.vi-edit { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.vi-edit .pic { position: relative; border-radius: 12px; overflow: hidden; background: #0004; display: flex; justify-content: center; }
+.vi-edit .pic img { display: block; max-width: 100%; max-height: 60vh; cursor: zoom-in; }
+.vi-edit .tag { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 6px; background: #000a; color: #fff; font-size: 12px; font-weight: 800; }
+.vi-edit .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.vi-edit .row button { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.vi-edit .row button[aria-pressed="true"] { border-color: #e8a15b; color: #e8a15b; }
 .vi-logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 6px; }
 .vi-logo { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); }
 .vi-logo .pic { aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; overflow: hidden; }
@@ -284,7 +291,7 @@ body.studio .vi-note { color: var(--muted); }
       { id: "help", ico: "✨", n: "Помощник", hi: "Спрашивай что угодно — объясню, посоветую, придумаю.", p: "Режим «Помощник»: отвечай понятно и по делу, давай практичные советы.", s: ["Чем заняться вечером?", "Почему небо голубое?", "Составь мне план на день"] },
       { id: "art", ico: "🎨", n: "Художник", hi: "Опиши картинку — и я её нарисую! Можно скачать картинкой.", p: "Режим «Художник»: рисуешь картинки по описанию.", s: ["Кот-космонавт на Луне", "Закат над морем и парусник", "Милый дракон охраняет замок"] },
       { id: "gif", ico: "🎞", n: "GIF", hi: "Опиши сцену — и я сделаю анимированный GIF! Его можно скачать и отправить друзьям.", p: "Режим «GIF»: делаешь анимированные GIF по описанию.", s: ["Кот машет лапой", "Ракета летит к звёздам", "Рыбка плавает в аквариуме"] },
-      { id: "design", ico: "✒️", n: "Design", hi: "Я V3AI Design — рисую логотипы! Опиши компанию, игру, канал или команду — и получишь 3 варианта. Скачивай в PNG (прозрачный фон) и SVG.", p: "Режим «Design»: делаешь логотипы.", s: ["Логотип для кофейни «Луна»", "Лого игрового канала V3 Plays", "Эмблема футбольной команды «Молния»"] },
+      { id: "design", ico: "✒️", n: "Design", hi: "Я V3AI Design — рисую логотипы и редактирую фото! Опиши компанию, игру или канал — получишь 3 варианта логотипа (PNG и SVG). Или прикрепи фото 📷 и скажи, что изменить: цвета, фильтры, обрезка, надписи, стикеры, размыть лицо или номер.", p: "Режим «Design»: делаешь логотипы и редактируешь фото.", s: ["Логотип для кофейни «Луна»", "Лого игрового канала V3 Plays", "📷 Отредактировать фото"] },
       { id: "agents", ico: "🩺", n: "Dr. Agents", hi: "Я Dr. Agents — создаю ИИ-агентов! Опиши, какой помощник тебе нужен, и я соберу агента с именем, характером и навыками: память, список дел, калькулятор, время, случайности.", p: "Режим «Dr. Agents»: создаёшь ИИ-агентов.", s: ["Агент-репетитор английского, который проверяет слова", "Агент-повар: подбирает рецепты из того, что есть дома", "Агент-планировщик: ведёт мой список дел и напоминает"] },
       { id: "game", ico: "🕹", n: "WattAI", hi: "Я WattAI — создатель игр! Опиши игру, и я её сделаю: играй прямо здесь, на весь экран, проси доработки и скачивай.", p: "Режим «WattAI»: создаёшь браузерные игры по описанию.", s: ["Космический шутер с метеоритами", "Раннер: кот прыгает через кактусы", "Игра «Лови фрукты» с бонусами"] },
       { id: "video3d", ico: "🧊", n: "3D-видео", hi: "Опиши сюжет — и я сниму 3D-мультфильм: объёмные герои, свет и тени, полёт камеры, субтитры и музыка. Его можно скачать.", p: "Режим «3D-видео»: снимаешь 3D-мультфильмы по описанию.", s: ["Робот танцует на Луне", "Кот плывёт на лодке к острову", "Динозавр собирает подарки под ёлкой"] },
@@ -523,8 +530,8 @@ body.studio .vi-note { color: var(--muted); }
     function save() {
       chats = chats.slice(0, 30);
       chats.forEach((c) => { c.msgs = c.msgs.slice(-40); });
-      let pics = 0, games = 0; // keep only the 15 newest drawings and the 8 newest games in storage
-      chats.forEach((c) => { for (let i = c.msgs.length - 1; i >= 0; i--) { const m = c.msgs[i]; if ((m.svg || m.scenes || m.logos) && ++pics > 15) { delete m.svg; delete m.anim; delete m.scenes; if (m.logos) { delete m.logos; m.logosGone = 1; } else m.gone = 1; } if (m.game && ++games > 8) { delete m.game; m.gameGone = 1; } } });
+      let pics = 0, games = 0, edits = 0; // keep only the 15 newest drawings, the 8 newest games and the 3 newest edited photos in storage
+      chats.forEach((c) => { for (let i = c.msgs.length - 1; i >= 0; i--) { const m = c.msgs[i]; if ((m.svg || m.scenes || m.logos) && ++pics > 15) { delete m.svg; delete m.anim; delete m.scenes; if (m.logos) { delete m.logos; m.logosGone = 1; } else m.gone = 1; } if (m.game && ++games > 8) { delete m.game; m.gameGone = 1; } if (m.edit && ++edits > 3) { delete m.edit; m.editGone = 1; } } });
       store.set("v3aiChats", chats); store.set("v3aiCur", cur); store.set("v3aiMode", mode); store.set("v3aiAsked", asked);
     }
 
@@ -576,6 +583,7 @@ body.studio .vi-note { color: var(--muted); }
         el.appendChild(document.createTextNode(m.t));
       } else {
         if (m.logos || m.logosGone) { logoCard(el, m); log.appendChild(el); return el; }
+        if (m.edit || m.editGone) { editCard(el, m); log.appendChild(el); return el; }
         if (m.repoCard) { repoCard(el, m); log.appendChild(el); return el; }
         if (m.agentCard) { agentCard(el, m); log.appendChild(el); return el; }
         if (m.game || m.gameGone) { gameCard(el, m); log.appendChild(el); return el; }
@@ -611,7 +619,7 @@ body.studio .vi-note { color: var(--muted); }
       const sg = $("#viSugg");
       sg.innerHTML = "";
       if (A && c.msgs.length <= 1) (A.starters || []).forEach((s) => { const b = document.createElement("button"); b.type = "button"; b.textContent = s; b.addEventListener("click", () => send(s)); sg.appendChild(b); });
-      else if (!c || !c.msgs.length) M.s.forEach((s) => { const b = document.createElement("button"); b.type = "button"; b.textContent = s; b.addEventListener("click", () => send(s)); sg.appendChild(b); });
+      else if (!c || !c.msgs.length) M.s.forEach((s) => { const b = document.createElement("button"); b.type = "button"; b.textContent = s; b.addEventListener("click", () => { if (s.startsWith("📷")) { input.value = "Сделай винтаж и подпиши «Лето 2026»"; fitInput(); $("#viPic").click(); } else send(s); }); sg.appendChild(b); });
       $("#viCount").textContent = asked;
       $("#viPath").textContent = "v3ai/" + (A ? "agent/" + A.name : M.id) + (c && c.title ? "  ·  " + c.title : "");
       $("#viHints").innerHTML = "<span><b>Enter</b> отправить │ <b>Shift+Enter</b> перенос │ <b>🧠</b> модель │ <b>🛡</b> защита</span><span></span>";
@@ -706,6 +714,11 @@ body.studio .vi-note { color: var(--muted); }
         if (!ok || rest.length < 6) { done(await samplePromise); return; }
         repoQ = true; setStatus("думает…", true);
       }
+      // V3AI Design edits photos: a photo sent in Design mode (or with «отредактируй…»), and follow-ups to the last edited photo
+      const lastEd = (() => { for (let i = c.msgs.length - 2; i >= 0; i--) { const m = c.msgs[i]; if (m.r === "a") return m.edit ? m : null; } return null; })();
+      const editAsk = forceArt === "design" || (!forceArt && (M.id === "design" || wantsPhotoEdit(q)));
+      if (!repoQ && img && img.url && editAsk) { if (gate(c, "pic")) return; await editPhoto(c, q, { src: img.url, orig: img.url }); return; }
+      if (!repoQ && !img && !forceArt && lastEd && (editAsk || /^(а\s+)?(теперь\s+)?(добавь|убери|сделай|поменяй|измени|верни|ещё|еще|доработай)/i.test(q)) && !/логотип|(^|\s)лого(\s|$)|logo|эмблем/i.test(q)) { if (gate(c, "pic")) return; await editPhoto(c, q, { src: lastEd.edit.src, orig: lastEd.edit.orig, prev: lastEd.q }); return; }
       if (repoQ) { /* the question that came with the link goes straight to the chat below */ }
       else if (!img && (forceArt === "agent" || (!forceArt && M.id === "agents"))) { await makeAgent(c, q); return; }
       if (!repoQ && !img && (forceArt === "game" || forceArt === "game-new" || (!forceArt && wantsGame(q, M)))) { if (gate(c, "game")) return; await makeGame(c, q, forceArt === "game-new"); return; }
@@ -727,7 +740,7 @@ body.studio .vi-note { color: var(--muted); }
       const sample = aiOff ? null : await samplePromise;
       if (sample) {
         ctl = new AbortController();
-        const hist = c.msgs.slice(-16).map((m) => ({ role: m.r === "u" ? "user" : "assistant", content: (m.logos || m.logosGone ? `(V3AI Design нарисовал логотипы по запросу «${m.q}».) ` : "") + (m.repoCard ? `(Подключён GitHub-репозиторий ${m.repoCard.owner}/${m.repoCard.repo}.) ` : "") + (m.game || m.gameGone ? `(WattAI сделал игру по запросу «${m.q}».) ` : "") + (m.svg || m.gone || m.scenes ? `(${m.scenes ? (m.scenes[0] && m.scenes[0].three ? "Снял 3D-видео" : "Снял видео") : m.gif ? "Сделал GIF-анимацию" : "Нарисовал картинку"} по запросу «${m.q}».) ` : "") + (m.t || "…") }));
+        const hist = c.msgs.slice(-16).map((m) => ({ role: m.r === "u" ? "user" : "assistant", content: (m.edit || m.editGone ? `(V3AI Design отредактировал фото по просьбе «${m.q}».) ` : "") + (m.logos || m.logosGone ? `(V3AI Design нарисовал логотипы по запросу «${m.q}».) ` : "") + (m.repoCard ? `(Подключён GitHub-репозиторий ${m.repoCard.owner}/${m.repoCard.repo}.) ` : "") + (m.game || m.gameGone ? `(WattAI сделал игру по запросу «${m.q}».) ` : "") + (m.svg || m.gone || m.scenes ? `(${m.scenes ? (m.scenes[0] && m.scenes[0].three ? "Снял 3D-видео" : "Снял видео") : m.gif ? "Сделал GIF-анимацию" : "Нарисовал картинку"} по запросу «${m.q}».) ` : "") + (m.t || "…") }));
         while (hist.length && hist[0].role !== "user") hist.shift();
         hist[0] = { role: "user", content: rules(M) + (c.repo ? repoRules(c) : "") + "\n\n---\n" + hist[0].content };
         if (img) hist[hist.length - 1].content += "\n(Пользователь прикрепил фото — оно передано вместе с этим сообщением.)";
@@ -797,7 +810,7 @@ body.studio .vi-note { color: var(--muted); }
       const t = q.toLowerCase().replace(/ё/g, "е");
       return /(^|[^a-z])gif|гиф|анимаци|анимирован|анимируй|оживи/.test(t);
     }
-    function cleanSvg(src) {
+    function cleanSvg(src, fit) {
       const m = String(src).match(/<svg[\s\S]*<\/svg>/i);
       if (!m) return "";
       let doc;
@@ -816,9 +829,10 @@ body.studio .vi-note { color: var(--muted); }
       Array.from(root.attributes).forEach((a) => { if (a.name.toLowerCase().startsWith("on")) root.removeAttribute(a.name); });
       root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
       if (!root.getAttribute("viewBox")) root.setAttribute("viewBox", `0 0 ${parseFloat(root.getAttribute("width")) || 512} ${parseFloat(root.getAttribute("height")) || 512}`);
-      root.setAttribute("width", "1024"); root.setAttribute("height", "1024");
+      root.setAttribute("width", fit ? fit.w : "1024"); root.setAttribute("height", fit ? fit.h : "1024");
+      if (fit) root.setAttribute("preserveAspectRatio", "none"); // a drawing over a photo lies exactly on it
       const out = new XMLSerializer().serializeToString(root);
-      return root.getElementsByTagName("*").length >= 3 ? out : "";
+      return root.getElementsByTagName("*").length >= (fit ? 1 : 3) ? out : "";
     }
     const svgUrl = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     function toCanvas(svg) {
@@ -2107,6 +2121,170 @@ requestAnimationFrame(loop)}requestAnimationFrame(loop);
         const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); btn.textContent = "✓ Скачивается";
       } catch (e) { btn.textContent = e && e.code === "declined" ? "Отменено" : "Не вышло"; }
     }
+
+    /* ---- V3AI Design: редактирование фото. ИИ смотрит на фото и пишет список правок, V3AI применяет их к самому фото ---- */
+    function wantsPhotoEdit(q) {
+      const t = q.toLowerCase().replace(/ё/g, "е");
+      return /(отредактир|редактир|измени|обработа|улучши|исправь|обрежь|обрезать|поверни|отрази|размой|размыть|замажь|запикс|наложи|добавь\s+(на\s+)?(фото|картинк|изображен)|подпиши|надпись|доработай\s+фото|черно-?бел|ч\/б|сепи|винтаж|ярче|темнее|светлее|контрастн|насыщенн|негатив|теплее|холоднее)/.test(t);
+    }
+    const num = (v, d, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+    const frac = (r) => { if (!r || typeof r !== "object") return null; const x = num(r.x, 0, 0, 1), y = num(r.y, 0, 0, 1); const w = num(r.w, 1 - x, 0.01, 1 - x), h = num(r.h, 1 - y, 0.01, 1 - y); return { x, y, w, h }; };
+    const isColor = (c) => typeof c === "string" && /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]{3,20})$/i.test(c.trim());
+    // colour work per pixel, so it looks the same in every browser
+    function colorPass(g, W, H, A) {
+      const br = num(A.brightness, 1, 0.2, 3), ct = num(A.contrast, 1, 0.2, 3), sa = num(A.saturate, 1, 0, 4), hue = num(A.hue, 0, -180, 180);
+      const gr = num(A.grayscale, 0, 0, 1), se = num(A.sepia, 0, 0, 1), inv = num(A.invert, 0, 0, 1), tw = num(A.warmth, 0, -1, 1);
+      if (br === 1 && ct === 1 && sa === 1 && !hue && !gr && !se && !inv && !tw) return;
+      const d = g.getImageData(0, 0, W, H), p = d.data;
+      const a = (hue * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a);
+      const hm = [0.213 + cs * 0.787 - sn * 0.213, 0.715 - cs * 0.715 - sn * 0.715, 0.072 - cs * 0.072 + sn * 0.928,
+        0.213 - cs * 0.213 + sn * 0.143, 0.715 + cs * 0.285 + sn * 0.14, 0.072 - cs * 0.072 - sn * 0.283,
+        0.213 - cs * 0.213 - sn * 0.787, 0.715 - cs * 0.715 + sn * 0.715, 0.072 + cs * 0.928 + sn * 0.072];
+      for (let i = 0; i < p.length; i += 4) {
+        let r = p[i] * br, gg = p[i + 1] * br, b = p[i + 2] * br;
+        r = (r - 128) * ct + 128; gg = (gg - 128) * ct + 128; b = (b - 128) * ct + 128;
+        if (hue) { const r2 = hm[0] * r + hm[1] * gg + hm[2] * b, g2 = hm[3] * r + hm[4] * gg + hm[5] * b, b2 = hm[6] * r + hm[7] * gg + hm[8] * b; r = r2; gg = g2; b = b2; }
+        let l = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+        if (sa !== 1) { r = l + (r - l) * sa; gg = l + (gg - l) * sa; b = l + (b - l) * sa; }
+        if (gr) { l = 0.2126 * r + 0.7152 * gg + 0.0722 * b; r += (l - r) * gr; gg += (l - gg) * gr; b += (l - b) * gr; }
+        if (se) { const sr = 0.393 * r + 0.769 * gg + 0.189 * b, sg = 0.349 * r + 0.686 * gg + 0.168 * b, sb = 0.272 * r + 0.534 * gg + 0.131 * b; r += (sr - r) * se; gg += (sg - gg) * se; b += (sb - b) * se; }
+        if (tw) { r += 28 * tw; b -= 28 * tw; }
+        if (inv) { r += (255 - 2 * r) * inv; gg += (255 - 2 * gg) * inv; b += (255 - 2 * b) * inv; }
+        p[i] = r; p[i + 1] = gg; p[i + 2] = b; // Uint8ClampedArray clamps
+      }
+      g.putImageData(d, 0, 0);
+    }
+    function blurArea(g, src, W, H, R, px) {
+      const x = Math.round(R.x * W), y = Math.round(R.y * H), w = Math.max(1, Math.round(R.w * W)), h = Math.max(1, Math.round(R.h * H));
+      if ("filter" in g) {
+        g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.filter = `blur(${px}px)`; g.drawImage(src, 0, 0); g.restore();
+      } else pixelArea(g, W, H, R, Math.max(6, px * 2));
+    }
+    function pixelArea(g, W, H, R, size) {
+      const x = Math.round(R.x * W), y = Math.round(R.y * H), w = Math.max(1, Math.round(R.w * W)), h = Math.max(1, Math.round(R.h * H));
+      const sw = Math.max(1, Math.round(w / size)), sh = Math.max(1, Math.round(h / size));
+      const t = document.createElement("canvas"); t.width = sw; t.height = sh; t.getContext("2d").drawImage(g.canvas, x, y, w, h, 0, 0, sw, sh);
+      g.save(); g.imageSmoothingEnabled = false; g.drawImage(t, 0, 0, sw, sh, x, y, w, h); g.restore();
+    }
+    // applies the edit list to a picture; returns a JPEG data URL
+    async function applyEdit(src, E) {
+      const im = await loadImg(src), W = im.naturalWidth, H = im.naturalHeight, k = Math.max(W, H) / 1000;
+      let cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      let g = cv.getContext("2d");
+      const A = E.adjust && typeof E.adjust === "object" ? E.adjust : {};
+      const bl = num(A.blur, 0, 0, 30);
+      if (bl && "filter" in g) { g.filter = `blur(${bl * k}px)`; g.drawImage(im, 0, 0); g.filter = "none"; } else g.drawImage(im, 0, 0);
+      colorPass(g, W, H, A);
+      const shot = document.createElement("canvas"); shot.width = W; shot.height = H; shot.getContext("2d").drawImage(cv, 0, 0);
+      (Array.isArray(E.areas) ? E.areas.slice(0, 8) : []).forEach((a) => {
+        const R = frac(a); if (!R) return;
+        if (a.pixelate) pixelArea(g, W, H, R, num(a.pixelate, 16, 4, 80) * k);
+        else blurArea(g, shot, W, H, R, num(a.blur, 12, 2, 40) * k);
+      });
+      if (E.tint && isColor(E.tint.color)) {
+        const md = { overlay: "overlay", multiply: "multiply", screen: "screen", color: "color", soft: "soft-light" }[E.tint.mode] || "soft-light";
+        g.save(); g.globalCompositeOperation = md; g.globalAlpha = num(E.tint.alpha, 0.35, 0, 1); g.fillStyle = E.tint.color; g.fillRect(0, 0, W, H); g.restore();
+      }
+      const vg = num(E.vignette, 0, 0, 1);
+      if (vg) { const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) / 2); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(0,0,0,${0.85 * vg})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+      const ov = E.overlay ? cleanSvg(String(E.overlay), { w: W, h: H }) : "";
+      if (ov) { try { const o = await loadImg(svgUrl(ov)); g.drawImage(o, 0, 0, W, H); } catch (e) { /* a broken drawing is skipped */ } }
+      const C = frac(E.crop);
+      if (C && (C.w < 0.995 || C.h < 0.995)) {
+        const n = document.createElement("canvas"); n.width = Math.max(8, Math.round(C.w * W)); n.height = Math.max(8, Math.round(C.h * H));
+        n.getContext("2d").drawImage(cv, Math.round(C.x * W), Math.round(C.y * H), n.width, n.height, 0, 0, n.width, n.height); cv = n;
+      }
+      const rot = ((Math.round(num(E.rotate, 0, -360, 360) / 90) * 90) % 360 + 360) % 360, fl = String(E.flip || "");
+      if (rot || /h|v/.test(fl)) {
+        const n = document.createElement("canvas"), sw = rot % 180 ? cv.height : cv.width, sh = rot % 180 ? cv.width : cv.height;
+        n.width = sw; n.height = sh; const t = n.getContext("2d");
+        t.translate(sw / 2, sh / 2); t.rotate((rot * Math.PI) / 180); t.scale(/h/.test(fl) ? -1 : 1, /v/.test(fl) ? -1 : 1); t.drawImage(cv, -cv.width / 2, -cv.height / 2); cv = n;
+      }
+      return cv.toDataURL("image/jpeg", 0.88);
+    }
+    // without the AI: a few edits from simple words
+    function offlineEdit(q) {
+      const t = q.toLowerCase().replace(/ё/g, "е"), E = { adjust: {} }, done = [];
+      if (/черно-?бел|ч\/б|серым/.test(t)) { E.adjust.grayscale = 1; done.push("чёрно-белое"); }
+      if (/сепи|винтаж|ретро|старин/.test(t)) { E.adjust.sepia = 0.8; E.vignette = 0.5; done.push("винтаж"); }
+      if (/ярче|светлее/.test(t)) { E.adjust.brightness = 1.25; done.push("ярче"); }
+      if (/темнее/.test(t)) { E.adjust.brightness = 0.8; done.push("темнее"); }
+      if (/контраст/.test(t)) { E.adjust.contrast = 1.3; done.push("контрастнее"); }
+      if (/насыщен|сочн/.test(t)) { E.adjust.saturate = 1.5; done.push("сочнее"); }
+      if (/теплее/.test(t)) { E.adjust.warmth = 0.6; done.push("теплее"); }
+      if (/холоднее/.test(t)) { E.adjust.warmth = -0.6; done.push("холоднее"); }
+      if (/негатив|инверт/.test(t)) { E.adjust.invert = 1; done.push("негатив"); }
+      if (/размой|размыть/.test(t)) { E.adjust.blur = 6; done.push("размытие"); }
+      if (/поверни|поворот/.test(t)) { E.rotate = /лев|против/.test(t) ? 270 : /180|вверх ногами/.test(t) ? 180 : 90; done.push("поворот"); }
+      if (/отрази|зеркал/.test(t)) { E.flip = /вертикал/.test(t) ? "v" : "h"; done.push("отражение"); }
+      if (/квадрат/.test(t)) { E.square = 1; done.push("квадрат"); }
+      return { E, done };
+    }
+    async function editPhoto(c, q, base) {
+      setStatus("редактирует фото…", true);
+      const el = document.createElement("div"); el.className = "vi-m a"; el.innerHTML = '<div class="vi-body"><span class="vi-dots"></span> ✒️ V3AI Design смотрит на фото…</div>';
+      log.appendChild(el); log.scrollTop = log.scrollHeight;
+      const sample = aiOff ? null : await samplePromise;
+      let E = null, errCode = "", stopped = false, size = { w: 0, h: 0 };
+      try { const im = await loadImg(base.src); size = { w: im.naturalWidth, h: im.naturalHeight }; } catch (e) {}
+      if (sample && imgOK !== false) {
+        ctl = new AbortController();
+        const prompt = [
+          `Ты — V3AI Design, редактор фото. Пользователь прислал фото (${size.w}×${size.h} пикселей) и просит его отредактировать. Ты не рисуешь фото заново — ты составляешь список правок, а V3AI сам применит их к этому фото.`,
+          "Что умеют правки: цвет и свет (adjust), размытие или пикселизация частей фото (areas — например, скрыть лицо или номер), цветной тон (tint), виньетка, рисунок поверх фото (overlay: надписи, рамки, стикеры, шапки, очки, усы, сердечки, стрелки, мемный текст), обрезка (crop), поворот и отражение.",
+          "Чего правки НЕ умеют: стереть или заменить объект, поменять фон, дорисовать то, чего нет на фото, изменить лицо или позу. Если просят такое — сделай лучшее приближение (например, закрой предмет стикером или размой фон вокруг) и честно скажи об этом в note.",
+          "Юмор приветствуется, в том числе мультяшный туалетный: какашка-смайлик 💩, пуки, лужи — смешно и без натурализма. Нельзя: кровь, жестокость, взрослые темы и насмешки или унижение конкретных людей по имени, а также издевательские подписи к людям на фото (это может обидеть настоящего человека). Если в просьбе есть такое — сделай смешную добрую версию и ОБЯЗАТЕЛЬНО коротко и честно скажи в note, что изменил и почему. Никогда не меняй просьбу молча.",
+          'Ответь ТОЛЬКО JSON: {"adjust":{"brightness":1,"contrast":1,"saturate":1,"hue":0,"warmth":0,"grayscale":0,"sepia":0,"invert":0,"blur":0},"areas":[{"x":0,"y":0,"w":0.2,"h":0.2,"blur":12}],"tint":{"color":"#ff8800","alpha":0.3,"mode":"soft"},"vignette":0,"overlay":"<svg ...>…</svg>","crop":{"x":0,"y":0,"w":1,"h":1},"rotate":0,"flip":"","note":"одна-две фразы по-русски: что сделано; если что-то сделать нельзя или пришлось изменить — честно скажи здесь"}',
+          "Пиши только нужные поля. adjust: brightness/contrast 0.2–3 (1 — без изменений), saturate 0–4, hue −180…180 (градусы), warmth −1…1 (теплее/холоднее), grayscale/sepia/invert 0–1, blur 0–30 (всё фото). areas: x, y, w, h — доли от 0 до 1 от ширины и высоты фото, и blur (2–40) или pixelate (4–80, размер квадратиков). tint.mode: soft, overlay, multiply, screen или color. vignette 0–1. crop — доли 0–1. rotate — 90, 180 или 270 по часовой. flip — \"h\" (зеркально) или \"v\".",
+          `overlay — ОДНО SVG <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.w} ${size.h}"> с прозрачным фоном, в координатах этого фото (до ~4000 символов). Располагай рисунок точно по тому, что видишь на фото: шапку — на голове, очки — на глазах, подпись — где есть свободное место. Текст — крупный, системными шрифтами (Arial, \"Arial Black\", Georgia, Impact), с обводкой (stroke) для читаемости. Запрещено: script, foreignObject, image, ссылки, анимация.`,
+          base.prev ? `Это уже отредактированная версия фото (прошлая правка: «${base.prev}»). Новая правка применяется поверх неё.` : "",
+          "Просьба: " + q,
+        ].filter(Boolean).join("\n");
+        try {
+          const blob = await (await fetch(base.src)).blob();
+          const res = await sample.json(prompt, { modelTier: artTier(), cache: false, signal: ctl.signal, images: [blob] });
+          if (res && typeof res === "object") E = res; else errCode = "no_edit";
+        } catch (e) { const code = (e && e.code) || "error"; if (OFF.includes(code)) aiOff = true; if (code === "cancelled") stopped = true; errCode = code; }
+        ctl = null;
+      }
+      let off = false, note = "";
+      if (!E && !stopped) {
+        const o = offlineEdit(q); off = true; E = o.E;
+        if (E.square) { const s = Math.min(size.w, size.h); E.crop = { x: (size.w - s) / 2 / size.w, y: (size.h - s) / 2 / size.h, w: s / size.w, h: s / size.h }; }
+        note = o.done.length ? `📴 Без ИИ сделал простые правки: ${o.done.join(", ")}. ${whyOff(errCode, sample)}` : `📴 Без ИИ я понимаю только простые правки: «сделай чёрно-белым», «ярче», «винтаж», «поверни», «отрази», «квадрат». ${whyOff(errCode, sample)}`;
+        if (!o.done.length) E = null;
+      }
+      el.remove();
+      let am;
+      if (E) {
+        try {
+          const out = await applyEdit(base.src, E);
+          am = { r: "a", t: note || String(E.note || "Готово! Вот отредактированное фото ✒️").slice(0, 400), q, edit: { src: out, orig: base.orig } };
+          if (!off) am.by = "V3AI Design · " + mdl().n;
+          if (off) am.off = 1;
+        } catch (e) { am = { r: "a", t: "Не получилось применить правки к фото 😕 Попробуй сказать по-другому." }; }
+      } else am = { r: "a", t: stopped ? "Редактирование остановлено." : note };
+      bubble(am); c.msgs.push(am); save();
+      done(sample);
+    }
+    function editCard(el, m) {
+      el.classList.add("wide");
+      if (m.t) { const b = document.createElement("div"); b.className = "vi-body"; b.innerHTML = md(m.t); el.appendChild(b); }
+      if (!m.edit) { const b = document.createElement("div"); b.className = "vi-body"; b.textContent = "✒️ Старые фото не хранятся — пришли фото ещё раз."; el.appendChild(b); }
+      else {
+        const box = document.createElement("div"); box.className = "vi-edit";
+        box.innerHTML = '<div class="pic"><img alt="Отредактированное фото"><span class="tag" hidden>До</span></div><div class="row"><button type="button" data-a="cmp" aria-pressed="false">👀 До / После</button><button type="button" data-a="save">💾 Скачать</button><button type="button" data-a="edit">✏️ Доработать</button></div>';
+        const im = box.querySelector("img"), tag = box.querySelector(".tag"); im.src = m.edit.src;
+        box.querySelector('[data-a="cmp"]').addEventListener("click", (e) => { const b = e.currentTarget, before = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(before)); im.src = before ? m.edit.orig : m.edit.src; tag.hidden = !before; });
+        box.querySelector('[data-a="save"]').addEventListener("click", async (e) => { const b = e.currentTarget; try { saveBlob(await (await fetch(m.edit.src)).blob(), "V3AI-photo-" + (m.q || "edit").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 30) + ".jpg", b); } catch (err) { b.textContent = "Не вышло"; } });
+        box.querySelector('[data-a="edit"]').addEventListener("click", () => { input.value = "Доработай фото: "; fitInput(); input.focus(); });
+        im.addEventListener("click", () => zoom(im.src));
+        el.appendChild(box);
+      }
+      const bar = document.createElement("div"); bar.className = "vi-tools";
+      if (m.by) { const by = document.createElement("span"); by.className = "vi-by"; by.textContent = m.by; bar.appendChild(by); }
+      el.appendChild(bar);
+    }
     function logoCard(el, m) {
       el.classList.add("wide");
       if (m.t) { const b = document.createElement("div"); b.className = "vi-body"; b.innerHTML = md(m.t); el.appendChild(b); }
@@ -2392,9 +2570,9 @@ requestAnimationFrame(loop)}requestAnimationFrame(loop);
       if (!f) return;
       try {
         const big = await shrink(f, 1280, 0.8), small = await shrink(f, 200, 0.6);
-        pending = { blob: big.blob, thumb: small.url };
+        pending = { blob: big.blob, thumb: small.url, url: big.url };
         const p = $("#viImgP"); p.hidden = false;
-        p.innerHTML = `<img alt="Фото"><span>Фото прикреплено — спроси о нём</span><button type="button" aria-label="Убрать фото">✕</button>`;
+        p.innerHTML = `<img alt="Фото"><span>${mode === "design" ? "Фото прикреплено — напиши, что изменить" : "Фото прикреплено — спроси о нём или попроси отредактировать"}</span><button type="button" aria-label="Убрать фото">✕</button>`;
         p.querySelector("img").src = small.url; p.querySelector("button").addEventListener("click", clearImg);
         input.focus();
       } catch (err) { setStatus("не удалось открыть фото", false); }
