@@ -1213,6 +1213,16 @@ const pre = (e) => { const a = e.target.closest && e.target.closest('[data-u^="v
 $("#view").addEventListener("pointerover", pre); $("#view").addEventListener("focusin", pre);
 $("#view").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("[data-u]")) go(e.target.dataset.u); });
 
+// Links from other V3 pages: claude.ai/artifact/…#chamail opens that section in a new tab of the browser.
+const HASH = { chamail: "v3://chamail", "chamail-compose": "v3://chamail/compose", account: "v3://account", championa: "v3://championa", champorg: "v3://champorg", chamsport: "v3://chamsport", news: "v3://news", apps: "v3://apps" };
+function fromHash() {
+  const h = (location.hash || "").slice(1).toLowerCase(), u = HASH[h]; if (!u) return false;
+  const t = tabs.find((x) => !x.p && x.h[x.i] === u);
+  if (t) { act = t.id; keepTabs(); } else { const n = { id: seq++, h: [u], i: 0, p: false }; tabs.push(n); act = n.id; keepTabs(); }
+  return true;
+}
+fromHash();
+window.addEventListener("hashchange", () => { if (fromHash()) { paint(); render(); } });
 paint(); render();
 }
 </script>
