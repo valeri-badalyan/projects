@@ -2,8 +2,9 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>V3 Phone — симулятор телефона</title>
+<meta name="claude:search" content="Симулятор смартфона V3 Phone в браузере: экран блокировки с код-паролем, кнопки питания и громкости, батарея и зарядка, пункт управления. Звонки с тоновым набором, сообщения с ответами ботов, камера с фильтрами, фото, музыка, часы, заметки, погода, калькулятор, фонарик и игра Змейка. Тёмный корпус телефона с яркими обоями и иконками приложений, как игрушечная копия современного смартфона.">
 <meta name="theme-color" content="#0b0c1c">
 <style>
 /* Layout: a phone body centred on the page; inside it a screen with a status bar, a stack of app views and a home bar */
@@ -249,6 +250,14 @@ input[type=range] { width: 100%; accent-color: var(--cyan); }
 .cc button.tile.on { background: var(--cyan); color: #12132a; }
 .cc .wide { grid-column: span 4; background: #ffffff26; border-radius: 18px; padding: 12px 14px; font-size: 13px; }
 
+.dlg { position: absolute; inset: 0; z-index: 62; background: #0008; display: grid; place-items: center; padding: 24px; }
+.dlg form { width: 100%; max-width: 280px; background: #2a2c55; border-radius: 18px; padding: 18px 16px 12px; display: flex; flex-direction: column; gap: 10px; text-align: center; box-shadow: 0 10px 30px #0009; }
+.dlg b { font-size: 16px; }
+.dlg input { border-radius: 10px; border: 1px solid var(--line); background: #12132a; padding: 9px 12px; font-size: 16px; outline: none; }
+.dlg input:focus { border-color: var(--cyan); }
+.dlg .err { color: var(--coral); font-size: 13px; min-height: 0; }
+.dlg .r { display: flex; gap: 8px; } .dlg .r button { flex: 1; padding: 10px; border-radius: 10px; background: #ffffff1a; font-weight: 700; }
+.dlg .r button[type=submit] { background: var(--cyan); color: #0b0c1c; }
 .off-msg { position: absolute; inset: 0; z-index: 61; display: grid; place-items: center; color: #555; font-size: 13px; pointer-events: none; }
 .help { position: fixed; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--muted); pointer-events: none; }
 @media (max-width: 520px) {
@@ -528,6 +537,24 @@ input[type=range] { width: 100%; accent-color: var(--cyan); }
   }
   function closeCC() { const c = $("#cc"); if (c) c.remove(); }
 
+  /* ---------- in-phone dialogs (the page may run where prompt/confirm are blocked) ---------- */
+  // ask({title, fields:[{label, type, max}], ok, check}) → Promise of the values array, or null when cancelled
+  function ask({ title, fields = [], ok = "OK", check }) {
+    return new Promise((res) => {
+      const d = el("div", "dlg"); const f = el("form");
+      f.append(el("b", "", esc(title)));
+      const ins = fields.map((fd) => { const i = el("input"); i.type = fd.type || "text"; i.placeholder = fd.label; i.setAttribute("aria-label", fd.label); if (fd.max) i.maxLength = fd.max; if (fd.mode) i.inputMode = fd.mode; f.append(i); return i; });
+      const err = el("div", "err"); f.append(err);
+      const r = el("div", "r"); const no = el("button", "", "Отмена"); no.type = "button"; const yes = el("button", "", esc(ok)); yes.type = "submit"; r.append(no, yes); f.append(r);
+      d.append(f); screen.insertBefore(d, $("#dim"));
+      const done = (v) => { d.remove(); res(v); };
+      no.onclick = () => done(null);
+      d.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); done(null); } });
+      f.onsubmit = (e) => { e.preventDefault(); const v = ins.map((i) => i.value.trim()); const m = check && check(v); if (m) { err.textContent = m; return; } done(v); };
+      setTimeout(() => (ins[0] || yes).focus(), 30);
+    });
+  }
+
   /* ---------- apps ---------- */
   const APPS = {
     phone:    { n: "Телефон",     i: "📞", c: "#2ecc71" },
@@ -603,9 +630,10 @@ input[type=range] { width: 100%; accent-color: var(--cyan); }
         if (t === "contacts") {
           const add = el("button", "btn", "+ Новый контакт"); add.type = "button";
           add.onclick = () => {
-            const n = prompt("Имя контакта:"); if (!n) return; const p = prompt("Номер телефона:"); if (!p) return;
+            ask({ title: "Новый контакт", ok: "Сохранить", fields: [{ label: "Имя", max: 30 }, { label: "Номер телефона", type: "tel", max: 20 }], check: ([n, p]) => (!n ? "Введите имя" : !/\d/.test(p) ? "Введите номер" : "") }).then((r) => {
+            if (!r) return; const [n, p] = r;
             const cols = ["#ff8ad1", "#5ce1e6", "#ffd84d", "#9be15d", "#c4a8ff", "#ffb547"];
-            S.contacts.push({ n: n.slice(0, 30), p: p.slice(0, 20), c: cols[S.contacts.length % cols.length] }); save(); render("contacts");
+            S.contacts.push({ n: n.slice(0, 30), p: p.slice(0, 20), c: cols[S.contacts.length % cols.length] }); save(); render("contacts"); });
           };
           body.append(add);
         }
@@ -663,7 +691,7 @@ input[type=range] { width: 100%; accent-color: var(--cyan); }
         const g = el("div", "callgrid");
         [["🔇", "звук выкл.", "mute"], ["⌗", "клавиши", "keys"], ["🔊", "динамик", "spk"], ["＋", "добавить", "add"], ["📹", "видео", "vid"], ["👤", "контакты", "ct"]].forEach(([ic, n, k]) => {
           const b = el("button", callState[k] ? "on" : "", `<b>${ic}</b>${n}`); b.type = "button";
-          b.onclick = () => { click(); if (k === "mute" || k === "spk") { callState[k] = !callState[k]; if (k === "mute" && callState.mute) try { speechSynthesis.cancel(); } catch (e) {} drawCtrl(); } else if (k === "keys") { const n = prompt("Тоновый набор:"); if (n) [...n].forEach((ch, i) => DTMF[ch] && tone(DTMF[ch], 0.12, "sine", 0.12, i * 0.18)); } else toast("📞", name, "Функция недоступна во время вызова"); };
+          b.onclick = () => { click(); if (k === "mute" || k === "spk") { callState[k] = !callState[k]; if (k === "mute" && callState.mute) try { speechSynthesis.cancel(); } catch (e) {} drawCtrl(); } else if (k === "keys") { ask({ title: "Тоновый набор", ok: "Набрать", fields: [{ label: "Цифры, * или #", type: "tel", max: 20 }] }).then((r) => { if (r) [...r[0]].forEach((ch, i) => DTMF[ch] && tone(DTMF[ch], 0.12, "sine", 0.12, i * 0.18)); }); } else toast("📞", name, "Функция недоступна во время вызова"); };
           g.append(b);
         });
         const end = el("button", "callbtn end", "📞"); end.type = "button"; end.style.margin = "26px auto 0"; end.onclick = () => endCall(callState.kind);
@@ -1087,16 +1115,15 @@ input[type=range] { width: 100%; accent-color: var(--cyan); }
       S.photos.slice(-4).forEach((p) => { const i = WALLS.length + S.photos.indexOf(p); const b = el("button"); b.type = "button"; b.setAttribute("aria-label", "Фото на обои"); b.style.cssText = `width:40px;height:66px;border-radius:8px;background:url(${p.src}) center/cover;border:2px solid ${S.wall === i ? "#fff" : "transparent"}`; b.onclick = () => { S.wall = i; applyWall(); save(); draw(); }; wl.querySelector(".ws").append(b); });
       const pn = el("button", "", `<span>🔒</span><div class="grow"><div>Код-пароль</div><div class="sub">${S.pin ? "Включён" : "Выключен"}</div></div><span class="sub">›</span>`); pn.type = "button";
       pn.onclick = () => {
-        if (S.pin) { if (confirm("Выключить код-пароль?")) { S.pin = ""; save(); draw(); } return; }
-        const p = prompt("Придумай код из 4 цифр:"); if (!p) return;
-        if (!/^\d{4}$/.test(p)) { alert("Нужно ровно 4 цифры"); return; }
-        S.pin = p; save(); draw(); toast("🔒", "Код-пароль", "Код установлен. Нажми кнопку питания, чтобы проверить", null, "#8e8e93");
+        if (S.pin) { ask({ title: "Выключить код-пароль?", ok: "Выключить" }).then((r) => { if (r) { S.pin = ""; save(); draw(); } }); return; }
+        ask({ title: "Придумай код из 4 цифр", ok: "Готово", fields: [{ label: "Код", type: "password", max: 4, mode: "numeric" }], check: ([p]) => (/^\d{4}$/.test(p) ? "" : "Нужно ровно 4 цифры") }).then((r) => {
+        if (!r) return; S.pin = r[0]; save(); draw(); toast("🔒", "Код-пароль", "Код установлен. Нажми кнопку питания, чтобы проверить", null, "#8e8e93"); });
       };
       const bt = el("div", "", `<span>🔋</span><div class="grow"><div>Аккумулятор</div><div class="sub">${Math.round(S.battery)}% ${charging ? "· заряжается" : ""} · зажми кнопку питания, чтобы ${charging ? "отключить" : "подключить"} зарядку</div></div>`);
       l3.append(wl, pn, bt);
       const l4 = el("div", "list");
       const rs = el("button", "", `<span>♻️</span><div class="grow"><div style="color:var(--coral)">Сбросить телефон</div><div class="sub">Удалить фото, заметки, переписку</div></div>`); rs.type = "button";
-      rs.onclick = () => { if (!confirm("Стереть все данные телефона?")) return; S = JSON.parse(JSON.stringify(DEF)); save(); applyWall(); goHome(); lock(); };
+      rs.onclick = () => ask({ title: "Стереть все данные телефона?", ok: "Стереть" }).then((r) => { if (!r) return; S = JSON.parse(JSON.stringify(DEF)); save(); applyWall(); goHome(); lock(); });
       l4.append(rs);
       body.append(l1, l2, l3, l4);
     };
@@ -1105,6 +1132,7 @@ input[type=range] { width: 100%; accent-color: var(--cyan); }
 
   /* ---------- keyboard ---------- */
   document.addEventListener("keydown", (e) => {
+    if ($(".dlg")) return;
     if (e.target.matches && e.target.matches("input, textarea")) { if (e.key === "Escape") e.target.blur(); return; }
     if (e.key === "Escape" || e.key === "Backspace") { if ($("#cc")) closeCC(); else if ($(".viewer")) $(".viewer").remove(); else if (callState) return; else if (stack.length) pop(); else if (unlocked) lock(); e.preventDefault(); }
     if (e.key === "Enter" && !unlocked && !off) unlock();
