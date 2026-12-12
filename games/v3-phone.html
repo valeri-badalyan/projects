@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>V3 Phone — симулятор телефона</title>
+<meta name="theme-color" content="#0b0c1c">
+<style>
+/* Layout: a phone body centred on the page; inside it a screen with a status bar, a stack of app views and a home bar */
+:root {
+  --bg: #0b0c1c;
+  --body: #1a1b33;
+  --edge: #3a3d70;
+  --fg: #f3f4ff;
+  --muted: #9ea2cc;
+  --amber: #ffb547;
+  --cyan: #5ce1e6;
+  --coral: #ff6b7a;
+  --lime: #9be15d;
+  --app-bg: #101125;
+  --card: #1c1e3d;
+  --line: #2f3263;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: radial-gradient(circle at 50% 20%, #23264d, var(--bg) 70%); color: var(--fg); font-family: var(--font); overflow: hidden; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+input, textarea { font: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.stage { height: 100%; display: grid; place-items: center; padding: 10px; }
+
+.phone {
+  position: relative;
+  height: min(96vh, 820px);
+  aspect-ratio: 9 / 19;
+  max-width: 96vw;
+  border-radius: 46px;
+  padding: 12px;
+  background: linear-gradient(145deg, #2c2f5c, #12132a 60%, #2a2c55);
+  box-shadow: 0 0 0 2px var(--edge), 0 30px 60px #0009, inset 0 0 0 2px #ffffff14;
+}
+.phone .side { position: absolute; width: 4px; border-radius: 2px; background: #3b3f75; }
+.phone .side.vol1 { left: -4px; top: 18%; height: 7%; }
+.phone .side.vol2 { left: -4px; top: 27%; height: 7%; }
+.phone .side.pwr { right: -4px; top: 22%; height: 11%; cursor: pointer; }
+.screen {
+  position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden;
+  background: #000; isolation: isolate;
+}
+.screen.off .view, .screen.off .status, .screen.off .homebar, .screen.off .toast { visibility: hidden; }
+.dim { position: absolute; inset: 0; background: #000; pointer-events: none; z-index: 60; opacity: 0; transition: opacity .2s; }
+.notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 30%; height: 24px; border-radius: 14px; background: #000; z-index: 55; display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; }
+.notch i { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #3a4a8a, #0a0d22); }
+
+.status { position: absolute; top: 0; left: 0; right: 0; height: 40px; z-index: 50; display: flex; justify-content: space-between; align-items: center; padding: 6px 26px 0; font-size: 13px; font-weight: 700; pointer-events: none; text-shadow: 0 1px 2px #0008; }
+.status .r { display: flex; gap: 6px; align-items: center; }
+.bars { display: flex; gap: 2px; align-items: flex-end; height: 11px; }
+.bars b { width: 3px; background: currentColor; border-radius: 1px; }
+.batt { width: 24px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; padding: 1px; position: relative; }
+.batt::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2px; height: 4px; background: currentColor; border-radius: 0 1px 1px 0; }
+.batt i { display: block; height: 100%; background: currentColor; border-radius: 1px; }
+.batt.low i { background: var(--coral); }
+.batt.chg i { background: var(--lime); }
+
+.homebar { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 38%; height: 22px; z-index: 50; display: grid; place-items: center; cursor: pointer; touch-action: none; }
+.homebar::before { content: ""; width: 100%; height: 5px; border-radius: 3px; background: #fffc; box-shadow: 0 0 4px #0006; }
+
+.view { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 44px 0 30px; background: var(--app-bg); z-index: 10; animation: open .22s ease-out; }
+@keyframes open { from { transform: scale(.88); opacity: 0; } to { transform: none; opacity: 1; } }
+.wall { background: var(--wall, linear-gradient(160deg, #2b1c6e, #0d5a8c 55%, #12132a)); background-size: cover; background-position: center; }
+
+/* lock */
+#lock { justify-content: space-between; align-items: center; z-index: 30; cursor: grab; touch-action: none; animation: none; }
+#lock .clock { margin-top: 40px; text-align: center; }
+#lock .time { font-size: clamp(54px, 18vmin, 86px); font-weight: 200; letter-spacing: -2px; line-height: 1; }
+#lock .date { font-size: 16px; opacity: .85; margin-top: 6px; text-transform: capitalize; }
+#lock .notes { width: 88%; display: flex; flex-direction: column; gap: 8px; margin-top: 18px; flex: 1; overflow: hidden; }
+#lock .hint { font-size: 13px; opacity: .8; margin-bottom: 18px; animation: bob 1.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-5px); } }
+.pin { position: absolute; inset: 0; z-index: 35; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; backdrop-filter: blur(14px); background: #0008; }
+.pin .dots { display: flex; gap: 14px; }
+.pin .dots i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; }
+.pin .dots i.on { background: #fff; }
+.pin.shake .dots { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 20px; }
+.keypad button { width: 64px; height: 64px; border-radius: 50%; background: #ffffff22; font-size: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.keypad button small { font-size: 9px; letter-spacing: 2px; opacity: .7; margin-top: 2px; }
+.keypad button:active { background: #ffffff55; }
+.keypad button.txt { background: none; font-size: 15px; }
+
+/* home */
+#home { z-index: 5; animation: none; padding-top: 50px; }
+.widget { margin: 6px 18px 16px; padding: 14px 16px; border-radius: 22px; background: #ffffff1f; backdrop-filter: blur(10px); display: flex; justify-content: space-between; align-items: center; }
+.widget .big { font-size: 34px; font-weight: 300; line-height: 1; }
+.widget .sm { font-size: 12px; opacity: .8; }
+.grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 16px 4px; padding: 0 12px; }
+.app { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; text-shadow: 0 1px 2px #000a; position: relative; }
+.icon { width: 56px; height: 56px; max-width: 15vmin; max-height: 15vmin; border-radius: 16px; display: grid; place-items: center; font-size: 28px; box-shadow: 0 4px 10px #0005; position: relative; }
+.app:active .icon { transform: scale(.9); filter: brightness(.8); }
+.badge { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; border-radius: 10px; background: #ff3b4e; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; padding: 0 5px; text-shadow: none; }
+.dock { margin: 0 12px 6px; padding: 12px 8px; border-radius: 28px; background: #ffffff26; backdrop-filter: blur(10px); display: grid; grid-template-columns: repeat(4, 1fr); }
+.dock .app span:last-child { display: none; }
+
+/* app chrome */
+.bar { display: flex; align-items: center; gap: 8px; padding: 4px 14px 10px; }
+.bar h1 { flex: 1; margin: 0; font-size: 22px; font-weight: 800; }
+.bar .back { color: var(--cyan); font-size: 15px; padding: 4px 2px; }
+.bar .act { color: var(--cyan); font-size: 15px; padding: 4px 2px; }
+.body { flex: 1; overflow-y: auto; padding: 0 14px 10px; -webkit-overflow-scrolling: touch; }
+.list { display: flex; flex-direction: column; background: var(--card); border-radius: 14px; overflow: hidden; margin-bottom: 14px; }
+.list > * { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: left; width: 100%; }
+.list > *:last-child { border-bottom: 0; }
+.list .sub { font-size: 12px; color: var(--muted); }
+.list .grow { flex: 1; min-width: 0; }
+.list .grow > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; flex: none; color: #12132a; }
+.tabs { display: flex; border-top: 1px solid var(--line); }
+.tabs button { flex: 1; padding: 8px 0 2px; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tabs button b { font-size: 20px; font-weight: 400; }
+.tabs button.on { color: var(--cyan); }
+.btn { padding: 10px 16px; border-radius: 12px; background: var(--cyan); color: #0b0c1c; font-weight: 800; }
+.btn.alt { background: var(--card); color: var(--fg); }
+.empty { text-align: center; color: var(--muted); padding: 30px 10px; font-size: 14px; }
+.toggle { width: 48px; height: 28px; border-radius: 14px; background: #3a3d6a; position: relative; flex: none; transition: background .2s; }
+.toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .2s; }
+.toggle.on { background: var(--lime); }
+.toggle.on::after { left: 23px; }
+input[type=range] { width: 100%; accent-color: var(--cyan); }
+
+/* dialer */
+.num { font-size: 32px; text-align: center; min-height: 48px; letter-spacing: 1px; font-family: var(--mono); padding: 0 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; direction: rtl; }
+.dial { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 6px; }
+.callbtn { width: 64px; height: 64px; border-radius: 50%; background: #2ecc71; font-size: 28px; display: grid; place-items: center; }
+.callbtn.end { background: #ff3b4e; }
+
+/* call */
+#call { z-index: 40; background: linear-gradient(180deg, #1d3b5e, #0c0d20); align-items: center; justify-content: space-between; padding-bottom: 50px; }
+#call .who { text-align: center; margin-top: 40px; }
+#call .who .av { width: 96px; height: 96px; font-size: 40px; margin: 0 auto 14px; }
+#call .who h2 { margin: 0; font-size: 28px; font-weight: 500; }
+#call .who p { margin: 6px 0 0; color: #ffffffb0; font-family: var(--mono); }
+.callgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 26px; }
+.callgrid button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; }
+.callgrid button b { width: 62px; height: 62px; border-radius: 50%; background: #ffffff26; display: grid; place-items: center; font-size: 24px; font-weight: 400; }
+.callgrid button.on b { background: #fff; color: #12132a; }
+.answer { display: flex; gap: 70px; }
+.answer button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; }
+.ring .av { animation: ring 1s infinite; }
+@keyframes ring { 0%,100% { box-shadow: 0 0 0 0 #5ce1e680; } 70% { box-shadow: 0 0 0 26px #5ce1e600; } }
+
+/* chat */
+.msgs { flex: 1; overflow-y: auto; padding: 6px 12px; display: flex; flex-direction: column; gap: 6px; }
+.msg { max-width: 78%; padding: 8px 12px; border-radius: 18px; font-size: 14px; line-height: 1.35; word-wrap: break-word; }
+.msg.in { background: #2b2e58; align-self: flex-start; border-bottom-left-radius: 5px; }
+.msg.out { background: #2f7cf6; align-self: flex-end; border-bottom-right-radius: 5px; }
+.msg.typing { color: var(--muted); font-style: italic; }
+.compose { display: flex; gap: 8px; padding: 8px 12px 4px; }
+.compose input { flex: 1; min-width: 0; border-radius: 20px; border: 1px solid var(--line); background: var(--card); padding: 9px 14px; outline: none; }
+.compose button { width: 38px; height: 38px; border-radius: 50%; background: #2f7cf6; font-size: 18px; flex: none; }
+
+/* calculator */
+.calc { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 14px 6px; background: #000; }
+.calc .out { text-align: right; font-size: clamp(40px, 14vmin, 64px); font-weight: 300; padding: 0 8px 10px; overflow: hidden; white-space: nowrap; }
+.calc .expr { text-align: right; color: var(--muted); padding: 0 8px; min-height: 22px; font-size: 16px; }
+.cgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.cgrid button { aspect-ratio: 1; border-radius: 50%; background: #333; font-size: 26px; }
+.cgrid button.op { background: #ff9f0a; }
+.cgrid button.op.sel { background: #fff; color: #ff9f0a; }
+.cgrid button.fn { background: #a5a5a5; color: #000; }
+.cgrid button.zero { grid-column: span 2; aspect-ratio: auto; border-radius: 40px; text-align: left; padding-left: 26px; }
+.cgrid button:active { filter: brightness(1.4); }
+
+/* camera */
+#camera { background: #000; }
+.vf { flex: 1; position: relative; overflow: hidden; display: grid; place-items: center; background: #111; }
+.vf video, .vf canvas.fake { width: 100%; height: 100%; object-fit: cover; }
+.vf .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.vf .flash.go { animation: flash .3s; }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.vf .filtername { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: #0008; padding: 3px 10px; border-radius: 10px; font-size: 12px; }
+.shutter { display: flex; align-items: center; justify-content: space-around; padding: 16px 10px 6px; }
+.shutter .snap { width: 70px; height: 70px; border-radius: 50%; border: 4px solid #fff; background: #fff; box-shadow: inset 0 0 0 3px #000; }
+.shutter .snap:active { transform: scale(.92); }
+.shutter .thumb { width: 44px; height: 44px; border-radius: 10px; background: #333 center/cover; border: 2px solid #fff; }
+.shutter .sw { width: 44px; height: 44px; border-radius: 50%; background: #ffffff26; font-size: 20px; }
+
+/* gallery */
+.pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.pics button { aspect-ratio: 1; background: #222 center/cover; }
+.viewer { position: absolute; inset: 0; z-index: 45; background: #000; display: flex; flex-direction: column; padding: 44px 0 30px; }
+.viewer img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+
+/* clock */
+.bigtime { font-size: clamp(44px, 15vmin, 68px); font-weight: 200; text-align: center; font-family: var(--mono); margin: 20px 0; }
+.row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.laps { margin-top: 16px; font-family: var(--mono); }
+
+/* notes */
+.note-edit { flex: 1; width: 100%; border: 0; background: transparent; outline: none; resize: none; font-size: 16px; line-height: 1.5; padding: 0 16px; }
+
+/* torch */
+#torch { align-items: center; justify-content: center; gap: 30px; transition: background .2s; }
+#torch.lit { background: radial-gradient(circle, #fffbe6, #ffe8a3 50%, #c9a13c); color: #3a2a00; }
+.torchbtn { width: 120px; height: 200px; border-radius: 40px; background: #2a2c50; display: flex; align-items: flex-end; padding: 10px; }
+.torchbtn i { display: block; width: 100%; height: 50%; border-radius: 30px; background: #fff; transition: transform .2s; transform: translateY(0); }
+#torch.lit .torchbtn { background: #3a2a0055; }
+#torch.lit .torchbtn i { transform: translateY(-100%); background: #fff8d6; }
+
+/* music */
+.disc { width: 62%; aspect-ratio: 1; margin: 16px auto; border-radius: 22px; display: grid; place-items: center; font-size: 70px; box-shadow: 0 20px 40px #0008; }
+.disc.spin span { animation: spin 3s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.track { text-align: center; } .track h2 { margin: 0; font-size: 20px; } .track p { margin: 4px 0 0; color: var(--muted); }
+.prog { height: 4px; background: var(--line); border-radius: 2px; margin: 16px 10px 4px; overflow: hidden; } .prog i { display: block; height: 100%; background: #fff; width: 0; }
+.ctrls { display: flex; justify-content: center; align-items: center; gap: 34px; font-size: 30px; margin-top: 12px; }
+.ctrls .pp { width: 66px; height: 66px; border-radius: 50%; background: #fff; color: #12132a; }
+
+/* weather */
+#weather { background: linear-gradient(180deg, #2a6fd6, #64a6f0 60%, #8ec4ff); }
+#weather.night { background: linear-gradient(180deg, #0b1038, #24306e); }
+.wnow { text-align: center; margin: 10px 0 20px; } .wnow .t { font-size: 80px; font-weight: 200; line-height: 1; } .wnow p { margin: 4px 0; }
+.wcard { background: #ffffff26; border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+.hours { display: flex; gap: 16px; overflow-x: auto; font-size: 13px; text-align: center; } .hours div { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.days > div { display: flex; justify-content: space-between; padding: 6px 2px; border-bottom: 1px solid #ffffff22; } .days > div:last-child { border: 0; }
+
+/* snake */
+.snakebox { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 12px; }
+.snakebox canvas { width: 100%; max-width: 320px; aspect-ratio: 1; background: #9bbc0f; border-radius: 8px; image-rendering: pixelated; touch-action: none; }
+.pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 48px); gap: 6px; }
+.pad button { background: var(--card); border-radius: 12px; font-size: 20px; }
+.pad .u { grid-column: 2; } .pad .l { grid-column: 1; grid-row: 2; } .pad .d { grid-column: 2; grid-row: 2; } .pad .r { grid-column: 3; grid-row: 2; }
+
+/* notifications */
+.toast { position: absolute; top: 44px; left: 10px; right: 10px; z-index: 58; background: #2a2c55ee; backdrop-filter: blur(12px); border-radius: 18px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; transform: translateY(-220%); visibility: hidden; transition: transform .35s cubic-bezier(.2,1.3,.5,1), visibility 0s .35s; cursor: pointer; box-shadow: 0 8px 20px #0007; }
+.toast.show { transform: none; visibility: visible; transition: transform .35s cubic-bezier(.2,1.3,.5,1); }
+.toast .ti { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-size: 18px; flex: none; }
+.toast b { display: block; font-size: 13px; } .toast span { font-size: 13px; opacity: .9; }
+.lockcard { background: #ffffff26; backdrop-filter: blur(10px); border-radius: 16px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; font-size: 13px; }
+.lockcard b { display: block; }
+
+/* control centre */
+.cc { position: absolute; inset: 0; z-index: 57; background: #0009; backdrop-filter: blur(16px); padding: 60px 18px; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 12px; animation: drop .25s; }
+@keyframes drop { from { transform: translateY(-30px); opacity: 0; } }
+.cc button.tile { aspect-ratio: 1; border-radius: 18px; background: #ffffff26; font-size: 24px; display: grid; place-items: center; }
+.cc button.tile.on { background: var(--cyan); color: #12132a; }
+.cc .wide { grid-column: span 4; background: #ffffff26; border-radius: 18px; padding: 12px 14px; font-size: 13px; }
+
+.off-msg { position: absolute; inset: 0; z-index: 61; display: grid; place-items: center; color: #555; font-size: 13px; pointer-events: none; }
+.help { position: fixed; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--muted); pointer-events: none; }
+@media (max-width: 520px) {
+  .stage { padding: 0; }
+  .phone { height: 100%; max-width: 100%; aspect-ratio: auto; width: 100%; border-radius: 0; padding: 0; box-shadow: none; background: #000; }
+  .phone .side { display: none; }
+  .screen { border-radius: 0; }
+  .notch { display: none; }
+  .help { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone">
+    <i class="side vol1" id="volUp" title="Громче"></i><i class="side vol2" id="volDn" title="Тише"></i>
+    <i class="side pwr" id="pwr" title="Кнопка питания"></i>
+    <div class="screen" id="screen">
+      <div class="notch"><i></i></div>
+      <div class="status" id="status">
+        <span id="sTime">9:41</span>
+        <span class="r"><span id="sNet">V3</span><span class="bars" id="sBars"><b style="height:4px"></b><b style="height:6px"></b><b style="height:8px"></b><b style="height:11px"></b></span><span id="sPct">100%</span><span class="batt" id="sBatt"><i></i></span></span>
+      </div>
+      <div class="toast" id="toast"><div class="ti" id="toastIcon"></div><div><b id="toastTitle"></b><span id="toastText"></span></div></div>
+
+      <!-- home -->
+      <section class="view wall" id="home">
+        <div class="widget"><div><div class="big" id="wTime">9:41</div><div class="sm" id="wDate"></div></div><div style="text-align:right"><div class="big" id="wTemp">+5°</div><div class="sm" id="wCond">Облачно</div></div></div>
+        <div class="grid" id="grid"></div>
+        <div class="dock" id="dock"></div>
+      </section>
+
+      <!-- lock -->
+      <section class="view wall" id="lock">
+        <div class="clock"><div class="time" id="lTime">9:41</div><div class="date" id="lDate"></div></div>
+        <div class="notes" id="lNotes"></div>
+        <div class="hint">↑ Смахни вверх, чтобы открыть</div>
+      </section>
+
+      <div class="pin" id="pin" hidden>
+        <div>Введите код-пароль</div>
+        <div class="dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+        <div class="keypad" id="pinPad"></div>
+      </div>
+
+      <div class="dim" id="dim"></div>
+      <div class="homebar" id="homebar" title="Домой (свайп вверх)"></div>
+    </div>
+  </div>
+</div>
+<div class="help">Кнопка справа — питание · свайп вверх по полоске — домой · свайп вниз от верха — пункт управления · Esc — назад</div>
+
+<script>
+"use strict";
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const screen = $("#screen");
+
+  /* ---------- storage ---------- */
+  const KEY = "v3phone";
+  const DEF = {
+    pin: "", wall: 0, bright: 100, sound: true, vibe: true, dark: true, airplane: false, wifi: true, bt: true,
+    notes: [{ id: 1, text: "Купить V3 Cola\nПозвонить маме", t: Date.now() }],
+    photos: [], recents: [], battery: 100,
+    contacts: [
+      { n: "Мама", p: "+7 900 111-22-33", c: "#ff8ad1" },
+      { n: "Валера", p: "+7 900 333-44-55", c: "#5ce1e6" },
+      { n: "Наклз", p: "+7 900 777-00-01", c: "#ff6b7a" },
+      { n: "Служба V3", p: "0303", c: "#ffb547" },
+      { n: "Пиццерия", p: "+7 495 123-45-67", c: "#9be15d" },
+    ],
+    chats: {
+      "Мама": [{ me: 0, t: "Ты поел?" }],
+      "Валера": [{ me: 0, t: "Го в Block Blast вечером?" }],
+      "Служба V3": [{ me: 0, t: "Добро пожаловать в V3 Phone! Ответим на любой вопрос 📱" }],
+    },
+    unread: { "Мама": 1, "Валера": 1, "Служба V3": 1 },
+    snakeBest: 0,
+  };
+  let S;
+  try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { S = Object.assign({}, DEF); }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage full: photos too big */ if (S.photos.length) { S.photos.shift(); save(); } } };
+
+  /* ---------- sound ---------- */
+  let ac = null, vol = 0.6;
+  const actx = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === "suspended") ac.resume(); return ac; };
+  function tone(freqs, dur = 0.12, type = "sine", gain = 0.15, when = 0) {
+    if (!S.sound) return; const a = actx(); if (!a) return;
+    const t0 = a.currentTime + when, g = a.createGain();
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain * vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    g.connect(a.destination);
+    [].concat(freqs).forEach((f) => { const o = a.createOscillator(); o.type = type; o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + dur + 0.02); });
+  }
+  const click = () => tone(1800, 0.03, "square", 0.04);
+  const DTMF = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477], 7: [852, 1209], 8: [852, 1336], 9: [852, 1477], "*": [941, 1209], 0: [941, 1336], "#": [941, 1477] };
+  const vibrate = (p) => { if (S.vibe && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+  const chime = () => { tone(880, 0.15, "sine", 0.2); tone(1318, 0.25, "sine", 0.2, 0.12); vibrate(60); };
+
+  /* ---------- wallpapers ---------- */
+  const WALLS = [
+    "linear-gradient(160deg, #2b1c6e, #0d5a8c 55%, #12132a)",
+    "linear-gradient(160deg, #ff6b7a, #ffb547 50%, #3a1c5e)",
+    "radial-gradient(circle at 30% 20%, #5ce1e6, #1a4f8a 45%, #0b0c1c)",
+    "linear-gradient(200deg, #9be15d, #1d6b4f 50%, #0b1a14)",
+    "conic-gradient(from 200deg at 50% 60%, #ff5ad1, #5ce1e6, #ffd84d, #ff5ad1)",
+    "linear-gradient(180deg, #000, #1a1b33)",
+  ];
+  const applyWall = () => { const w = S.photos[S.wall - WALLS.length]; screen.style.setProperty("--wall", S.wall < WALLS.length ? WALLS[S.wall] : (w ? `url(${w.src})` : WALLS[0])); };
+
+  /* ---------- time / status ---------- */
+  const fmtTime = (d) => `${d.getHours()}:${pad2(d.getMinutes())}`;
+  const fmtDate = (d) => d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+  let charging = false;
+  function tickStatus() {
+    const d = new Date();
+    $("#sTime").textContent = fmtTime(d); $("#lTime").textContent = fmtTime(d); $("#wTime").textContent = fmtTime(d);
+    $("#lDate").textContent = fmtDate(d); $("#wDate").textContent = fmtDate(d);
+    const b = Math.round(S.battery);
+    $("#sPct").textContent = b + "%"; $("#sBatt i").style.width = b + "%";
+    $("#sBatt").classList.toggle("low", b <= 20 && !charging); $("#sBatt").classList.toggle("chg", charging);
+    $("#sNet").textContent = S.airplane ? "✈" : (S.wifi ? "Wi-Fi" : "V3 5G");
+    $("#sBars").style.opacity = S.airplane ? 0.3 : 1;
+    $("#status").style.color = (top() === "torch" && torchOn) ? "#3a2a00" : "#fff";
+  }
+  setInterval(() => {
+    // battery: drains faster with screen on and the torch lit, charges when "plugged in"
+    if (charging) S.battery = Math.min(100, S.battery + 1);
+    else if (!off) S.battery = Math.max(0, S.battery - (0.05 + (torchOn ? 0.15 : 0) + (camStream ? 0.1 : 0)) * (S.bright / 100 + 0.3));
+    if (S.battery <= 0 && !off) { toast("🪫", "Батарея", "Телефон выключается…"); setTimeout(() => power(false), 1500); }
+    if (S.battery === 20 && !charging) toast("🪫", "Батарея", "Осталось 20%. Подключите зарядку.");
+    tickStatus(); save();
+  }, 3000);
+
+  /* ---------- toast ---------- */
+  let toastT = 0, toastGo = null;
+  function toast(icon, title, text, go, color = "#2f7cf6") {
+    $("#toastIcon").textContent = icon; $("#toastIcon").style.background = color;
+    $("#toastTitle").textContent = title; $("#toastText").textContent = text;
+    toastGo = go || null;
+    const t = $("#toast"); t.classList.add("show"); chime();
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3500);
+    if (!unlocked) addLockNote(icon, title, text, color);
+  }
+  $("#toast").addEventListener("click", () => { $("#toast").classList.remove("show"); if (toastGo && unlocked) toastGo(); });
+  function addLockNote(icon, title, text, color) {
+    const c = el("div", "lockcard", `<div class="ti" style="width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:${color}">${esc(icon)}</div><div><b>${esc(title)}</b>${esc(text)}</div>`);
+    $("#lNotes").prepend(c); while ($("#lNotes").children.length > 4) $("#lNotes").lastChild.remove();
+  }
+
+  /* ---------- view stack ---------- */
+  const stack = []; // open app views, top = last
+  const top = () => (stack.length ? stack[stack.length - 1].id : (unlocked ? "home" : "lock"));
+  function push(id, build) {
+    const v = el("section", "view"); v.id = id; screen.insertBefore(v, $("#dim"));
+    const ctx = { v, cleanup: [] }; stack.push({ id, v, ctx }); build(v, ctx); tickStatus(); return v;
+  }
+  function pop() {
+    const it = stack.pop(); if (!it) return;
+    it.ctx.cleanup.forEach((f) => { try { f(); } catch (e) {} }); it.v.remove(); tickStatus();
+  }
+  const goHome = () => { while (stack.length) pop(); closeCC(); };
+  function header(v, title, opts = {}) {
+    const b = el("div", "bar"); const back = el("button", "back", "‹ Назад"); back.type = "button"; back.onclick = () => { click(); pop(); };
+    b.append(back, el("h1", "", esc(title)));
+    if (opts.act) { const a = el("button", "act", opts.act); a.type = "button"; a.onclick = opts.onAct; b.append(a); }
+    v.append(b); return b;
+  }
+
+  /* ---------- power / lock ---------- */
+  let off = false, unlocked = false;
+  function power(on) {
+    off = !on; screen.classList.toggle("off", off);
+    $("#dim").style.opacity = off ? 1 : (1 - S.bright / 100) * 0.7;
+    if (off) { lock(); stopCam(); stopMusic(); if (torchOn) setTorch(false); }
+    else { if (S.battery <= 0) { S.battery = 0; screen.classList.add("off"); off = true; $("#dim").style.opacity = 1; flashEmpty(); return; } tone([523, 784], 0.2, "sine", 0.1); }
+  }
+  function flashEmpty() { const m = el("div", "off-msg", "🪫 Батарея разряжена — зажми кнопку питания, чтобы подключить зарядку"); screen.append(m); setTimeout(() => m.remove(), 2500); }
+  function lock() { goHome(); unlocked = false; $("#lock").hidden = false; $("#pin").hidden = true; $("#home").hidden = true; }
+  function unlock() {
+    if (S.pin) { $("#pin").hidden = false; pinIn = ""; drawPin(); return; }
+    openHome();
+  }
+  function openHome() { unlocked = true; $("#lock").hidden = true; $("#pin").hidden = true; $("#home").hidden = false; $("#lNotes").innerHTML = ""; tone([660, 990], 0.08, "sine", 0.08); drawHome(); }
+  let pinIn = "";
+  const drawPin = () => [...$("#pinDots").children].forEach((d, i) => d.classList.toggle("on", i < pinIn.length));
+  function buildPad(host, onKey, extra) {
+    host.innerHTML = "";
+    const L = { 2: "ABC", 3: "DEF", 4: "GHI", 5: "JKL", 6: "MNO", 7: "PQRS", 8: "TUV", 9: "WXYZ", 0: "+" };
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", extra ? extra[0] : "*", "0", extra ? extra[1] : "#"].forEach((k) => {
+      const b = el("button", k.length > 1 ? "txt" : "", `${esc(k)}${L[k] ? `<small>${L[k]}</small>` : ""}`); b.type = "button";
+      b.onclick = () => onKey(k); host.append(b);
+    });
+  }
+  buildPad($("#pinPad"), (k) => {
+    if (k === "Отмена") { $("#pin").hidden = true; return; }
+    if (k === "⌫") { pinIn = pinIn.slice(0, -1); drawPin(); return; }
+    if (k === "" ) return;
+    tone(DTMF[k] || 900, 0.06, "sine", 0.06); pinIn += k; drawPin();
+    if (pinIn.length === 4) setTimeout(() => {
+      if (pinIn === S.pin) openHome();
+      else { $("#pin").classList.add("shake"); vibrate([60, 40, 60]); setTimeout(() => $("#pin").classList.remove("shake"), 400); pinIn = ""; drawPin(); }
+    }, 120);
+  }, ["Отмена", "⌫"]);
+
+  // swipe up on the lock screen
+  (() => {
+    const L = $("#lock"); let y0 = null;
+    L.addEventListener("pointerdown", (e) => { y0 = e.clientY; L.setPointerCapture(e.pointerId); actx(); });
+    L.addEventListener("pointermove", (e) => { if (y0 == null) return; const dy = Math.min(0, e.clientY - y0); L.style.transform = `translateY(${dy}px)`; L.style.opacity = 1 + dy / 400; });
+    L.addEventListener("pointerup", (e) => {
+      if (y0 == null) return; const dy = e.clientY - y0; y0 = null; L.style.transform = ""; L.style.opacity = "";
+      if (dy < -60 || Math.abs(dy) < 6) unlock();
+    });
+  })();
+
+  // power button: tap toggles screen, long press "plugs in" the charger
+  (() => {
+    let t = 0, long = false;
+    $("#pwr").addEventListener("pointerdown", () => { long = false; t = setTimeout(() => { long = true; charging = !charging; vibrate(80); if (!off) toast("⚡", "Зарядка", charging ? "Зарядка подключена" : "Зарядка отключена", null, "#2ecc71"); tickStatus(); }, 700); });
+    $("#pwr").addEventListener("pointerup", () => { clearTimeout(t); if (!long) power(off); });
+  })();
+  const volChange = (d) => { vol = Math.max(0, Math.min(1, vol + d)); toastVol(); tone(800, 0.05, "sine", 0.2); };
+  let volT = 0;
+  function toastVol() { let v = $("#volHud"); if (!v) { v = el("div", "", ""); v.id = "volHud"; v.style.cssText = "position:absolute;left:10px;top:30%;width:10px;height:120px;border-radius:6px;background:#ffffff33;z-index:59;overflow:hidden;display:flex;align-items:flex-end"; v.innerHTML = "<i style='display:block;width:100%;background:#fff'></i>"; screen.append(v); } v.firstChild.style.height = vol * 100 + "%"; v.hidden = false; clearTimeout(volT); volT = setTimeout(() => (v.hidden = true), 1200); }
+  $("#volUp").addEventListener("click", () => volChange(0.1));
+  $("#volDn").addEventListener("click", () => volChange(-0.1));
+
+  // home bar: tap or swipe up → home
+  (() => {
+    const h = $("#homebar"); let y0 = null;
+    h.addEventListener("pointerdown", (e) => { y0 = e.clientY; h.setPointerCapture(e.pointerId); });
+    h.addEventListener("pointerup", (e) => { if (y0 == null) return; y0 = null; if (off || !unlocked) return; if (callState) return; click(); goHome(); });
+  })();
+
+  // swipe down from the top edge → control centre
+  (() => {
+    let y0 = null;
+    screen.addEventListener("pointerdown", (e) => { const r = screen.getBoundingClientRect(); y0 = (e.clientY - r.top < 40 && unlocked && !off) ? e.clientY : null; }, true);
+    screen.addEventListener("pointerup", (e) => { if (y0 != null && e.clientY - y0 > 50) openCC(); y0 = null; }, true);
+  })();
+
+  /* ---------- control centre ---------- */
+  function openCC() {
+    if ($("#cc")) return; click();
+    const c = el("div", "cc"); c.id = "cc";
+    const tiles = [
+      ["✈", "airplane"], ["📶", "wifi"], ["🅱", "bt"], ["🔔", "sound"],
+      ["📳", "vibe"], ["🔦", "torch"], ["📷", "cam"], ["⚡", "chg"],
+    ];
+    tiles.forEach(([ic, k]) => {
+      const b = el("button", "tile", ic); b.type = "button";
+      const isOn = () => k === "torch" ? torchOn : k === "chg" ? charging : k === "cam" ? false : !!S[k];
+      b.classList.toggle("on", isOn());
+      b.onclick = (e) => {
+        e.stopPropagation(); click();
+        if (k === "torch") setTorch(!torchOn);
+        else if (k === "chg") charging = !charging;
+        else if (k === "cam") { closeCC(); openApp("camera"); return; }
+        else { S[k] = !S[k]; if (k === "airplane" && S.airplane) { S.wifi = false; } save(); }
+        c.querySelectorAll(".tile").forEach((t, i) => { const kk = tiles[i][1]; t.classList.toggle("on", kk === "torch" ? torchOn : kk === "chg" ? charging : kk === "cam" ? false : !!S[kk]); });
+        tickStatus();
+      };
+      c.append(b);
+    });
+    const br = el("div", "wide", `☀ Яркость<input type="range" min="10" max="100" value="${S.bright}">`);
+    br.querySelector("input").oninput = (e) => { S.bright = +e.target.value; $("#dim").style.opacity = (1 - S.bright / 100) * 0.7; save(); };
+    br.onclick = (e) => e.stopPropagation();
+    const vl = el("div", "wide", `🔊 Громкость<input type="range" min="0" max="100" value="${vol * 100}">`);
+    vl.querySelector("input").oninput = (e) => { vol = e.target.value / 100; };
+    vl.onclick = (e) => e.stopPropagation();
+    c.append(br, vl, el("div", "wide", `<span style="opacity:.7">Нажми на пустое место, чтобы закрыть</span>`));
+    c.onclick = closeCC;
+    screen.insertBefore(c, $("#dim"));
+  }
+  function closeCC() { const c = $("#cc"); if (c) c.remove(); }
+
+  /* ---------- apps ---------- */
+  const APPS = {
+    phone:    { n: "Телефон",     i: "📞", c: "#2ecc71" },
+    messages: { n: "Сообщения",   i: "💬", c: "#34c759" },
+    camera:   { n: "Камера",      i: "📷", c: "#3a3a3c" },
+    gallery:  { n: "Фото",        i: "🌄", c: "#fff" },
+    calc:     { n: "Калькулятор", i: "🧮", c: "#ff9f0a" },
+    clock:    { n: "Часы",        i: "⏰", c: "#1c1c1e" },
+    notes:    { n: "Заметки",     i: "📝", c: "#ffd84d" },
+    weather:  { n: "Погода",      i: "⛅", c: "#4aa3ff" },
+    music:    { n: "Музыка",      i: "🎵", c: "#ff3b6b" },
+    torch:    { n: "Фонарик",     i: "🔦", c: "#5856d6" },
+    snake:    { n: "Змейка",      i: "🐍", c: "#9bbc0f" },
+    settings: { n: "Настройки",   i: "⚙️", c: "#8e8e93" },
+  };
+  const DOCK = ["phone", "messages", "camera", "music"];
+  function appBtn(k) {
+    const a = APPS[k]; const b = el("button", "app"); b.type = "button";
+    const unread = k === "messages" ? Object.values(S.unread).reduce((s, n) => s + n, 0) : k === "phone" ? missed : 0;
+    b.innerHTML = `<span class="icon" style="background:${a.c}">${a.i}${unread ? `<span class="badge">${unread}</span>` : ""}</span><span>${a.n}</span>`;
+    b.onclick = () => { click(); openApp(k); };
+    return b;
+  }
+  function drawHome() {
+    const g = $("#grid"), d = $("#dock"); g.innerHTML = ""; d.innerHTML = "";
+    Object.keys(APPS).filter((k) => !DOCK.includes(k)).forEach((k) => g.append(appBtn(k)));
+    DOCK.forEach((k) => d.append(appBtn(k)));
+    const w = weatherNow(); $("#wTemp").textContent = w.t; $("#wCond").textContent = w.c;
+  }
+  function openApp(k) { closeCC(); if (stack.length && stack[stack.length - 1].id === k) return; (BUILD[k] || (() => {}))(); }
+
+  const BUILD = {};
+
+  /* ---- Phone ---- */
+  let missed = 0;
+  BUILD.phone = (tab = "keys") => push("phone", (v, ctx) => {
+    missed = 0;
+    const title = el("div", "bar", "<h1>Телефон</h1>"); v.append(title);
+    const body = el("div", "body"); v.append(body);
+    const tabs = el("div", "tabs"); v.append(tabs);
+    const T = [["fav", "★", "Избранное"], ["recent", "🕘", "Недавние"], ["contacts", "👤", "Контакты"], ["keys", "⌗", "Клавиши"]];
+    function render(t) {
+      tab = t; body.innerHTML = ""; tabs.innerHTML = "";
+      T.forEach(([id, ic, n]) => { const b = el("button", id === t ? "on" : "", `<b>${ic}</b>${n}`); b.type = "button"; b.onclick = () => { click(); render(id); }; tabs.append(b); });
+      if (t === "keys") {
+        let num = "";
+        const d = el("div", "dial"); const out = el("div", "num", "&nbsp;"); const kp = el("div", "keypad");
+        const who = el("div", "sub", ""); who.style.cssText = "color:var(--cyan);min-height:18px;font-size:13px";
+        buildPad(kp, (k) => { tone(DTMF[k], 0.15, "sine", 0.12); num += k; out.textContent = num; const c = S.contacts.find((c) => c.p.replace(/\D/g, "") === num.replace(/\D/g, "")); who.textContent = c ? c.n : ""; });
+        const row = el("div", "row"); row.style.alignItems = "center"; row.style.gap = "40px";
+        const call = el("button", "callbtn", "📞"); call.type = "button"; call.onclick = () => { if (num) startCall(num); else if (S.recents[0]) { num = S.recents[0].p; out.textContent = num; } };
+        const del = el("button", "", "⌫"); del.type = "button"; del.style.fontSize = "24px"; del.style.width = "40px";
+        del.onclick = () => { num = num.slice(0, -1); out.innerHTML = num ? esc(num) : "&nbsp;"; who.textContent = ""; };
+        const sp = el("span", ""); sp.style.width = "40px";
+        row.append(sp, call, del); d.append(out, who, kp, row); body.append(d);
+      } else if (t === "recent") {
+        if (!S.recents.length) { body.append(el("div", "empty", "Нет недавних вызовов")); return; }
+        const l = el("div", "list");
+        S.recents.slice(0, 40).forEach((r) => {
+          const b = el("button", "", `<div class="grow"><div style="color:${r.kind === "missed" ? "var(--coral)" : "inherit"}">${esc(r.n || r.p)}</div><div class="sub">${r.kind === "in" ? "↙ входящий" : r.kind === "missed" ? "✕ пропущенный" : "↗ исходящий"}${r.dur ? " · " + fmtDur(r.dur) : ""}</div></div><div class="sub">${new Date(r.t).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</div>`);
+          b.type = "button"; b.onclick = () => startCall(r.p); l.append(b);
+        });
+        body.append(l);
+        const clr = el("button", "btn alt", "Очистить"); clr.type = "button"; clr.onclick = () => { S.recents = []; save(); render("recent"); }; body.append(clr);
+      } else {
+        const list = t === "fav" ? S.contacts.slice(0, 3) : [...S.contacts].sort((a, b) => a.n.localeCompare(b.n, "ru"));
+        const l = el("div", "list");
+        list.forEach((c) => {
+          const b = el("button", "", `<span class="av" style="background:${c.c}">${esc(c.n[0])}</span><div class="grow"><div>${esc(c.n)}</div><div class="sub">${esc(c.p)}</div></div><span style="color:var(--lime);font-size:20px">📞</span>`);
+          b.type = "button"; b.onclick = () => startCall(c.p); l.append(b);
+        });
+        body.append(l);
+        if (t === "contacts") {
+          const add = el("button", "btn", "+ Новый контакт"); add.type = "button";
+          add.onclick = () => {
+            const n = prompt("Имя контакта:"); if (!n) return; const p = prompt("Номер телефона:"); if (!p) return;
+            const cols = ["#ff8ad1", "#5ce1e6", "#ffd84d", "#9be15d", "#c4a8ff", "#ffb547"];
+            S.contacts.push({ n: n.slice(0, 30), p: p.slice(0, 20), c: cols[S.contacts.length % cols.length] }); save(); render("contacts");
+          };
+          body.append(add);
+        }
+      }
+    }
+    render(tab);
+  });
+  const fmtDur = (s) => `${Math.floor(s / 60)}:${pad2(s % 60)}`;
+  const contactBy = (p) => S.contacts.find((c) => c.p.replace(/\D/g, "") === String(p).replace(/\D/g, ""));
+
+  /* ---- Call screen ---- */
+  let callState = null; // {num, name, t0, timer, kind}
+  const LINES = {
+    "Мама": ["Алло, сынок! Ты покушал?", "Шапку надень, холодно!", "Когда в гости приедешь?"],
+    "Валера": ["Здарова! Го в Змейку, у меня рекорд!", "Слушай, я тут новую игру в V3 нашёл…"],
+    "Наклз": ["Соник, это ты?! Я тебя догоню!", "Изумруд мой! Не звони сюда!"],
+    "Служба V3": ["Здравствуйте, вы позвонили в службу V3. Все операторы заняты, оставайтесь на линии…", "Ваш звонок очень важен для нас."],
+    "Пиццерия": ["Пиццерия, слушаю! Пепперони как обычно?", "Доставка через 30 минут!"],
+  };
+  function speak(text) { try { if (!S.sound || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(text); u.lang = "ru-RU"; u.volume = vol; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+  function startCall(num, incoming = false) {
+    if (callState) return;
+    if (S.airplane && !incoming) { toast("✈", "Авиарежим", "Звонки недоступны в авиарежиме", null, "#ff9f0a"); return; }
+    const c = contactBy(num); const name = c ? c.n : num;
+    callState = { num, name, t0: 0, kind: incoming ? "in" : "out", mute: false, spk: false };
+    push("call", (v, ctx) => {
+      v.classList.toggle("ring", true);
+      const who = el("div", "who", `<div class="av" style="background:${c ? c.c : "#9ea2cc"}">${esc(name[0] || "?")}</div><h2>${esc(name)}</h2><p id="callSt">${incoming ? "входящий вызов…" : "вызов…"}</p>`);
+      const ctrl = el("div", "");
+      v.append(who, ctrl);
+      const st = () => $("#callSt", v);
+      let ringI = 0;
+      const ringTone = () => { if (incoming) { [0, 0.18, 0.36].forEach((w) => tone([1318, 1568], 0.14, "square", 0.08, w)); vibrate([400]); } else tone([440, 480], 1.2, "sine", 0.06); };
+      ringTone(); ringI = setInterval(ringTone, incoming ? 1500 : 3000);
+      ctx.cleanup.push(() => clearInterval(ringI));
+      let talkT = 0;
+      ctx.cleanup.push(() => { clearInterval(talkT); clearTimeout(ctx.ansT); try { speechSynthesis.cancel(); } catch (e) {} });
+      function connected() {
+        clearInterval(ringI); v.classList.remove("ring"); callState.t0 = Date.now();
+        tone(1000, 0.08, "sine", 0.1);
+        talkT = setInterval(() => { st().textContent = fmtDur(Math.floor((Date.now() - callState.t0) / 1000)); }, 500);
+        st().textContent = "0:00";
+        const lines = LINES[name] || ["Алло? Кто это?", "Вы ошиблись номером."];
+        setTimeout(() => { if (callState && !callState.mute) speak(lines[(Math.random() * lines.length) | 0]); }, 700);
+        drawCtrl();
+      }
+      function drawCtrl() {
+        ctrl.innerHTML = "";
+        if (incoming && !callState.t0) {
+          const a = el("div", "answer");
+          const no = el("button", "", `<span class="callbtn end">📞</span>Отклонить`); no.type = "button"; no.onclick = () => endCall("missed");
+          const yes = el("button", "", `<span class="callbtn">📞</span>Ответить`); yes.type = "button"; yes.onclick = connected;
+          a.append(no, yes); ctrl.append(a); return;
+        }
+        const g = el("div", "callgrid");
+        [["🔇", "звук выкл.", "mute"], ["⌗", "клавиши", "keys"], ["🔊", "динамик", "spk"], ["＋", "добавить", "add"], ["📹", "видео", "vid"], ["👤", "контакты", "ct"]].forEach(([ic, n, k]) => {
+          const b = el("button", callState[k] ? "on" : "", `<b>${ic}</b>${n}`); b.type = "button";
+          b.onclick = () => { click(); if (k === "mute" || k === "spk") { callState[k] = !callState[k]; if (k === "mute" && callState.mute) try { speechSynthesis.cancel(); } catch (e) {} drawCtrl(); } else if (k === "keys") { const n = prompt("Тоновый набор:"); if (n) [...n].forEach((ch, i) => DTMF[ch] && tone(DTMF[ch], 0.12, "sine", 0.12, i * 0.18)); } else toast("📞", name, "Функция недоступна во время вызова"); };
+          g.append(b);
+        });
+        const end = el("button", "callbtn end", "📞"); end.type = "button"; end.style.margin = "26px auto 0"; end.onclick = () => endCall(callState.kind);
+        ctrl.append(g, end);
+      }
+      drawCtrl();
+      if (!incoming) {
+        // the other side picks up after a few rings; the V3 service and unknown numbers may not
+        ctx.ansT = setTimeout(() => { if (!callState) return; if (!c && Math.random() < 0.4) { st().textContent = "абонент недоступен"; tone([480, 620], 0.3, "square", 0.08); setTimeout(() => endCall("out"), 1500); } else connected(); }, 2500 + Math.random() * 3500);
+      } else {
+        ctx.ansT = setTimeout(() => { if (callState && !callState.t0) endCall("missed"); }, 20000);
+      }
+    });
+  }
+  function endCall(kind) {
+    if (!callState) return;
+    const dur = callState.t0 ? Math.floor((Date.now() - callState.t0) / 1000) : 0;
+    S.recents.unshift({ p: callState.num, n: callState.name, kind: kind === "missed" ? "missed" : callState.kind, dur, t: Date.now() });
+    S.recents = S.recents.slice(0, 60); save();
+    if (kind === "missed") missed++;
+    tone([480, 620], 0.25, "sine", 0.08);
+    const i = stack.findIndex((s) => s.id === "call"); callState = null;
+    if (i >= 0) { while (stack.length > i) pop(); }
+    if (kind === "missed") toast("📞", "Пропущенный вызов", stack.length ? "" : "Нажми, чтобы перезвонить", () => openApp("phone"), "#2ecc71");
+    if (unlocked) drawHome();
+  }
+  // a random friend rings now and then
+  setInterval(() => {
+    if (off || callState || S.airplane || Math.random() > 0.12) return;
+    const c = S.contacts[(Math.random() * S.contacts.length) | 0];
+    if (!unlocked) { toast("📞", c.n, "Входящий вызов — разблокируйте", null, "#2ecc71"); missed++; S.recents.unshift({ p: c.p, n: c.n, kind: "missed", dur: 0, t: Date.now() }); return; }
+    startCall(c.p, true);
+  }, 45000);
+
+  /* ---- Messages ---- */
+  const BOT = {
+    "Мама": ["Хорошо 😊", "Не забудь шапку!", "Целую ❤️", "Позвони вечером", "Ты молодец!"],
+    "Валера": ["Ахаха 😂", "Го!", "Ща, доиграю катку", "Я уже 2048 собрал", "Скинь фотку"],
+    "Наклз": ["Я тебя найду!", "Изумруд не отдам 😤", "Ты кто вообще?"],
+    "Служба V3": null,
+    "Пиццерия": ["Заказ принят 🍕", "Курьер уже в пути!", "Спасибо, что выбрали нас!"],
+  };
+  function botReply(name, text) {
+    const t = text.toLowerCase();
+    if (name === "Служба V3") {
+      if (/батар|заряд/.test(t)) return `Заряд сейчас ${Math.round(S.battery)}%. Зажмите кнопку питания, чтобы подключить зарядку ⚡`;
+      if (/пин|код|парол/.test(t)) return "Код-пароль задаётся в Настройки → Код-пароль 🔒";
+      if (/обои|фон/.test(t)) return "Сменить обои: Настройки → Обои. Можно поставить своё фото из Камеры 📷";
+      if (/время|час/.test(t)) return `Сейчас ${fmtTime(new Date())} ⏰`;
+      if (/привет|здрав/.test(t)) return "Здравствуйте! Чем помочь? Спросите про батарею, обои, код-пароль или время.";
+      return "Спасибо за обращение! Спросите про батарею, обои, код-пароль или время 🙂";
+    }
+    if (/привет|здаров|хай/.test(t)) return "Привет! 👋";
+    if (/\?$/.test(t)) return ["Не знаю 🤷", "Да!", "Конечно", "Потом расскажу"][(Math.random() * 4) | 0];
+    const arr = BOT[name] || ["👍", "Ок", "Кто это?"]; return arr[(Math.random() * arr.length) | 0];
+  }
+  BUILD.messages = () => push("messages", (v) => {
+    v.append(el("div", "bar", "<h1>Сообщения</h1>"));
+    const body = el("div", "body"); v.append(body);
+    const l = el("div", "list"); body.append(l);
+    const names = [...new Set([...Object.keys(S.chats), ...S.contacts.map((c) => c.n)])];
+    names.sort((a, b) => (S.chats[b] ? 1 : 0) - (S.chats[a] ? 1 : 0));
+    names.forEach((n) => {
+      const c = S.contacts.find((x) => x.n === n) || { c: "#9ea2cc" };
+      const last = (S.chats[n] || []).slice(-1)[0]; const un = S.unread[n] || 0;
+      const b = el("button", "", `<span class="av" style="background:${c.c}">${esc(n[0])}</span><div class="grow"><div style="font-weight:${un ? 800 : 400}">${esc(n)}</div><div class="sub">${last ? esc((last.me ? "Вы: " : "") + last.t) : "Начать переписку"}</div></div>${un ? `<span class="badge" style="position:static">${un}</span>` : ""}`);
+      b.type = "button"; b.onclick = () => { click(); openChat(n); }; l.append(b);
+    });
+  });
+  function openChat(name) {
+    push("chat", (v, ctx) => {
+      S.unread[name] = 0; save();
+      header(v, name, { act: "📞", onAct: () => { const c = S.contacts.find((x) => x.n === name); if (c) startCall(c.p); } });
+      const box = el("div", "msgs"); v.append(box);
+      const draw = () => { box.innerHTML = ""; (S.chats[name] || []).forEach((m) => box.append(el("div", "msg " + (m.me ? "out" : "in"), m.img ? `<img src="${m.img}" style="width:100%;border-radius:12px;display:block">` : esc(m.t)))); box.scrollTop = 1e9; };
+      draw();
+      const f = el("form", "compose", `<input placeholder="Сообщение" maxlength="300" aria-label="Сообщение"><button type="button" title="Фото">📷</button><button type="submit" title="Отправить">↑</button>`);
+      v.append(f);
+      const inp = f.querySelector("input");
+      const send = (msg) => {
+        (S.chats[name] = S.chats[name] || []).push(msg); save(); draw(); tone(1200, 0.06, "sine", 0.1);
+        if (S.airplane) { setTimeout(() => toast("⚠️", "Не доставлено", "Авиарежим включён", null, "#ff3b4e"), 400); return; }
+        const typing = el("div", "msg in typing", "печатает…");
+        setTimeout(() => { if (box.isConnected) { box.append(typing); box.scrollTop = 1e9; } }, 600);
+        setTimeout(() => {
+          typing.remove();
+          const reply = msg.img ? (name === "Служба V3" ? "Красивое фото! 📸" : "Классное фото! 😍") : botReply(name, msg.t);
+          S.chats[name].push({ me: 0, t: reply }); save();
+          if (box.isConnected && top() === "chat") { draw(); tone(900, 0.08, "sine", 0.1); }
+          else { S.unread[name] = (S.unread[name] || 0) + 1; save(); toast("💬", name, reply, () => openChat(name), "#34c759"); if (unlocked && !stack.length) drawHome(); }
+        }, 1500 + Math.random() * 2000);
+      };
+      f.onsubmit = (e) => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; inp.value = ""; send({ me: 1, t }); };
+      f.querySelector("button[type=button]").onclick = () => {
+        if (!S.photos.length) { toast("🌄", "Фото", "Сначала сделай снимок в Камере", null, "#4aa3ff"); return; }
+        send({ me: 1, t: "📷 Фото", img: S.photos[S.photos.length - 1].src });
+      };
+    });
+  }
+
+  /* ---- Camera ---- */
+  let camStream = null, facing = "user";
+  function stopCam() { if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; } }
+  const FILTERS = [["Обычный", "none"], ["Ч/Б", "grayscale(1)"], ["Сепия", "sepia(1)"], ["Яркий", "saturate(2) contrast(1.1)"], ["Холодный", "hue-rotate(180deg)"], ["Инверсия", "invert(1)"]];
+  BUILD.camera = () => push("camera", (v, ctx) => {
+    header(v, "Камера");
+    const vf = el("div", "vf"); v.append(vf);
+    const video = el("video"); video.autoplay = true; video.muted = true; video.playsInline = true; video.setAttribute("playsinline", "");
+    const fake = el("canvas", "fake"); fake.width = 360; fake.height = 640;
+    const fl = el("div", "flash"); const fn = el("div", "filtername", "Обычный");
+    vf.append(video, fl, fn);
+    let fi = 0, useFake = false, raf = 0;
+    const applyF = () => { video.style.filter = FILTERS[fi][1]; fake.style.filter = FILTERS[fi][1]; fn.textContent = FILTERS[fi][0] + " · смахни ← →"; };
+    applyF();
+    // no camera (or no permission): show an animated test scene instead
+    function startFake() {
+      useFake = true; video.remove(); vf.prepend(fake);
+      const g = fake.getContext("2d"); let t = 0;
+      const loop = () => {
+        t += 0.02; const W = 360, H = 640;
+        const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, "#5ab0ff"); grd.addColorStop(0.6, "#bfe3ff"); grd.addColorStop(0.61, "#5fbf4a"); grd.addColorStop(1, "#2f7d32");
+        g.fillStyle = grd; g.fillRect(0, 0, W, H);
+        g.fillStyle = "#ffd84d"; g.beginPath(); g.arc(280, 110, 40, 0, 7); g.fill();
+        g.fillStyle = "#fff"; for (let i = 0; i < 3; i++) { const x = ((t * 30 + i * 140) % 520) - 80; g.beginPath(); g.ellipse(x, 160 + i * 40, 50, 18, 0, 0, 7); g.fill(); }
+        g.fillStyle = "#12132a"; g.font = "bold 46px system-ui"; g.textAlign = "center"; g.fillText("V3", W / 2, 470 + Math.sin(t * 2) * 8);
+        g.fillStyle = "#0006"; g.font = "14px system-ui"; g.fillText("камера недоступна — демо-сцена", W / 2, 620);
+        raf = requestAnimationFrame(loop);
+      };
+      loop(); ctx.cleanup.push(() => cancelAnimationFrame(raf));
+    }
+    async function startCam() {
+      stopCam();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return startFake();
+      try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false }); if (!v.isConnected) return stopCam(); video.srcObject = camStream; video.style.transform = facing === "user" ? "scaleX(-1)" : ""; }
+      catch (e) { startFake(); }
+    }
+    startCam(); ctx.cleanup.push(stopCam);
+    // swipe left/right to change the filter
+    let x0 = null; vf.addEventListener("pointerdown", (e) => (x0 = e.clientX));
+    vf.addEventListener("pointerup", (e) => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 30) { fi = (fi + (dx < 0 ? 1 : FILTERS.length - 1)) % FILTERS.length; applyF(); click(); } });
+    const sh = el("div", "shutter"); v.append(sh);
+    const th = el("button", "thumb"); th.type = "button"; th.title = "Галерея"; th.onclick = () => openApp("gallery");
+    const last = S.photos[S.photos.length - 1]; if (last) th.style.backgroundImage = `url(${last.src})`;
+    const snap = el("button", "snap"); snap.type = "button"; snap.title = "Снять";
+    const sw = el("button", "sw", "🔄"); sw.type = "button"; sw.title = "Сменить камеру"; sw.onclick = () => { if (useFake) return; facing = facing === "user" ? "environment" : "user"; startCam(); };
+    sh.append(th, snap, sw);
+    snap.onclick = () => {
+      const src = useFake ? fake : video; const w = useFake ? 360 : video.videoWidth, h = useFake ? 640 : video.videoHeight; if (!w) return;
+      const k = Math.min(1, 480 / Math.max(w, h)); const c = el("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      const g = c.getContext("2d"); g.filter = FILTERS[fi][1];
+      if (!useFake && facing === "user") { g.translate(c.width, 0); g.scale(-1, 1); }
+      g.drawImage(src, 0, 0, c.width, c.height);
+      const data = c.toDataURL("image/jpeg", 0.7);
+      S.photos.push({ src: data, t: Date.now() }); if (S.photos.length > 24) S.photos.shift(); save();
+      th.style.backgroundImage = `url(${data})`;
+      fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
+      tone(3000, 0.04, "square", 0.08); tone(1500, 0.06, "square", 0.06, 0.06);
+    };
+  });
+
+  /* ---- Gallery ---- */
+  BUILD.gallery = () => push("gallery", (v) => {
+    header(v, "Фото");
+    const body = el("div", "body"); v.append(body);
+    const draw = () => {
+      body.innerHTML = "";
+      if (!S.photos.length) { body.append(el("div", "empty", "Здесь появятся снимки из Камеры 📷")); return; }
+      const g = el("div", "pics"); body.append(g);
+      [...S.photos].reverse().forEach((p) => {
+        const b = el("button"); b.type = "button"; b.style.backgroundImage = `url(${p.src})`;
+        b.onclick = () => {
+          const vw = el("div", "viewer"); const bar = el("div", "bar");
+          const back = el("button", "back", "‹ Назад"); back.type = "button"; back.onclick = () => vw.remove();
+          const wall = el("button", "act", "Обои"); wall.type = "button"; wall.onclick = () => { S.wall = WALLS.length + S.photos.indexOf(p); applyWall(); save(); toast("🖼", "Обои", "Фото установлено как обои", null, "#5856d6"); };
+          const del = el("button", "act", "🗑"); del.type = "button"; del.onclick = () => { const i = S.photos.indexOf(p); if (i >= 0) S.photos.splice(i, 1); if (S.wall >= WALLS.length) S.wall = 0; applyWall(); save(); vw.remove(); draw(); };
+          bar.append(back, el("h1", "", ""), wall, del);
+          const img = el("img"); img.src = p.src; img.alt = "Фото";
+          vw.append(bar, img, el("div", "sub", `<p style="text-align:center;color:var(--muted)">${new Date(p.t).toLocaleString("ru-RU")}</p>`)); v.append(vw);
+        };
+        g.append(b);
+      });
+    };
+    draw();
+  });
+
+  /* ---- Calculator ---- */
+  BUILD.calc = () => push("calc", (v) => {
+    header(v, "Калькулятор"); v.style.background = "#000";
+    const box = el("div", "calc"); v.append(box);
+    const ex = el("div", "expr"); const out = el("div", "out", "0"); const g = el("div", "cgrid"); box.append(ex, out, g);
+    let cur = "0", acc = null, op = null, fresh = true;
+    const fmt = (n) => { if (!isFinite(n)) return "Ошибка"; const s = Math.abs(n) >= 1e12 || (Math.abs(n) < 1e-7 && n !== 0) ? n.toExponential(5) : String(+n.toPrecision(12)); return s.replace(".", ","); };
+    const calc = (a, b, o) => o === "+" ? a + b : o === "−" ? a - b : o === "×" ? a * b : b === 0 ? NaN : a / b;
+    const show = () => { out.textContent = cur.replace(".", ","); out.style.fontSize = cur.length > 9 ? "36px" : ""; g.querySelectorAll(".op").forEach((b) => b.classList.toggle("sel", b.textContent === op && fresh)); };
+    const K = [["AC", "fn"], ["±", "fn"], ["%", "fn"], ["÷", "op"], ["7"], ["8"], ["9"], ["×", "op"], ["4"], ["5"], ["6"], ["−", "op"], ["1"], ["2"], ["3"], ["+", "op"], ["0", "zero"], [","], ["=", "op"]];
+    K.forEach(([k, c]) => {
+      const b = el("button", c || "", k); b.type = "button"; g.append(b);
+      b.onclick = () => {
+        click();
+        if (/\d/.test(k)) { cur = fresh || cur === "0" ? k : (cur.length < 15 ? cur + k : cur); fresh = false; }
+        else if (k === ",") { if (fresh) { cur = "0."; fresh = false; } else if (!cur.includes(".")) cur += "."; }
+        else if (k === "AC") { cur = "0"; acc = null; op = null; fresh = true; ex.textContent = ""; }
+        else if (k === "±") cur = cur.startsWith("-") ? cur.slice(1) : (cur === "0" ? cur : "-" + cur);
+        else if (k === "%") cur = String(+cur / 100);
+        else if (k === "=") { if (op != null && acc != null) { ex.textContent = `${fmt(acc)} ${op} ${fmt(+cur)} =`; const r = calc(acc, +cur, op); cur = isFinite(r) ? String(+r.toPrecision(12)) : "Ошибка"; acc = null; op = null; fresh = true; } }
+        else { if (op && acc != null && !fresh) { const r = calc(acc, +cur, op); cur = String(+r.toPrecision(12)); } acc = +cur; op = k; fresh = true; ex.textContent = `${fmt(acc)} ${op}`; }
+        if (cur === "Ошибка" || cur === "NaN") { out.textContent = "Ошибка"; cur = "0"; fresh = true; return; }
+        show();
+      };
+    });
+    show();
+  });
+
+  /* ---- Clock ---- */
+  BUILD.clock = () => push("clock", (v, ctx) => {
+    header(v, "Часы");
+    const body = el("div", "body"); v.append(body);
+    const tabs = el("div", "tabs"); v.append(tabs);
+    let sw = { run: false, t0: 0, acc: 0, laps: [] }, timer = { end: 0, left: 300, run: false };
+    let iv = 0; ctx.cleanup.push(() => clearInterval(iv));
+    function render(t) {
+      clearInterval(iv); body.innerHTML = ""; tabs.innerHTML = "";
+      [["world", "🌍", "Мировое"], ["sw", "⏱", "Секундомер"], ["timer", "⏲", "Таймер"]].forEach(([id, ic, n]) => { const b = el("button", id === t ? "on" : "", `<b>${ic}</b>${n}`); b.type = "button"; b.onclick = () => { click(); render(id); }; tabs.append(b); });
+      if (t === "world") {
+        const l = el("div", "list"); body.append(l);
+        const Z = [["Москва", "Europe/Moscow"], ["Ереван", "Asia/Yerevan"], ["Дубай", "Asia/Dubai"], ["Лондон", "Europe/London"], ["Нью-Йорк", "America/New_York"], ["Токио", "Asia/Tokyo"]];
+        const draw = () => { l.innerHTML = ""; Z.forEach(([n, z]) => { let s = "—"; try { s = new Date().toLocaleTimeString("ru-RU", { timeZone: z, hour: "2-digit", minute: "2-digit" }); } catch (e) {} l.append(el("div", "", `<div class="grow"><div>${n}</div></div><div style="font-size:28px;font-weight:300">${s}</div>`)); }); };
+        draw(); iv = setInterval(draw, 5000);
+      } else if (t === "sw") {
+        const tm = el("div", "bigtime", "00:00,00"); const row = el("div", "row"); const laps = el("div", "list laps"); body.append(tm, row, laps);
+        const now = () => sw.acc + (sw.run ? Date.now() - sw.t0 : 0);
+        const f = (ms) => `${pad2(Math.floor(ms / 60000))}:${pad2(Math.floor(ms / 1000) % 60)},${pad2(Math.floor(ms / 10) % 100)}`;
+        const btns = () => {
+          row.innerHTML = "";
+          const a = el("button", "btn alt", sw.run ? "Круг" : "Сброс"); a.type = "button";
+          a.onclick = () => { if (sw.run) sw.laps.unshift(now()); else { sw.acc = 0; sw.laps = []; } drawLaps(); tm.textContent = f(now()); };
+          const b = el("button", "btn", sw.run ? "Стоп" : "Старт"); b.type = "button"; b.style.background = sw.run ? "var(--coral)" : "var(--lime)";
+          b.onclick = () => { if (sw.run) { sw.acc = now(); sw.run = false; } else { sw.t0 = Date.now(); sw.run = true; } btns(); click(); };
+          row.append(a, b);
+        };
+        const drawLaps = () => { laps.innerHTML = ""; sw.laps.forEach((x, i) => laps.append(el("div", "", `<div class="grow">Круг ${sw.laps.length - i}</div><div>${f(x)}</div>`))); laps.hidden = !sw.laps.length; };
+        btns(); drawLaps(); iv = setInterval(() => (tm.textContent = f(now())), 40);
+      } else {
+        const tm = el("div", "bigtime"); const rng = el("input"); rng.type = "range"; rng.min = 10; rng.max = 3600; rng.step = 10; rng.value = timer.left;
+        const row = el("div", "row"); body.append(tm, rng, row);
+        const left = () => timer.run ? Math.max(0, Math.ceil((timer.end - Date.now()) / 1000)) : timer.left;
+        const draw = () => { const s = left(); tm.textContent = `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`; rng.disabled = timer.run; if (timer.run && s <= 0) { timer.run = false; timer.left = +rng.value; toast("⏲", "Таймер", "Время вышло!", null, "#ff9f0a"); for (let i = 0; i < 4; i++) tone([1047, 1319], 0.2, "square", 0.1, i * 0.35); vibrate([300, 100, 300]); btns(); } };
+        rng.oninput = () => { timer.left = +rng.value; draw(); };
+        const btns = () => { row.innerHTML = ""; const b = el("button", "btn", timer.run ? "Отмена" : "Старт"); b.type = "button"; b.style.background = timer.run ? "var(--coral)" : "var(--lime)"; b.onclick = () => { if (timer.run) { timer.run = false; } else { timer.end = Date.now() + timer.left * 1000; timer.run = true; } btns(); draw(); }; row.append(b); };
+        btns(); draw(); iv = setInterval(draw, 250);
+      }
+    }
+    render("world");
+  });
+
+  /* ---- Notes ---- */
+  BUILD.notes = () => push("notes", (v) => {
+    v.style.background = "#1b1a12";
+    header(v, "Заметки", { act: "✎ Новая", onAct: () => editNote(null) });
+    const body = el("div", "body"); v.append(body);
+    const draw = () => {
+      body.innerHTML = "";
+      if (!S.notes.length) { body.append(el("div", "empty", "Нет заметок")); return; }
+      const l = el("div", "list"); l.style.background = "#2a2818";
+      [...S.notes].sort((a, b) => b.t - a.t).forEach((n) => {
+        const [first, ...rest] = n.text.split("\n");
+        const b = el("button", "", `<div class="grow"><div style="font-weight:700">${esc(first || "Новая заметка")}</div><div class="sub">${new Date(n.t).toLocaleDateString("ru-RU")} ${esc(rest.join(" ") || "")}</div></div>`);
+        b.type = "button"; b.onclick = () => editNote(n); l.append(b);
+      });
+      body.append(l);
+    };
+    draw();
+    function editNote(n) {
+      push("note", (nv, ctx) => {
+        nv.style.background = "#1b1a12";
+        const isNew = !n; if (isNew) n = { id: Date.now(), text: "", t: Date.now() };
+        header(nv, "", { act: "🗑", onAct: () => { S.notes = S.notes.filter((x) => x.id !== n.id); save(); pop(); draw(); } });
+        const ta = el("textarea", "note-edit"); ta.value = n.text; ta.placeholder = "Начни писать…"; ta.setAttribute("aria-label", "Текст заметки"); nv.append(ta);
+        setTimeout(() => ta.focus(), 50);
+        ctx.cleanup.push(() => {
+          n.text = ta.value; n.t = Date.now();
+          if (!n.text.trim()) S.notes = S.notes.filter((x) => x.id !== n.id);
+          else if (!S.notes.includes(n)) S.notes.push(n);
+          save(); draw();
+        });
+      });
+    }
+  });
+
+  /* ---- Weather (made up but stable for the day) ---- */
+  function seeded(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+  function weatherNow() {
+    const d = new Date(), r = seeded(d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate());
+    const month = d.getMonth(), base = [-8, -7, -2, 7, 14, 18, 21, 19, 13, 6, -1, -5][month];
+    const hourly = []; const conds = month < 2 || month > 10 ? ["❄️ Снег", "☁️ Облачно", "🌤 Ясно"] : ["☀️ Солнечно", "🌤 Переменная облачность", "🌧 Дождь", "☁️ Облачно"];
+    const cond = conds[(r() * conds.length) | 0];
+    for (let h = 0; h < 24; h++) hourly.push(Math.round(base + r() * 3 + 4 * Math.sin((h - 9) / 24 * Math.PI * 2)));
+    const t = hourly[d.getHours()];
+    const days = [...Array(7)].map((_, i) => ({ d: new Date(d.getTime() + i * 864e5), lo: Math.round(base - 3 + r() * 4), hi: Math.round(base + 3 + r() * 5), c: conds[(r() * conds.length) | 0] }));
+    return { t: (t > 0 ? "+" : "") + t + "°", n: t, c: cond.split(" ").slice(1).join(" "), icon: cond.split(" ")[0], hourly, days };
+  }
+  BUILD.weather = () => push("weather", (v) => {
+    const w = weatherNow(), h = new Date().getHours(); if (h < 7 || h > 19) v.classList.add("night");
+    header(v, "Погода");
+    const body = el("div", "body"); v.append(body);
+    body.append(el("div", "wnow", `<p style="font-size:22px">Москва</p><div class="t">${w.t}</div><p>${w.icon} ${esc(w.c)}</p><p>Макс. ${w.days[0].hi}° · Мин. ${w.days[0].lo}°</p>`));
+    const hc = el("div", "wcard"); const hs = el("div", "hours"); hc.append(hs); body.append(hc);
+    for (let i = 0; i < 24; i++) { const hh = (h + i) % 24; hs.append(el("div", "", `<span>${i ? hh : "Сейчас"}</span><span style="font-size:20px">${hh < 7 || hh > 19 ? "🌙" : w.icon}</span><b>${w.hourly[hh]}°</b>`)); }
+    const dc = el("div", "wcard days"); body.append(dc);
+    w.days.forEach((d, i) => dc.append(el("div", "", `<span style="width:90px">${i ? d.d.toLocaleDateString("ru-RU", { weekday: "short" }) : "Сегодня"}</span><span>${d.c.split(" ")[0]}</span><span>${d.lo}° … ${d.hi}°</span>`)));
+  });
+
+  /* ---- Music (melodies synthesised with Web Audio) ---- */
+  const SONGS = [
+    { n: "V3 Anthem", a: "V3 Orchestra", e: "🎺", c: "linear-gradient(135deg,#ffb547,#ff6b7a)", bpm: 140, notes: "E5 E5 - E5 - C5 E5 - G5 - - - G4 - - - C5 - - G4 - - E4 - - A4 - B4 - A#4 A4 - G4 E5 G5 A5 - F5 G5 - E5 - C5 D5 B4 - -" },
+    { n: "Ночной город", a: "Synth Kid", e: "🌃", c: "linear-gradient(135deg,#5ce1e6,#2b1c6e)", bpm: 110, notes: "A4 C5 E5 A5 G5 E5 C5 E5 F4 A4 C5 F5 E5 C5 A4 C5 G4 B4 D5 G5 F5 D5 B4 D5 E4 G#4 B4 E5 D5 B4 G#4 B4" },
+    { n: "Змейка Блюз", a: "8-bit Band", e: "🐍", c: "linear-gradient(135deg,#9be15d,#1d6b4f)", bpm: 160, notes: "C4 E4 G4 A4 A#4 A4 G4 E4 C4 E4 G4 A4 A#4 A4 G4 E4 F4 A4 C5 D5 D#5 D5 C5 A4 C4 E4 G4 A4 A#4 A4 G4 E4" },
+  ];
+  let music = { i: 0, playing: false, step: 0, timer: 0 };
+  const noteF = (n) => { const m = /^([A-G])(#?)(\d)$/.exec(n); if (!m) return 0; const idx = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0); return 440 * Math.pow(2, (idx + (+m[3] + 1) * 12 - 69) / 12); };
+  function stopMusic() { music.playing = false; clearInterval(music.timer); updateMusic(); }
+  function playMusic() {
+    clearInterval(music.timer); music.playing = true; actx();
+    const s = SONGS[music.i], notes = s.notes.split(" "), dt = 60 / s.bpm / 2;
+    music.timer = setInterval(() => {
+      const n = notes[music.step % notes.length]; const f = noteF(n);
+      if (f) { tone(f, dt * 1.6, "triangle", 0.12); if (music.step % 4 === 0) tone(f / 4, dt * 3, "sine", 0.1); }
+      music.step++; if (music.step >= notes.length * 2) { music.step = 0; music.i = (music.i + 1) % SONGS.length; playMusic(); }
+      updateMusic();
+    }, dt * 1000);
+    updateMusic();
+  }
+  let updateMusic = () => {};
+  BUILD.music = () => push("music", (v, ctx) => {
+    v.style.background = "linear-gradient(180deg,#3a1630,#101125)";
+    header(v, "Музыка");
+    const body = el("div", "body"); v.append(body);
+    const disc = el("div", "disc"); const tr = el("div", "track"); const pr = el("div", "prog", "<i></i>"); const ct = el("div", "ctrls");
+    const prev = el("button", "", "⏮"), pp = el("button", "pp", "▶"), next = el("button", "", "⏭"); [prev, pp, next].forEach((b) => (b.type = "button"));
+    ct.append(prev, pp, next); body.append(disc, tr, pr, ct);
+    const l = el("div", "list"); l.style.marginTop = "18px"; body.append(l);
+    SONGS.forEach((s, i) => { const b = el("button", "", `<span class="av" style="background:${s.c};border-radius:8px">${s.e}</span><div class="grow"><div>${esc(s.n)}</div><div class="sub">${esc(s.a)}</div></div>`); b.type = "button"; b.onclick = () => { music.i = i; music.step = 0; playMusic(); }; l.append(b); });
+    updateMusic = () => {
+      if (!disc.isConnected) return;
+      const s = SONGS[music.i]; disc.style.background = s.c; disc.innerHTML = `<span>${s.e}</span>`; disc.classList.toggle("spin", music.playing);
+      tr.innerHTML = `<h2>${esc(s.n)}</h2><p>${esc(s.a)}</p>`; pp.textContent = music.playing ? "⏸" : "▶";
+      pr.firstChild.style.width = (music.step % (s.notes.split(" ").length * 2)) / (s.notes.split(" ").length * 2) * 100 + "%";
+      [...l.children].forEach((c, i) => (c.style.color = i === music.i ? "var(--coral)" : ""));
+    };
+    pp.onclick = () => (music.playing ? stopMusic() : playMusic());
+    prev.onclick = () => { music.i = (music.i + SONGS.length - 1) % SONGS.length; music.step = 0; music.playing ? playMusic() : updateMusic(); };
+    next.onclick = () => { music.i = (music.i + 1) % SONGS.length; music.step = 0; music.playing ? playMusic() : updateMusic(); };
+    updateMusic();
+  });
+
+  /* ---- Torch ---- */
+  let torchOn = false;
+  function setTorch(on) { torchOn = on; const t = $("#torch"); if (t) t.classList.toggle("lit", on); tone(on ? 1200 : 700, 0.05, "square", 0.08); tickStatus(); }
+  BUILD.torch = () => push("torch", (v) => {
+    v.classList.toggle("lit", torchOn);
+    const back = el("button", "btn alt", "‹ Назад"); back.type = "button"; back.style.position = "absolute"; back.style.top = "48px"; back.style.left = "14px"; back.onclick = () => pop();
+    const b = el("button", "torchbtn", "<i></i>"); b.type = "button"; b.setAttribute("aria-label", "Фонарик"); b.onclick = () => setTorch(!torchOn);
+    v.append(back, b, el("div", "", "Нажми, чтобы включить фонарик"));
+  });
+
+  /* ---- Snake ---- */
+  BUILD.snake = () => push("snake", (v, ctx) => {
+    header(v, "Змейка");
+    const box = el("div", "snakebox"); v.append(box);
+    const info = el("div", "", ""); const cv = el("canvas"); cv.width = 160; cv.height = 160;
+    const pd = el("div", "pad"); box.append(info, cv, pd);
+    const N = 16, C = 10, g = cv.getContext("2d");
+    let sn, dir, nd, food, score, alive, loop = 0;
+    const place = () => { do { food = { x: (Math.random() * N) | 0, y: (Math.random() * N) | 0 }; } while (sn.some((p) => p.x === food.x && p.y === food.y)); };
+    function reset() { sn = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }]; dir = { x: 1, y: 0 }; nd = dir; score = 0; alive = true; place(); clearInterval(loop); loop = setInterval(step, 140); draw(); }
+    function step() {
+      dir = nd; const h = { x: (sn[0].x + dir.x + N) % N, y: (sn[0].y + dir.y + N) % N };
+      if (sn.some((p) => p.x === h.x && p.y === h.y)) { alive = false; clearInterval(loop); tone([200, 150], 0.4, "square", 0.1); vibrate(200); if (score > S.snakeBest) { S.snakeBest = score; save(); } draw(); return; }
+      sn.unshift(h);
+      if (h.x === food.x && h.y === food.y) { score++; place(); tone(880, 0.06, "square", 0.08); clearInterval(loop); loop = setInterval(step, Math.max(60, 140 - score * 4)); } else sn.pop();
+      draw();
+    }
+    function draw() {
+      g.fillStyle = "#9bbc0f"; g.fillRect(0, 0, 160, 160);
+      g.fillStyle = "#306230"; sn.forEach((p, i) => g.fillRect(p.x * C + 1, p.y * C + 1, C - 2, C - 2));
+      g.fillStyle = "#0f380f"; g.fillRect(food.x * C + 3, food.y * C + 3, 4, 4);
+      if (!alive) { g.fillStyle = "#0f380fcc"; g.fillRect(0, 60, 160, 40); g.fillStyle = "#9bbc0f"; g.font = "bold 12px monospace"; g.textAlign = "center"; g.fillText("КОНЕЦ ИГРЫ", 80, 77); g.fillText("нажми на поле", 80, 92); }
+      info.textContent = `Очки: ${score} · Рекорд: ${Math.max(S.snakeBest, score)}`;
+    }
+    const turn = (x, y) => { if (dir.x === -x && dir.y === -y) return; nd = { x, y }; };
+    [["u", "▲", 0, -1], ["l", "◀", -1, 0], ["d", "▼", 0, 1], ["r", "▶", 1, 0]].forEach(([c, t, x, y]) => { const b = el("button", c, t); b.type = "button"; b.onclick = () => turn(x, y); pd.append(b); });
+    let p0 = null; cv.addEventListener("pointerdown", (e) => { p0 = [e.clientX, e.clientY]; });
+    cv.addEventListener("pointerup", (e) => { if (!alive) { reset(); return; } if (!p0) return; const dx = e.clientX - p0[0], dy = e.clientY - p0[1]; p0 = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return; Math.abs(dx) > Math.abs(dy) ? turn(Math.sign(dx), 0) : turn(0, Math.sign(dy)); });
+    const key = (e) => { const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }[e.key]; if (m) { e.preventDefault(); turn(...m); } };
+    document.addEventListener("keydown", key);
+    ctx.cleanup.push(() => { clearInterval(loop); document.removeEventListener("keydown", key); });
+    reset();
+  });
+
+  /* ---- Settings ---- */
+  BUILD.settings = () => push("settings", (v) => {
+    header(v, "Настройки");
+    const body = el("div", "body"); v.append(body);
+    const draw = () => {
+      body.innerHTML = "";
+      body.append(el("div", "list", `<div><span class="av" style="background:linear-gradient(135deg,#ffb547,#ff6b7a);font-size:16px">V3</span><div class="grow"><div style="font-weight:700">V3 Phone</div><div class="sub">V3 OS 3.0 · 256 ГБ</div></div></div>`));
+      const tg = (label, icon, k, after) => {
+        const r = el("button", "", `<span>${icon}</span><div class="grow"><div>${label}</div></div><span class="toggle ${S[k] ? "on" : ""}"></span>`); r.type = "button";
+        r.onclick = () => { S[k] = !S[k]; if (after) after(); save(); click(); draw(); tickStatus(); }; return r;
+      };
+      const l1 = el("div", "list");
+      l1.append(tg("Авиарежим", "✈️", "airplane", () => { if (S.airplane) S.wifi = false; }), tg("Wi-Fi", "📶", "wifi"), tg("Bluetooth", "🅱️", "bt"));
+      const l2 = el("div", "list");
+      l2.append(tg("Звуки", "🔔", "sound"), tg("Вибрация", "📳", "vibe"));
+      const br = el("div", "", `<span>☀️</span><div class="grow"><div>Яркость</div><input type="range" min="10" max="100" value="${S.bright}" aria-label="Яркость"></div>`);
+      br.querySelector("input").oninput = (e) => { S.bright = +e.target.value; $("#dim").style.opacity = (1 - S.bright / 100) * 0.7; save(); };
+      l2.append(br);
+      const l3 = el("div", "list");
+      const wl = el("div", "", `<span>🖼</span><div class="grow"><div>Обои</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap" class="ws"></div></div>`);
+      WALLS.forEach((w, i) => { const b = el("button"); b.type = "button"; b.setAttribute("aria-label", "Обои " + (i + 1)); b.style.cssText = `width:40px;height:66px;border-radius:8px;background:${w};border:2px solid ${S.wall === i ? "#fff" : "transparent"}`; b.onclick = () => { S.wall = i; applyWall(); save(); draw(); }; wl.querySelector(".ws").append(b); });
+      S.photos.slice(-4).forEach((p) => { const i = WALLS.length + S.photos.indexOf(p); const b = el("button"); b.type = "button"; b.setAttribute("aria-label", "Фото на обои"); b.style.cssText = `width:40px;height:66px;border-radius:8px;background:url(${p.src}) center/cover;border:2px solid ${S.wall === i ? "#fff" : "transparent"}`; b.onclick = () => { S.wall = i; applyWall(); save(); draw(); }; wl.querySelector(".ws").append(b); });
+      const pn = el("button", "", `<span>🔒</span><div class="grow"><div>Код-пароль</div><div class="sub">${S.pin ? "Включён" : "Выключен"}</div></div><span class="sub">›</span>`); pn.type = "button";
+      pn.onclick = () => {
+        if (S.pin) { if (confirm("Выключить код-пароль?")) { S.pin = ""; save(); draw(); } return; }
+        const p = prompt("Придумай код из 4 цифр:"); if (!p) return;
+        if (!/^\d{4}$/.test(p)) { alert("Нужно ровно 4 цифры"); return; }
+        S.pin = p; save(); draw(); toast("🔒", "Код-пароль", "Код установлен. Нажми кнопку питания, чтобы проверить", null, "#8e8e93");
+      };
+      const bt = el("div", "", `<span>🔋</span><div class="grow"><div>Аккумулятор</div><div class="sub">${Math.round(S.battery)}% ${charging ? "· заряжается" : ""} · зажми кнопку питания, чтобы ${charging ? "отключить" : "подключить"} зарядку</div></div>`);
+      l3.append(wl, pn, bt);
+      const l4 = el("div", "list");
+      const rs = el("button", "", `<span>♻️</span><div class="grow"><div style="color:var(--coral)">Сбросить телефон</div><div class="sub">Удалить фото, заметки, переписку</div></div>`); rs.type = "button";
+      rs.onclick = () => { if (!confirm("Стереть все данные телефона?")) return; S = JSON.parse(JSON.stringify(DEF)); save(); applyWall(); goHome(); lock(); };
+      l4.append(rs);
+      body.append(l1, l2, l3, l4);
+    };
+    draw();
+  });
+
+  /* ---------- keyboard ---------- */
+  document.addEventListener("keydown", (e) => {
+    if (e.target.matches && e.target.matches("input, textarea")) { if (e.key === "Escape") e.target.blur(); return; }
+    if (e.key === "Escape" || e.key === "Backspace") { if ($("#cc")) closeCC(); else if ($(".viewer")) $(".viewer").remove(); else if (callState) return; else if (stack.length) pop(); else if (unlocked) lock(); e.preventDefault(); }
+    if (e.key === "Enter" && !unlocked && !off) unlock();
+    if (e.key === "p" || e.key === "P") power(off);
+  });
+
+  /* ---------- start ---------- */
+  applyWall(); lock(); power(true); tickStatus();
+  if (S.battery < 5) S.battery = 40; // fresh start after the phone died last time
+  setTimeout(() => { if (unlocked || off) return; const n = Object.entries(S.unread).filter(([, c]) => c); if (n.length) addLockNote("💬", n[0][0], (S.chats[n[0][0]] || []).slice(-1)[0]?.t || "", "#34c759"); }, 600);
+})();
+</script>
+</body>
+</html>

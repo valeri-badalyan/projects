@@ -2281,6 +2281,16 @@ div.sc-pl { cursor: default; }
         </span>
         <span class="cart-stat"><span class="stat-label">Подписчики</span><span class="stat-val" id="hubV3tube">—</span></span>
       </button>
+      <button class="cart" data-go="v3phone" type="button">
+        <span class="cart-art" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><defs><linearGradient id="v3pw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b1c6e"/><stop offset="1" stop-color="#0d5a8c"/></linearGradient></defs><rect width="64" height="64" fill="#12132a"/><rect x="18" y="4" width="28" height="56" rx="7" fill="#2c2f5c"/><rect x="20" y="6" width="24" height="52" rx="5" fill="url(#v3pw)"/><rect x="28" y="8" width="8" height="2.5" rx="1.2" fill="#000"/><g><rect x="23" y="16" width="7" height="7" rx="2" fill="#2ecc71"/><rect x="34" y="16" width="7" height="7" rx="2" fill="#ffb547"/><rect x="23" y="27" width="7" height="7" rx="2" fill="#ff6b7a"/><rect x="34" y="27" width="7" height="7" rx="2" fill="#5ce1e6"/><rect x="23" y="38" width="7" height="7" rx="2" fill="#ffd84d"/><rect x="34" y="38" width="7" height="7" rx="2" fill="#9be15d"/></g><rect x="27" y="54" width="10" height="1.6" rx=".8" fill="#fff"/></svg>
+        </span>
+        <span class="cart-body">
+          <span class="cart-name">V3 Phone</span>
+          <span class="cart-desc">Симулятор телефона: экран блокировки и код-пароль, звонки, сообщения, камера с фильтрами, музыка, часы, заметки, калькулятор и Змейка.</span>
+        </span>
+        <span class="cart-stat"><span class="stat-label">Змейка</span><span class="stat-val" id="hubV3phone">0</span></span>
+      </button>
     </div>
     <button class="btn wide talk-btn" type="button" data-go="talk">💬 Общение <span class="badge2" id="talkBadge">0 в сети</span></button>
     <button class="btn ghost wide" type="button" data-go="chats">Чаты с персонажами</button>
@@ -3302,6 +3312,26 @@ div.sc-pl { cursor: default; }
       </div>
     </div>
     <p class="hint">🗺 На карте нажми золотой город своей сети, затем любой другой — и открой рейс. Во «Флоте» поставь на рейс самолёт: он летает сам и приносит деньги с каждого прилёта (большие города — больше пассажиров, но несколько самолётов на одной линии делят спрос). Эконом-билеты растят репутацию, премиум выгоден при высокой репутации. Пока тебя нет (до 2 часов), самолёты зарабатывают треть обычного. В «Пилоте» сажай лайнер сам: выпусти шасси, держи кнопку «Тянуть», чтобы не падать слишком быстро, следи за огнями глиссады (2 белых + 2 красных = идеально) и перед касанием выровняй самолёт — мягкая посадка даёт двойную выручку рейса и монеты.</p>
+  </section>
+
+  <!-- ===== V3 Phone (separate page in a frame) ===== -->
+  <section id="v3phone" class="screen" hidden>
+    <div class="topbar">
+      <button class="back" type="button" data-go="hub">← Меню</button>
+      <div class="gtitle">V3 Phone</div>
+      <div class="chips">
+        <div class="chip hi"><span>Змейка</span><b id="v3phoneBest">0</b></div>
+      </div>
+    </div>
+    <div class="ghost-wrap" id="v3phoneWrap">
+      <button class="ghost-close" type="button" id="v3phoneClose">✕ Свернуть</button>
+      <iframe id="v3phoneFrame" title="V3 Phone" allow="camera"></iframe>
+    </div>
+    <div class="row-actions ghost-hide-when-full">
+      <button class="btn" type="button" id="v3phoneFull">На весь экран</button>
+      <a class="btn ghost" href="games/v3-phone.html" target="_blank" rel="noopener">Открыть отдельно</a>
+    </div>
+    <p class="hint ghost-hide-when-full">Нажми на экран телефона или смахни вверх, чтобы разблокировать. Полоска внизу — домой, свайп вниз от верхнего края — пункт управления. Кнопка справа на корпусе — питание (зажми — зарядка), слева — громкость. Друзья иногда звонят сами!</p>
   </section>
 
   <!-- ===== V3Tube ===== -->
@@ -6858,6 +6888,29 @@ div.sc-pl { cursor: default; }
         if (!loaded) { frame.src = SRC; loaded = true; Hero.say("ghost", "start", "Ночь Мёртвых началась. Жди знака «!» и бей!"); }
         sync();
       },
+      leave() { setFull(false); sync(); },
+      key(e) { if (e.key === "Escape" && wrap.classList.contains("full")) setFull(false); },
+      best: () => best(),
+    };
+  })();
+
+  /* ================= V3 Phone ================= */
+  // The phone is its own page (games/v3-phone.html) shown in a frame; it keeps its data under "v3phone".
+  const V3Phone = (() => {
+    const frame = $("#v3phoneFrame"), wrap = $("#v3phoneWrap");
+    let loaded = false;
+    const best = () => { try { return +(JSON.parse(localStorage.getItem("v3phone") || "{}").snakeBest) || 0; } catch (e) { return 0; } };
+    const sync = () => { $("#v3phoneBest").textContent = best(); };
+    function setFull(on) {
+      wrap.classList.toggle("full", on);
+      $("#cop").hidden = on;
+      if (on) { try { frame.focus(); } catch (e) {} }
+    }
+    $("#v3phoneFull").addEventListener("click", () => setFull(true));
+    $("#v3phoneClose").addEventListener("click", () => setFull(false));
+    setInterval(() => { if (!$("#v3phone").hidden) sync(); }, 2000);
+    return {
+      enter() { if (!loaded) { frame.src = "games/v3-phone.html"; loaded = true; } sync(); },
       leave() { setFull(false); sync(); },
       key(e) { if (e.key === "Escape" && wrap.classList.contains("full")) setFull(false); },
       best: () => best(),
@@ -18678,7 +18731,7 @@ requestAnimationFrame(loop);<\/script></body></html>`;
 
   /* ================= Общение: chat with the players online right now ================= */
   const Talk = (() => {
-    const GNAME = { hub: "в меню", snake: "Змейка", g2048: "2048", ttt: "Крестики-нолики", blast: "Block Blast", zombie: "Zombie Apokalipsis", vr: "VR Аттракцион", sonic: "Соник Даш", ghost: "Ghost of Leyendas", geo: "Geometry Lite", links: "Ссылка", fix: "Почини Монитор", soda: "Газировка", dress: "Переодень", cook: "Готовить", mine: "My Mine", craft: "V3 Craft", mk: "Mortal Kombat", dubai: "Just Dubai!", yerevan: "Just Yerevan", moscow: "Just Moscow", biz: "Business Empire", comp: "Computer Tycoon", cash: "Cash Simulator", menu: "Своё Меню", ussr: "Жизнь сладка!", enth: "Enthernet", tc: "Что в ТЦ?", cod: "Call of V3", doccer: "Doccer", morger: "MORGER", voicerec: "Voice Rec", soccerstar: "Soccer Star", microscop: "Microscop", rov3: "RoV3", v3tube: "V3Tube", v3a: "V3A International", assa: "AssA AI", talk: "в общении", chars: "Персонажи", gear: "Аксессуары", chats: "Чаты", events: "EVENTS", ideas: "Идеи", manage: "в меню", soccer: "в меню" };
+    const GNAME = { hub: "в меню", snake: "Змейка", g2048: "2048", ttt: "Крестики-нолики", blast: "Block Blast", zombie: "Zombie Apokalipsis", vr: "VR Аттракцион", sonic: "Соник Даш", ghost: "Ghost of Leyendas", geo: "Geometry Lite", links: "Ссылка", fix: "Почини Монитор", soda: "Газировка", dress: "Переодень", cook: "Готовить", mine: "My Mine", craft: "V3 Craft", mk: "Mortal Kombat", dubai: "Just Dubai!", yerevan: "Just Yerevan", moscow: "Just Moscow", biz: "Business Empire", comp: "Computer Tycoon", cash: "Cash Simulator", menu: "Своё Меню", ussr: "Жизнь сладка!", enth: "Enthernet", tc: "Что в ТЦ?", cod: "Call of V3", doccer: "Doccer", morger: "MORGER", voicerec: "Voice Rec", soccerstar: "Soccer Star", microscop: "Microscop", rov3: "RoV3", v3tube: "V3Tube", v3phone: "V3 Phone", v3a: "V3A International", assa: "AssA AI", talk: "в общении", chars: "Персонажи", gear: "Аксессуары", chats: "Чаты", events: "EVENTS", ideas: "Идеи", manage: "в меню", soccer: "в меню" };
     const COLS = ["#ff6b6b", "#5ce1e6", "#ffd84d", "#9be15d", "#ff8ad1", "#c4a8ff", "#ffb547"];
     let room = null, mine = store.get("talkMine", []), nick = store.get("talkNick", ""), color = store.get("talkColor", COLS[(Math.random() * COLS.length) | 0]), log = new Map(), unread = 0, lastG = "", sentAt = 0;
     if (!Array.isArray(mine)) mine = [];
@@ -21525,8 +21578,8 @@ requestAnimationFrame(loop);<\/script></body></html>`;
   })();
 
   /* ================= Navigation ================= */
-  const GAMES = { snake: Snake, g2048: G, ttt: T, blast: Blast, zombie: Zombie, vr: VR, sonic: Sonic, ghost: Ghost, geo: Geo, links: Links, fix: Fix, soda: Soda, dress: Dress, cook: Cook, mine: Mine, craft: Craft, mk: MK, dubai: Dubai, yerevan: Yerevan, moscow: Moscow, biz: Biz, comp: Comp, cash: Cash, menu: MenuGame, ussr: Ussr, enth: Enth, tc: Mall, cod: Cod, doccer: Doccer, morger: Morger, voicerec: VoiceRec, soccerstar: SoccerStar, microscop: Microscop, rov3: RoV3, v3a: V3A, assa: Assa, v3ai: V3AI, v3tube: V3Tube };
-  const SCREENS = ["hub", "snake", "g2048", "ttt", "blast", "zombie", "vr", "sonic", "ghost", "geo", "links", "fix", "soda", "dress", "cook", "mine", "craft", "mk", "dubai", "yerevan", "moscow", "biz", "comp", "cash", "menu", "ussr", "enth", "tc", "cod", "doccer", "morger", "voicerec", "soccerstar", "microscop", "rov3", "v3a", "assa", "v3ai", "v3tube", "ideas", "events", "chars", "gear", "chats", "talk", "manage", "soccer"];
+  const GAMES = { snake: Snake, g2048: G, ttt: T, blast: Blast, zombie: Zombie, vr: VR, sonic: Sonic, ghost: Ghost, geo: Geo, links: Links, fix: Fix, soda: Soda, dress: Dress, cook: Cook, mine: Mine, craft: Craft, mk: MK, dubai: Dubai, yerevan: Yerevan, moscow: Moscow, biz: Biz, comp: Comp, cash: Cash, menu: MenuGame, ussr: Ussr, enth: Enth, tc: Mall, cod: Cod, doccer: Doccer, morger: Morger, voicerec: VoiceRec, soccerstar: SoccerStar, microscop: Microscop, rov3: RoV3, v3a: V3A, assa: Assa, v3ai: V3AI, v3tube: V3Tube, v3phone: V3Phone };
+  const SCREENS = ["hub", "snake", "g2048", "ttt", "blast", "zombie", "vr", "sonic", "ghost", "geo", "links", "fix", "soda", "dress", "cook", "mine", "craft", "mk", "dubai", "yerevan", "moscow", "biz", "comp", "cash", "menu", "ussr", "enth", "tc", "cod", "doccer", "morger", "voicerec", "soccerstar", "microscop", "rov3", "v3a", "assa", "v3ai", "v3tube", "v3phone", "ideas", "events", "chars", "gear", "chats", "talk", "manage", "soccer"];
   let current = "hub";
 
   function updateHub() {
@@ -21565,6 +21618,7 @@ requestAnimationFrame(loop);<\/script></body></html>`;
     $("#hubMicroscop").textContent = Microscop.best();
     $("#hubRov3").textContent = RoV3.best();
     $("#hubV3tube").textContent = V3Tube.best();
+    $("#hubV3phone").textContent = V3Phone.best();
     $("#hubV3a").textContent = V3A.best();
     $("#hubAssa").textContent = Assa.best();
     $("#hubV3ai").textContent = V3AI.best();
